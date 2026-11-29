@@ -55,6 +55,8 @@ export interface MenuInput {
   setCtx: any
   setCtxSubmenu: any
   setCustomize: any
+  /** Host pin toggle (the shipped row/menu pin); null on hosts without it. */
+  toggleSessionPin: any
   setDialog: any
   setDrag: any
   setFlowOpen: any
@@ -69,10 +71,13 @@ export interface MenuInput {
 
 export function createMenu(input: MenuInput) {
   const {
-    actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, unarchiveSession, viewMode
+    actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, toggleSessionPin, unarchiveSession, viewMode
   } = input
 
 /* ------------------------- context menu ------------------------ */
+
+/** Pin membership of one session in the tray (the host pin, plus any not-yet-migrated legacy pin). */
+const isPinnedSession = (id: string): boolean => pinnedSet.has(String(id))
 
 const ctxItems = (): CtxItem[] => {
   if (ctx === null) return []
@@ -136,9 +141,15 @@ const ctxItems = (): CtxItem[] => {
       { id: 'copy-directory', label: t('menu.copyDirectory'), leading: icon('IconCopyOutline16', 14), disabled: !ctx.payload.cwd },
       { id: 'copy-id', label: t('menu.copySessionId'), leading: icon('IconLinkOutline16', 14) },
     )
+    // This branch only renders on a host whose shared context-menu registry is
+    // absent; on the current host the row menu is the shipped popup and the pin
+    // is the shipped contribution. Either way the pin is the HOST's pin — the
+    // plugin's own pin store is migrated into it at mount (see index.ts).
     if (!ctx.payload.archived) items.push(
       { sep: true },
       { id: 'fork', label: t('menu.fork'), leading: icon('IconBranchOutline16', 14), disabled: ctx.payload.blank || typeof forkSession !== 'function' },
+    )
+    if (!ctx.payload.archived && typeof toggleSessionPin === 'function') items.push(
       { id: 'pin', label: isPinned ? t('menu.unpin') : t('menu.pin'), leading: E(PinIcon16, { size: 14 }) },
     )
     items.push({ sep: true }, { id: 'customize', label: t('custom.title'), leading: icon('IconPersonalizationOutline16', 14) },
@@ -212,7 +223,7 @@ const handleCtxPick = (id: string) => {
   else if (kind === 'wgroup' && id === 'rename-workspace-group') setDialog({ kind: 'wgroup-rename', groupId: payload.id, name: payload.name })
   else if (kind === 'wgroup' && id === 'delete-workspace-group') setDialog({ kind: 'wgroup-delete', group: payload })
   else if (kind === 'sgroup' && id === 'rename-sgroup') setDialog({ kind: 'sgroup-rename', target: payload })
-  else if (kind === 'session' && id === 'pin') actions.togglePin(payload.id)
+  else if (kind === 'session' && id === 'pin' && typeof toggleSessionPin === 'function') toggleSessionPin(payload.id, isPinnedSession(payload.id))
   else if (kind === 'session' && id === 'rename') setDialog({ kind: 'sess-rename', session: payload })
   else if (kind === 'session' && id === 'fork') { Promise.resolve().then(() => forkSession(payload.id)).catch(error => fail(messageOf(error))) }
   else if (kind === 'session' && id === 'unarchive') restoreSession(payload.id)

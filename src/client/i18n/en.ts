@@ -47,6 +47,8 @@ export const en = {
   'time.days': '{n}d',
   'time.months': '{n}mo',
   'time.years': '{n}y',
+  'time.ago': '{t} ago',
+  'status.idle': 'Idle',
   'status.running': 'Running',
   'status.completed': 'Completed',
   'status.approval': 'Waiting for approval',

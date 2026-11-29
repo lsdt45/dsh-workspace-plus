@@ -114,6 +114,12 @@ type TipLabel = string | (() => string) | null | undefined
 /** Options accepted by {@link useHoverTip}. */
 interface HoverTipOptions {
   label?: TipLabel
+  /**
+   * Rich bubble body rendered instead of `label` while the bubble is open —
+   * the session rows draw the shipped hover card's layout (title, directory,
+   * relative time, status) through it. Exactly one of label/content is used.
+   */
+  content?: (() => any) | null
   delayMs?: number
   gap?: number
   maxWidth?: number
@@ -140,6 +146,7 @@ interface HoverTipOptions {
 export function useHoverTip(options?: HoverTipOptions) {
   const opts = options || {}
   const label = opts.label === undefined ? null : opts.label
+  const content = opts.content === undefined ? null : opts.content
   const delayMs = opts.delayMs === undefined ? 300 : opts.delayMs
   const gap = opts.gap === undefined ? 8 : opts.gap
   const maxWidth = opts.maxWidth === undefined ? 320 : opts.maxWidth
@@ -190,7 +197,9 @@ export function useHoverTip(options?: HoverTipOptions) {
   const attach = {
     ref: anchorRef,
     onMouseEnter: (event: any) => {
-      if (label === null) return
+      // Nothing to show: a row without a card and a chip without text both
+      // leave the bubble disabled.
+      if (label === null && content === null) return
       pointerRef.current = { x: event.clientX, y: event.clientY }
       clearTimer()
       if (delayMs > 0) timerRef.current = setTimeout(() => { timerRef.current = null; show() }, delayMs)
@@ -279,23 +288,24 @@ export function useHoverTip(options?: HoverTipOptions) {
     if (!el) return
     const rect = el.getBoundingClientRect()
     setSize((prev: TipSize | null) => (prev && prev.width === rect.width && prev.height === rect.height) ? prev : { width: rect.width, height: rect.height })
-  }, [open, anchor, label])
+  }, [open, anchor, label, content])
 
-  const text = open && label !== null
+  const card = open && content !== null ? content() : null
+  const text = open && card === null && label !== null
     ? (typeof label === 'function' ? label() : String(label))
     : null
   let bubble = null
-  if (text) {
+  if (text !== null || card !== null) {
     const placement = anchor && size
       ? placeTip(anchor, size, { width: window.innerWidth, height: window.innerHeight }, gap, prefer)
       : { left: 0, top: 0, side: 'bottom' }
-    bubble = E('span', {
+    bubble = E(card === null ? 'span' : 'div', {
       ref: bubbleRef,
-      className: 'bw-tip',
+      className: card === null ? 'bw-tip' : 'bw-tip bw-tip-card',
       'data-side': placement.side,
       role: 'tooltip',
       style: { left: placement.left, top: placement.top, visibility: size ? 'visible' : 'hidden', maxWidth },
-    }, text)
+    }, card === null ? text : card)
   }
   return { attach, bubble }
 }

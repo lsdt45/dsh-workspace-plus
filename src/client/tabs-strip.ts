@@ -19,18 +19,19 @@
  * unreachable: it is either scrolled to, wheeled to, or listed.
  */
 
-import { React, E } from './platform.ts'
-import { cls, joinMeta } from './core/text.ts'
+import { React, E, ui } from './platform.ts'
+import { abbreviateHome, cls } from './core/text.ts'
+import { agoLabel } from './core/time.ts'
 import type { Translate } from './core/time.ts'
 import { currentSessionIdOf, sessionTitleOf } from './core/view.ts'
 import { StyleNode } from './ui/base.ts'
-import { StatusDot, sessionStateOf } from './rows.ts'
+import { IDLE_DOT, PULSE_COLORS, SessionHoverCard, StatusDot, sessionStateOf } from './rows.ts'
 import { useHoverTip } from './ui/tooltip.ts'
 import { useGitBranch } from './ui/branch.ts'
 import { branchCache } from './git-branch.ts'
 import { useTabReorder } from './browser/dnd.ts'
 import { CheckIcon16, ChevronDownIcon16, PlusIcon16 } from './icons.ts'
-import { closeTab, moveTab, reconcileTabs, saveTabs, scrollDeltaFor, setActiveTab, stripFillWidth, subscribeTabs, tabsActive, tabsSnapshot } from './tabs.ts'
+import { closeTab, moveTab, reconcileTabs, saveTabs, scrollDeltaFor, setActiveTab, stripFillWidth, subscribeTabs, tabsActive, tabsSnapshot, takeWorkspaceSwitch } from './tabs.ts'
 
 /**
  * Bridge to the sidebar's session menu.
@@ -85,7 +86,10 @@ const NO_ARCHIVED: string[] = []
  * no `current` field) — so one effect on the session store covers all paths.
  *
  * This is also what makes a new session open a NEW page: its summary is blank
- * until the first prompt, and a blank session always gets its own tab.
+ * until the first prompt, and a blank session always gets its own tab. The one
+ * exception is an explicit Workspace switch, which is recorded by the
+ * workspace-switch hook before the shell navigates: it keeps the page count
+ * steady by taking over the tab the user was looking at.
  */
 function useTabSync(sessions: any, useWorkspaces: any) {
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s: any) => s) : null
@@ -101,9 +105,16 @@ function useTabSync(sessions: any, useWorkspaces: any) {
     setActiveTab(current)
     const byId = sessions && sessions.byId ? sessions.byId : null
     const archived = new Set(archivedIds.map(String))
+    // A Workspace switch lands on a blank Session of the target Workspace, so it
+    // is only distinguishable from "new session" by the recorded intent. Only a
+    // landing may consume it — never a status refresh on the page already open —
+    // and it is one-shot, so a superseded switch cannot take a later tab.
+    const lands = previous !== current && !!(byId && byId[current] && byId[current].blank)
+    const workspaceSwitch = lands && takeWorkspaceSwitch()
     saveTabs(reconcileTabs(tabsSnapshot(), current, previous, {
       isBlank: (id) => !!(byId && byId[id] && byId[id].blank),
       isArchived: (id) => archived.has(String(id)),
+      workspaceSwitch,
     }))
   }, [sessions, archivedIds])
 }
@@ -745,34 +756,54 @@ export function TabsStrip(props: TabsStripProps) {
     const cwd = String((summary && summary.cwd) || (workspace && workspace.path) || '').trim()
     return { name, cwd }
   }
-  // Second bubble line: the project (last workspace title segment), the project
-  // directory's current git branch when known, and the absolute update time —
-  // the same meta the session rows show. A missing segment drops itself.
-  const chipMetaOf = (id: string, branch: string) => {
+  // The chip's status line for its hover card: the same state machine the row
+  // dots use, worded the way the sidebar card words it.
+  const chipStatusOf = (id: string): { label: string; color: string } => {
+    const status = statuses && typeof statuses.get === 'function' ? statuses.get(id) : undefined
     const summary = sessions && sessions.byId ? sessions.byId[id] : undefined
-    const updatedAt = Number(summary && summary.updatedAt) > 0 ? new Date(Number(summary.updatedAt)).toLocaleString() : ''
-    return joinMeta(chipProjectOf(id).name, branch, updatedAt)
+    const pending = status && status.pendingInteraction ? status.pendingInteraction.kind : undefined
+    const state = sessionStateOf({
+      running: status ? status.running === true : !!(summary && summary.running),
+      completed: status ? status.completionUnread === true : !!(summary && summary.completed),
+      pending,
+    }, sessionId === id)
+    if (state === null) return { label: t('status.idle'), color: IDLE_DOT }
+    if (state === 'warning') return { label: t('status.' + (pending === 'plan-review' ? 'planReview' : (pending || 'approval'))), color: PULSE_COLORS.warning }
+    if (state === 'ongoing') return { label: t('status.running'), color: PULSE_COLORS.ongoing }
+    return { label: t('status.completed'), color: PULSE_COLORS.done }
   }
-  // Hover bubble on the chips: the chip label truncates long titles, so hovering
-  // repeats the FULL title plus the project, the project's git branch and the
-  // absolute time — the same two-line shape the sidebar session rows use
-  // (ui/tooltip.ts). The resolver runs only while the bubble is visible and
-  // reads the branch from the cache, so it stays side-effect free; the refresh
-  // rides the opening instead (onShow). The ref carries the hovered chip for the
-  // delayed show(): the resolver's own closure belongs to a render that predates
-  // the hover.
+  // Hover card on the chips: the same card the sidebar rows open (SessionHoverCard),
+  // so the two surfaces never drift apart. Built only while the bubble is open;
+  // the branch is read from the cache synchronously and the refresh rides the
+  // opening (onShow). The ref carries the hovered chip for the delayed show():
+  // the resolver's own closure belongs to a render that predates the hover.
   const chipTipState = React.useRef({ id: '', cwd: '' })
+  const chipCardOf = () => {
+    const id = hovered.id
+    if (!id) return null
+    const summary = sessions && sessions.byId ? sessions.byId[id] : undefined
+    const project = chipProjectOf(id)
+    const updatedAt = Number(summary && summary.updatedAt) > 0 ? Number(summary.updatedAt) : 0
+    const now = Date.now()
+    const status = chipStatusOf(id)
+    return E(SessionHoverCard, {
+      title: titleOf(id),
+      path: abbreviateHome(project.cwd),
+      ago: updatedAt > 0 ? agoLabel(updatedAt, now, t, ui.relativeTime) : '',
+      absolute: updatedAt > 0 ? new Date(updatedAt).toLocaleString() : '',
+      branch: hoverBranch,
+      statusLabel: status.label,
+      dotColor: status.color,
+      tag: project.name || null,
+      archived: false,
+      t,
+    })
+  }
   const chipTip = useHoverTip({
-    label: () => {
-      const id = hovered.id
-      if (!id) return ''
-      const title = titleOf(id)
-      const meta = chipMetaOf(id, hoverBranch)
-      return meta ? title + '\n' + meta : title
-    },
+    content: chipCardOf,
     delayMs: 300,
     gap: 6,
-    maxWidth: 380,
+    maxWidth: 244,
     prefer: 'below',
     onShow: () => { if (chipTipState.current.cwd) branchCache.ensure([chipTipState.current.cwd]) },
   })
@@ -858,8 +889,9 @@ export function TabsStrip(props: TabsStripProps) {
         // Quiet, native-looking active state: the same 2px underline and brand
         // colour the shell gives its own active view tab, no fill and no border.
         const activeStyle = active ? { boxShadow: 'inset 0 -2px 0 var(--dsw-alias-brand-primary, #5b8def)' } : undefined
-        // Same two-line content the sidebar rows show in their bubble: the full
-        // title, then project · git branch · absolute time.
+        // The hover card is the very same one the sidebar rows open
+        // (SessionHoverCard): the chip label truncates long titles, so the card
+        // repeats the full title plus directory, time, branch and status.
         return E('div', {
           key: id,
           className: cls('bw-tab', active && 'bw-tab-active', draggingId === id && 'bw-tab-dragging'),

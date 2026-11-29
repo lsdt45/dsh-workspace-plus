@@ -190,8 +190,8 @@ function makeProps(overrides: any = {}) {
     s3: { id: 's3', title: 'loose session', updatedAt: NOW - 2000, cwd: '/tmp' },
   }
   const sessionsState = { byId, ids: Object.keys(byId), current: 's1' }
-  const workspacesState = { items, phase: 'ready', archivedSessionIds: [] }
-  return {
+  const workspacesState = { items, phase: 'ready', archivedSessionIds: [], pinnedSessionIds: [] }
+  const props: any = {
     wide: true,
     expandSidebar: () => {},
     useWorkspaces: (selector: (s: any) => any) => selector(workspacesState),
@@ -208,6 +208,10 @@ function makeProps(overrides: any = {}) {
     openDirectory: async () => {}, refreshSessions: async () => {}, refreshPage: () => {},
     t: (key: string) => key,
   }
+  // Host capabilities a test wants to override arrive at the top level of the
+  // props, exactly like the injected face does; `store` is test scaffolding.
+  for (const key of Object.keys(overrides)) if (key !== 'store') props[key] = overrides[key]
+  return props
 }
 
 let root: any = null
@@ -309,4 +313,44 @@ test('a later right-click still renders after a submenu was opened', async () =>
   const reopened = renderRoot()
   assert.deepEqual(boundaryErrors, [], 'a render error was swallowed: ' + JSON.stringify(boundaryErrors))
   assert.equal(byClassName(reopened, 'bw-ctx-menu').length, 1, 'the second menu did not render')
+})
+
+/* --------------------- shipped session menu hand-off --------------------- */
+
+test('a session row hands its menu to the shipped popup when the host has one', () => {
+  const calls: Array<{ sessionId: string; displayTitle: string; point: any }> = []
+  mount({
+    openSessionMenu: (sessionId: string, displayTitle: string, point: any) => {
+      calls.push({ sessionId, displayTitle, point })
+      return true
+    },
+  })
+  const tree = renderRoot()
+  rowsOfKind(tree, 'session')[0].props.onContextMenu(mouseEvent())
+  const after = renderRoot()
+  assert.deepEqual(boundaryErrors, [], 'a render error was swallowed: ' + JSON.stringify(boundaryErrors))
+  assert.equal(calls.length, 1, 'the row did not open the shipped menu')
+  assert.equal(calls[0].sessionId, 's1')
+  assert.equal(calls[0].displayTitle, 'code the thing')
+  assert.deepEqual(calls[0].point, { x: 140, y: 320 })
+  assert.equal(byClassName(after, 'bw-ctx-menu').length, 0, 'the plugin panel must not open beside the shipped popup')
+})
+
+test('a session row falls back to the plugin panel when the host refuses the shipped menu', () => {
+  mount({ openSessionMenu: () => false })
+  const tree = renderRoot()
+  rowsOfKind(tree, 'session')[0].props.onContextMenu(mouseEvent())
+  const after = renderRoot()
+  assert.deepEqual(boundaryErrors, [], 'a render error was swallowed: ' + JSON.stringify(boundaryErrors))
+  assert.equal(byClassName(after, 'bw-ctx-menu').length, 1, 'the fallback panel did not render')
+})
+
+test('a workspace row keeps the plugin panel even when a shared menu exists', () => {
+  let calls = 0
+  mount({ openSessionMenu: () => { calls += 1; return true } })
+  const tree = renderRoot()
+  rowsOfKind(tree, 'workspace')[0].props.onContextMenu(mouseEvent())
+  const after = renderRoot()
+  assert.equal(calls, 0, 'a workspace row must not open the session menu')
+  assert.equal(byClassName(after, 'bw-ctx-menu').length, 1, 'the workspace panel did not render')
 })

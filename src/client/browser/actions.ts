@@ -130,7 +130,6 @@ const submitSessionDelete = async (session: { id: string; blank?: boolean }): Pr
   try {
     const result = await deleteSession(session.id)
     actions.assignSessionSection(session.id, null)
-    if (pinnedList.includes(session.id)) actions.togglePin(session.id)
     setDialog(null)
     setNotice(t('session.delete.done'))
     try {

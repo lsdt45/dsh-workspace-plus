@@ -1,7 +1,7 @@
 /** core/text.js — title splitting is the plugin's founding rule; lock its edge cases. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cls, basename, splitPlainSegs, splitTitleSegs, normPath, joinMeta } from '../src/client/core/text.ts'
+import { cls, basename, splitPlainSegs, splitTitleSegs, normPath, joinMeta, abbreviateHome } from '../src/client/core/text.ts'
 
 test('cls joins truthy class names', () => {
   assert.equal(cls('a', false, undefined, null, '', 'b'), 'a b')
@@ -39,6 +39,18 @@ test('splitTitleSegs treats a LONE quote as an ordinary character', () => {
 test('normPath normalizes whitespace around separators', () => {
   assert.equal(normPath('  web /  frontend '), 'web/frontend')
   assert.equal(normPath('web'), 'web')
+})
+
+test('abbreviateHome shortens a home-relative directory only', () => {
+  assert.equal(abbreviateHome('/Users/ljw/开发/app'), '~/开发/app')
+  assert.equal(abbreviateHome('/home/ljw/app'), '~/app')
+  assert.equal(abbreviateHome('/Users/ljw'), '~')
+  assert.equal(abbreviateHome('C:\\Users\\ljw\\dev\\app'), '~\\dev\\app')
+  // Other roots and relative paths stay readable as they are.
+  assert.equal(abbreviateHome('/opt/repos/app'), '/opt/repos/app')
+  assert.equal(abbreviateHome('repos/app'), 'repos/app')
+  assert.equal(abbreviateHome(''), '')
+  assert.equal(abbreviateHome(null), '')
 })
 
 test('joinMeta joins the non-empty bubble segments with " · "', () => {

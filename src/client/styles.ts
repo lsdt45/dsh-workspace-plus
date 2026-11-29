@@ -27,11 +27,33 @@ export const CSS_TEXT = [
   '.bw-schedule-badge{flex:none;display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary,#9a9a9a);margin:0 6px}',
   '.bw-row-actions{flex:none;display:none;align-items:center;gap:2px}',
   '.bw-row:hover .bw-row-actions{display:flex}',
+  // Official child seats (DSH 0.2.2): the wrappers only, occupants style themselves.
+  '.bw-row-slot{display:inline-flex;align-items:center;gap:2px}',
+  '.bw-row-trailing{flex:none;display:inline-flex;align-items:center;gap:2px;margin-left:4px}',
+  '.bw-row:hover .bw-row-trailing{display:none}',
   '.bw-row:hover .bw-row-time,.bw-row:hover .bw-row-count,.bw-row:hover .bw-schedule-badge{display:none}',
   // Session-row hover bubble (ui/tooltip.js). Metrics and tokens mirror the
   // host primitives bubble; placement is the bubble's own top-left corner, set
   // beside the row like the Codex hover card — no translate to undo it.
   '.bw-tip{display:inline-flex;align-items:center;gap:8px;position:fixed;z-index:100;width:max-content;max-width:50vw;padding:3px 7px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-tooltip-bg,rgba(24,24,28,.95));color:var(--dsw-static-neutral-bluish-00,#fff);font-size:13px;line-height:20px;white-space:pre-line;overflow-wrap:break-word;pointer-events:none;animation:bw-tip-in 150ms var(--ds-ease-in-out,ease)}',
+  // Rich hover card (rows.ts SessionHoverCard): the shipped hover card's
+  // metrics and tokens — fixed 244px column, 12/16 padding, lv3 shadow, 8px
+  // row gap — plus the plugin's own branch/tag lines. Placement stays the
+  // plugin's (beside the row), only the surface adopts the shipped look.
+  '.bw-tip.bw-tip-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;box-sizing:border-box;width:244px;max-width:244px;padding:12px 16px;border-radius:var(--dsw-radius-lg,8px);background:var(--dsw-alias-hovercard-bg,rgba(36,36,40,.98));color:var(--dsw-alias-hovercard-label-primary,#eee);box-shadow:var(--dsw-shadow-lv3,0 12px 32px rgba(0,0,0,.45));font-size:12px;line-height:16px;white-space:normal;pointer-events:none}',
+  '.bw-tip-card .bw-tip-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;line-height:20px;color:var(--dsw-alias-hovercard-label-primary,#f0f0f0);overflow-wrap:anywhere}',
+  '.bw-tip-card .bw-tip-title-text{min-width:0}',
+  '.bw-tip-card .bw-tip-tag{flex:none;margin-left:auto;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:14px;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.22);color:var(--dsw-alias-hovercard-label-secondary,#b4b4b4)}',
+  '.bw-tip-card .bw-tip-path{font-size:12px;line-height:16px;color:var(--dsw-alias-hovercard-label-secondary,#a8a8a8);word-break:break-all}',
+  '.bw-tip-card .bw-tip-time{font-size:12px;line-height:16px;color:var(--dsw-alias-hovercard-label-secondary,#a8a8a8)}',
+  '.bw-tip-card .bw-tip-time-sep,.bw-tip-card .bw-tip-abs{opacity:.75}',
+  '.bw-tip-card .bw-tip-branch{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--dsw-alias-hovercard-label-tertiary,#8f8f8f)}',
+  '.bw-tip-card .bw-tip-branch svg{flex:none;opacity:.9}',
+  '.bw-tip-card .bw-tip-branch-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.bw-tip-card .bw-tip-status{display:flex;align-items:center;gap:8px;font-size:12px;line-height:20px;color:var(--dsw-alias-hovercard-label-tertiary,#8f8f8f)}',
+  '.bw-tip-card .bw-tip-dot{flex:none;width:6px;height:6px;border-radius:50%}',
+  '.bw-tip-card .bw-tip-archived{color:var(--dsw-alias-hovercard-label-secondary,#a8a8a8)}',
+  '.bw-tip-card .bw-tip-archived svg{flex:none;margin:0 -3px}',
   '@keyframes bw-tip-in{from{opacity:0}}',
   '@media (prefers-reduced-motion:reduce){.bw-tip{animation:none}}',
   // Floating search overlay (ui/search-overlay.ts): one dark card centred in

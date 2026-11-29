@@ -1,8 +1,8 @@
 /** Tree row components (workspace folder / workspace / session / session group) and their status helpers. */
 
 import { E, ui } from './platform.ts'
-import { cls, joinMeta } from './core/text.ts'
-import { timeLabel } from './core/time.ts'
+import { abbreviateHome, cls } from './core/text.ts'
+import { agoLabel, timeLabel } from './core/time.ts'
 import type { Translate } from './core/time.ts'
 import { countWorkspaces } from './core/tree.ts'
 import type { CountableNode, WorkspaceRow as WorkspaceData } from './core/tree.ts'
@@ -25,6 +25,13 @@ export interface RowStyle {
 
 /** Drag-event props a row spreads onto its element (the dnd helpers own the shape). */
 export type RowDragEvents = Record<string, any>
+
+/**
+ * The official slot renderer the sidebar occupant receives (see the DSH
+ * `renderSlot` prop contract). Rows forward their per-row seats through it so
+ * third-party and official occupants render inside our own rows.
+ */
+export type SlotRender = (name: string, props: Record<string, any>) => any
 
 /** Folder glyph variants from the primitives family (solid / outline / hidden). */
 /** Custom icon value → glyph: legacy slots (solid/outline/none) or any primitives icon name. */
@@ -212,6 +219,9 @@ export const PULSE_RANK: Record<SessionState, number> = { warning: 3, ongoing: 2
 
 export const PULSE_COLORS: Record<SessionState, string> = { warning: '#d29922', ongoing: '#ff9f45', done: '#3fb950' }
 
+/** The hover card's idle lamp: gray, because an idle Session has no state to advertise. */
+export const IDLE_DOT = '#8a8a8a'
+
 export const pulseRank = (state: SessionState | null | undefined): number => (state ? (PULSE_RANK[state] || 0) : 0)
 
 
@@ -282,10 +292,66 @@ export const relayStateOf = (row: SessionStatusFields | null | undefined, curren
 }
 
 
+/** Props of {@link SessionHoverCard}. */
+export interface SessionHoverCardProps {
+  title: string
+  /** Home-abbreviated working directory; '' omits the line. */
+  path: string
+  /** Relative age ("4 天前"); '' omits the time line. */
+  ago: string
+  /** Exact timestamp shown after the relative one; '' omits it. */
+  absolute: string
+  /** Git branch of the working directory; '' omits the line. */
+  branch: string
+  statusLabel: string
+  dotColor: string
+  /** Workspace leaf tag (time views show the same tag on the row). */
+  tag?: string | null
+  archived?: boolean
+  t: Translate
+}
+
+/**
+ * The session row's hover card. Layout and tokens mirror the shipped hover
+ * card — title, working directory, relative time, then the status line with
+ * its lamp — and this plugin adds what the shipped card does not show: the
+ * workspace tag, the git branch and the exact timestamp. Rendered only while
+ * the bubble is open, so nothing here is built during ordinary renders.
+ */
+export function SessionHoverCard({ title, path, ago, absolute, branch, statusLabel, dotColor, tag, archived, t }: SessionHoverCardProps) {
+  return E('div', { className: 'bw-tip-content' },
+    E('div', { className: 'bw-tip-title' }, E('span', { className: 'bw-tip-title-text' }, title)),
+    path !== '' ? E('div', { className: 'bw-tip-path' }, path) : null,
+    ago !== '' || absolute !== ''
+      ? E('div', { className: 'bw-tip-time' },
+        ago !== '' ? E('span', null, ago) : null,
+        ago !== '' && absolute !== '' ? E('span', { className: 'bw-tip-time-sep' }, ' · ') : null,
+        absolute !== '' ? E('span', { className: 'bw-tip-abs' }, absolute) : null,
+      )
+      : null,
+    branch !== ''
+      ? E('div', { className: 'bw-tip-branch' }, icon('IconBranchOutline16', 12), E('span', { className: 'bw-tip-branch-name' }, branch))
+      : null,
+    E('div', { className: 'bw-tip-status' },
+      E('span', { className: 'bw-tip-dot', style: { background: dotColor } }),
+      E('span', null, statusLabel),
+      // The shipped card stops at the status line; the project tag rides the
+      // same row (right-aligned) instead of squeezing the title.
+      tag ? E('span', { className: 'bw-tip-tag' }, tag) : null,
+    ),
+    archived
+      ? E('div', { className: 'bw-tip-status bw-tip-archived' }, icon('IconArchiveOutline20', 12), E('span', null, t('session.archived')))
+      : null,
+  )
+}
+
+
 /** The session row data the row draws (the host summary plus its derived leaf). */
 export interface SessionRowNode extends SessionStatusFields {
   id: string
   title: string
+  /** New Session with no prompt yet: the shipped rows give it no sessions and no actions. */
+  blank?: boolean
   /** Last title segment: the label inside its group. */
   leaf: string
   updatedAt: number
@@ -311,16 +377,20 @@ export interface SessionRowProps {
   breathing?: boolean
   statusDots?: boolean
   pinned?: boolean
+  /** Host pin toggle, drawn by the row when no shipped action seat renders. */
   onTogglePin?: (id: string) => void
-  onUnarchive?: (id: string) => void
+  /** Unarchive for a host that renders no row-action seats. */
+  onLegacyUnarchive?: (id: string) => void
   /** Workspace leaf tag for the time view / pinned tray. */
   workspaceTag?: string | null
   tagOnHover?: boolean
   tooltip?: boolean
+  /** Official child-slot renderer (declared on the sidebar occupant). */
+  renderSlot?: SlotRender
   t: Translate
 }
 
-export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onUnarchive, workspaceTag, tagOnHover, tooltip, t }: SessionRowProps) {
+export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, t }: SessionRowProps) {
   const state = sessionStateOf(node, current)
   const status = state === null ? null : {
     state,
@@ -330,50 +400,86 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, d
         ? (node.running ? t('status.running') : t('status.subagents', { n: node.subagents }))
         : t('status.completed'),
   }
-  // Hover tooltip label: line 1 is the full title, line 2 the project · git
-  // branch · absolute timestamp. Built only while the bubble is visible (the
-  // primitives resolver), so the branch is read from the cache synchronously;
-  // updatedAt 0 contributes no time part and every missing segment drops itself.
-  // A row without a bubble passes no cwd, so it neither subscribes to the cache
-  // nor warms it.
-  const hasHoverLabel = tooltip === true
+  // Hover card: the shipped card's layout (title / directory / relative time /
+  // status lamp) plus what this plugin knows and the shipped card does not: the
+  // workspace tag, the git branch and the exact timestamp. Built only while the
+  // bubble is open — the branch is read from the cache synchronously, updatedAt
+  // 0 drops the time line and every missing segment drops itself. A row without
+  // a card passes no cwd, so it neither subscribes to the branch cache nor warms
+  // it. A blank Session has nothing to describe: no card.
+  const hasHoverLabel = tooltip === true && node.blank !== true
   const cwd = hasHoverLabel && typeof node.cwd === 'string' ? node.cwd.trim() : ''
   const branch = useGitBranch(cwd)
-  const hoverLabel = hasHoverLabel
-    ? () => {
-      const meta = joinMeta(workspaceTag, branch, Number(node.updatedAt) > 0 ? new Date(Number(node.updatedAt)).toLocaleString() : '')
-      const title = node.leaf || node.title
-      return meta !== '' ? title + '\n' + meta : title
-    }
+  const hoverCard = hasHoverLabel
+    ? () => E(SessionHoverCard, {
+      title: node.leaf || node.title,
+      path: abbreviateHome(cwd),
+      ago: Number(node.updatedAt) > 0 ? agoLabel(Number(node.updatedAt), now, t, ui.relativeTime) : '',
+      absolute: Number(node.updatedAt) > 0 ? new Date(Number(node.updatedAt)).toLocaleString() : '',
+      branch,
+      statusLabel: status === null ? t('status.idle') : status.title,
+      dotColor: status === null ? IDLE_DOT : (PULSE_COLORS[status.state] || PULSE_COLORS.ongoing),
+      tag: workspaceTag || null,
+      archived: node.archived === true,
+      t,
+    })
     : null
   // The plugin owns this bubble (see ui/tooltip.js): the host primitives
   // Tooltip withdraws only on the anchor's mouseleave, and a row that re-sorts
   // or scrolls out from under the pointer never gets one — the bubble stayed on
   // screen until that exact row was hovered and left again.
   const tip = useHoverTip({
-    label: hoverLabel,
+    content: hoverCard,
     delayMs: 300,
     gap: 8,
-    maxWidth: 320,
+    maxWidth: 244,
     // The resolver renders a cached value, so the refresh rides the opening of
     // the bubble instead of the render (the cache batches a whole hover burst).
     onShow: cwd === '' ? undefined : () => branchCache.ensure([cwd]),
   })
+  // Official child seats (DSH 0.2.2 row-level list slots). A region-replacement
+  // sidebar only receives `renderSlot` when its own registration declares those
+  // children — and DSH lets exactly ONE entry declare a given child slot, a
+  // claim the shipped browser already makes. So `renderSlot` arrives only where
+  // this plugin happened to be the first/solo declarer; on the current host the
+  // seats stay inert and the row draws the same archive / pin / schedule
+  // affordances itself. Never both: a duplicate pair on one row is exactly the
+  // problem seat adoption is meant to remove.
+  //
+  // Seat eligibility mirrors the shipped row: a blank Session (no prompt yet)
+  // carries no seats, an archived row keeps the leading cell blank, and the
+  // leading seat renders only where the row's own status dot would.
+  const slot = typeof renderSlot === 'function' ? renderSlot : null
+  const blank = node.blank === true
+  const hasSeats = slot !== null && !blank
+  const leadingSlot = hasSeats && state === null && !node.archived
+    ? slot('sidebar.session.row.leading', { sessionId: node.id })
+    : null
+  const trailingSlot = hasSeats ? slot('sidebar.session.row.trailing', { sessionId: node.id }) : null
+  const actionSlot = hasSeats
+    ? slot('sidebar.workspaces.session.row.action', { sessionId: node.id, displayTitle: String(node.leaf || node.title || '') })
+    : null
   const renderActions = () => {
-    let button
+    if (hasSeats) {
+      return actionSlot === null ? null : E('span', { className: 'bw-row-actions', onClick: (e: any) => e.stopPropagation() },
+        E('span', { className: 'bw-row-slot' }, actionSlot),
+      )
+    }
+    let button = null
     if (node.archived) {
       button = E('button', {
-        type: 'button', className: 'bw-icon-btn', disabled: typeof onUnarchive !== 'function',
+        type: 'button', className: 'bw-icon-btn', disabled: typeof onLegacyUnarchive !== 'function',
         'aria-label': t('menu.unarchive'), title: t('menu.unarchive'),
-        onClick: (e: any) => { e.stopPropagation(); if (onUnarchive) onUnarchive(node.id) },
+        onClick: (e: any) => { e.stopPropagation(); if (onLegacyUnarchive) onLegacyUnarchive(node.id) },
       }, icon('IconArchiveOutline20', 14))
-    } else if (typeof onTogglePin === 'function') {
+    } else if (blank !== true && typeof onTogglePin === 'function') {
       button = E('button', {
         type: 'button', className: 'bw-icon-btn', 'aria-pressed': pinned ? 'true' : 'false',
         'aria-label': pinned ? t('menu.unpin') : t('menu.pin'), title: pinned ? t('menu.unpin') : t('menu.pin'),
-        onClick: (e: any) => { e.stopPropagation(); onTogglePin(node.id) },
+        onClick: (e: any) => { e.stopPropagation(); if (onTogglePin) onTogglePin(node.id) },
       }, E(PinIcon16, null))
-    } else return null
+    }
+    if (button === null) return null
     return E('span', { className: 'bw-row-actions', onClick: (e: any) => e.stopPropagation() }, button)
   }
   const row = E('div', {
@@ -389,7 +495,9 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, d
     ...(dragEvents || {}),
   },
     pinned ? E('span', { className: 'bw-pin-mark' }, E(PinIcon16, null)) : null,
-    E('span', { className: 'bw-row-icon', title: status ? status.title : undefined },
+    leadingSlot !== null
+      ? E('span', { className: 'bw-row-icon' }, leadingSlot)
+      : E('span', { className: 'bw-row-icon', title: status ? status.title : undefined },
       status
         ? (state === 'ongoing'
           // Running is the orange dot and the only state that breathes, ON the
@@ -404,10 +512,13 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, d
     E('span', { className: 'bw-row-label' }, node.leaf || node.title),
     node.archived ? E('span', { className: 'bw-archive-mark', role: 'img', 'aria-label': t('session.archived'), title: t('session.archived') }, icon('IconArchiveOutline20', 14)) : null,
     workspaceTag ? renderWsTag(workspaceTag, tagOnHover) : null,
-    node.hasActiveSchedule
+    // With no leading seat to carry it, the plugin draws the schedule mark the
+    // shipped schedule plugin would have rendered there.
+    !hasSeats && node.hasActiveSchedule
       ? E('span', { className: 'bw-schedule-badge', role: 'img', 'aria-label': t('schedule.active'), title: t('schedule.active') }, icon('IconAlarmClockOutline16', 14))
       : null,
     E('span', { className: 'bw-row-time' }, timeLabel(node.updatedAt, now, t, ui.relativeTime)),
+    trailingSlot !== null ? E('span', { className: 'bw-row-trailing' }, trailingSlot) : null,
     renderActions(),
     // Out of flow (position:fixed), so it adds no flex item to the row.
     hasHoverLabel ? tip.bubble : null,

@@ -5,7 +5,7 @@ import { BUCKET_ORDER, bucketOf } from '../core/time.ts'
 import type { TimeBucket, Translate } from '../core/time.ts'
 import { E } from '../platform.ts'
 import { FolderRow, SessionGroupRow, SessionRow, WorkspaceGroupRow, WorkspaceRow } from '../rows.ts'
-import type { SessionState } from '../rows.ts'
+import type { SessionState, SlotRender } from '../rows.ts'
 import { PinIcon16 } from '../icons.ts'
 import { buildSessionTree, buildWorkspaceList, countSessionTree } from '../core/tree.ts'
 import type { SessionTreeNode, WorkspaceInput, WorkspaceRow as TreeWorkspaceRow } from '../core/tree.ts'
@@ -65,6 +65,8 @@ export interface BrowserTreeViewInput {
   sgroupDropInto: (workspaceId: string, path: string) => any
   sortOrder: SortOrder
   startSession?: ((workspaceId: string) => unknown) | null
+  /** Official child-slot renderer forwarded to every session row. */
+  renderSlot?: SlotRender
   statusPulse: boolean
   statusDots: boolean
   styleEntry: (key: string) => any
@@ -72,6 +74,8 @@ export interface BrowserTreeViewInput {
   timeDirection: TimeDirection
   timeSorted: boolean
   tree: BrowserTreeNode
+  /** Host pin toggle drawn by rows that get no shipped action seat. */
+  togglePin?: (id: string) => void
   unarchiveSession?: ((sessionId: string) => unknown) | null
   ungrouped: ReadonlyArray<BrowserSessionRow>
   viewMode: ViewMode
@@ -89,7 +93,7 @@ export interface BrowserTreeViewInput {
 
 export function createTreeView(input: BrowserTreeViewInput) {
   const {
-    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
+    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
   } = input
 
 /* ---------------------------- rows ----------------------------- */
@@ -181,7 +185,6 @@ const restoreSession = (id: string): void => {
 const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId: string | null | undefined, opts?: SessionRowOptions): any => {
   const o: SessionRowOptions = opts || {}
   const pinned = o.pinned === true || pinnedSet.has(session.id)
-  const togglePin = typeof actions.togglePin === 'function' ? (id: string) => actions.togglePin(id) : undefined
   const inTray = o.inTray === true
   return E(SessionRow, {
     key: String(session.id) + (inTray ? '-tray' : ''),
@@ -219,11 +222,12 @@ const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId
     breathing: statusPulse,
     statusDots,
     pinned,
-    onTogglePin: session.archived ? undefined : togglePin,
-    onUnarchive: typeof unarchiveSession === 'function' ? restoreSession : undefined,
+    onTogglePin: session.archived || session.blank ? undefined : togglePin,
+    onLegacyUnarchive: typeof unarchiveSession === 'function' ? restoreSession : undefined,
     workspaceTag: o.workspaceTag,
     tagOnHover: o.tagOnHover === true,
     tooltip: o.tooltip === true,
+    renderSlot,
     t,
   })
 }

@@ -31,6 +31,60 @@ export function normalizeTabs(value: unknown): string[] {
   return list
 }
 
+/* --------------------------- workspace switch --------------------------- */
+
+/**
+ * How long a recorded switch intent stays valid, in ms.
+ *
+ * The host creates the target Session before it navigates, so the strip normally
+ * sees the switch within a frame or two; the bound is sized for a slow first
+ * creation (a cold host may take seconds). It only keeps a superseded switch
+ * (one whose navigation was aborted) from taking over a much later navigation,
+ * and "new session" revokes the intent outright (see workspace-switch.ts).
+ */
+const SWITCH_INTENT_TTL_MS = 10000
+
+let switchIntentAt = 0
+
+/**
+ * Record that the next main-view navigation is an explicit Workspace switch.
+ *
+ * Recorded by the navigation hook in workspace-switch.ts, because a switch is
+ * invisible afterwards: the shell opens a blank Session of the target Workspace,
+ * which is exactly the shape of "new session".
+ */
+export function markWorkspaceSwitch(): void {
+  switchIntentAt = Date.now()
+}
+
+/**
+ * Read and clear the recorded intent.
+ *
+ * One-shot on purpose: only the first navigation the caller judges to be the
+ * switch's own landing can consume it, and a stale intent reads as false so it
+ * can never take over a tab it does not belong to. A caller that asks too early
+ * (the session list moved but navigation has not) leaves the intent in place and
+ * simply gets false.
+ * @returns whether a live intent was consumed by this landing.
+ */
+export function takeWorkspaceSwitch(): boolean {
+  const at = switchIntentAt
+  if (at === 0) return false
+  switchIntentAt = 0
+  return Date.now() - at <= SWITCH_INTENT_TTL_MS
+}
+
+/**
+ * Drop a recorded intent without consuming it.
+ *
+ * "New session" reaches the same navigation call the switch does, so that
+ * gesture has to revoke the intent instead of leaving it for the reconcile that
+ * its own navigation will trigger.
+ */
+export function clearWorkspaceSwitch(): void {
+  switchIntentAt = 0
+}
+
 /**
  * Open a session in its own tab.
  *
@@ -116,6 +170,17 @@ export interface ReconcileOptions {
   isBlank?: (id: string) => boolean
   /** Whether the id is archived (the shell refuses to show it, so its chip is dead). */
   isArchived?: (id: string) => boolean
+  /**
+   * Whether the navigation was an explicit Workspace switch (see
+   * {@link markWorkspaceSwitch}).
+   *
+   * A switch is the one navigation that must take over the tab in front of the
+   * user: the shell opens a blank Session of the target Workspace, so without
+   * this signal the strip cannot tell it from "new session" and every switch
+   * grows a new tab. Blank-page preservation does not apply here — the page on
+   * screen is exactly what the user asked to change.
+   */
+  workspaceSwitch?: boolean
 }
 
 /**
@@ -126,6 +191,9 @@ export interface ReconcileOptions {
  * shell's main view directly — so the strip syncs on the view change rather than
  * on the click that caused it. Rules:
  *
+ *  - an explicit Workspace switch (see {@link markWorkspaceSwitch}) takes over
+ *    the previous tab; without that signal the blank Session the shell opens in
+ *    the target Workspace would read as "new session" and add a page every time;
  *  - a provisional New Session (blank, never engaged) opens a tab of its own, so
  *    "new session" reads as a new page instead of replacing the page you were on;
  *  - a blank tab survives the shell moving to another session: the shell only
@@ -157,9 +225,13 @@ export function reconcileTabs(
   // the rules above).
   const kept = normalizeTabs(tabs).filter((id) => !isArchived(id))
   if (kept.includes(current)) return kept
+  const previous = tabIdOf(previousId)
+  // An explicit Workspace switch takes the page over, blank or not: switching
+  // workspaces is not "new page", and leaving it as a separate chip is the
+  // "one more tab on every switch" behaviour this signal exists to stop.
+  if (options.workspaceSwitch === true) return replaceTab(kept, previous, current)
   // Leaving a blank page is a page switch in browser terms, so the new session
   // opens a tab: replacing would close the blank chip that was just kept.
-  const previous = tabIdOf(previousId)
   if (isBlank(current) || (previous !== '' && isBlank(previous))) return openTab(kept, current)
   return replaceTab(kept, previous, current)
 }

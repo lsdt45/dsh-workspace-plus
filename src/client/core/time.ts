@@ -38,6 +38,23 @@ export const BUCKET_ORDER: readonly TimeBucket[] = ['today', 'yesterday', 'week'
 /** Last-resort suffixes when the dictionary has no translation for a unit. */
 export const FALLBACK_UNITS: Record<string, string> = { minutes: 'm', hours: 'h', days: 'd', months: 'mo', years: 'y' }
 
+/**
+ * Hover-card phrasing of the row's compact relative label: the row shows
+ * "4 天", the card reads "4 天前" (the shipped hover card's wording). CJK
+ * labels lose the space between the number and the unit so the card reads
+ * exactly like the shipped one; other locales keep their own spacing.
+ */
+export const agoLabel = (updatedAt: number, now: number, t: Translate, relativeTime: RelativeTimeFn | null | undefined): string => {
+  const compact = timeLabel(updatedAt, now, t, relativeTime)
+  if (compact === '') return ''
+  const r = typeof relativeTime === 'function' ? relativeTime(updatedAt, now) : null
+  if (!r || r.unit === 'now') return compact
+  const tightened = compact.replace(/(\d)\s+(?=[\u3400-\u9fff])/g, '$1')
+  const ago = t('time.ago', { t: tightened })
+  if (typeof ago === 'string' && ago !== '' && ago !== 'time.ago') return ago
+  return compact
+}
+
 export const timeLabel = (updatedAt: number, now: number, t: Translate, relativeTime: RelativeTimeFn | null | undefined): string => {
   // relativeTime is ui.relativeTime injected by the caller: this module stays
   // free of platform access (see tests/architecture.test.ts).

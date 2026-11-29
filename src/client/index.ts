@@ -43,6 +43,8 @@ import { icon, iconExport, resolveIcon, PinIcon16, lucideSvg, ListTreeIcon16, Li
 import { BTN, TextDialog, ConfirmDialog, createQuietBoundary, PickerList, renderWsTag, StyleNode } from './ui/base.ts'
 import { SearchOverlaySeat } from './ui/search-overlay.ts'
 import { searchHost } from './ui/search-host.ts'
+import { sessionMenuBridge } from './menu-host.ts'
+import { registerSessionMenu } from './session-menu.ts'
 import { searchCandidates, searchFailure } from './core/search.ts'
 import type { SearchCandidate } from './core/search.ts'
 import { BetterFlow } from './ui/flow.ts'
@@ -51,6 +53,7 @@ import { createDnd } from './browser/dnd.ts'
 import { createActions } from './browser/actions.ts'
 import { createTreeView } from './browser/tree-view.ts'
 import { TabsStrip, tabsHost } from './tabs-strip.ts'
+import { installWorkspaceSwitchHook } from './workspace-switch.ts'
 import { createMenu } from './browser/menu.ts'
 import { createLayout } from './browser/layout.ts'
 import { iconOf, colorToRgb, rgbToHex, FolderRow, WorkspaceGroupRow, WorkspaceRow, sessionStateOf, PULSE_RANK, PULSE_COLORS, pulseRank, PulseGlow, relayStateOf, SessionRow, SessionGroupRow } from './rows.ts'
@@ -84,6 +87,15 @@ interface BetterBrowserProps {
   /** Browse-primitive fallback when the Host serves the in-app directory picker. */
   listDirectory?: (path?: string, signal?: any) => any
   createDirectory?: (path: string, name: string) => any
+  /** Host pin toggle of a session (the shipped pin); absent on hosts without it. */
+  pinSession?: (sessionId: string) => Promise<unknown>
+  unpinSession?: (sessionId: string) => Promise<unknown>
+  /**
+   * Opens the shipped context menu for one session at a viewport point.
+   * False when this host has no shared context-menu registry (older shells):
+   * the sidebar then keeps its own panel.
+   */
+  openSessionMenu?: (sessionId: string, displayTitle: string, point: { x: number; y: number }) => boolean
   /** Host full-text search over session history (absent before 0.2.1). */
   searchSessions?: (query: string, signal?: any) => Promise<{ items: Array<{ sessionId: string; snippet?: string }>; hasMore?: boolean }>
   searchResultLimit?: number
@@ -94,6 +106,12 @@ interface BetterBrowserProps {
   openDirectory?: (path: string) => any
   refreshSessions?: () => any
   refreshPage?: () => any
+  /**
+   * Official child-slot renderer handed to the occupant of a slot whose
+   * registration declares children (see the `renderSlot` prop contract).
+   * Absent on older hosts and when the declaration was rejected.
+   */
+  renderSlot?: (name: string, props: Record<string, any>) => any
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
@@ -128,6 +146,8 @@ window.__ModuleLoader__.load({
         archiveSession, unarchiveSession, createWorkspace, pickDirectory, listDirectory, createDirectory,
         searchSessions, searchResultLimit, insertWorkspaceBefore, insertSessionBefore,
         deleteSession, checkSessionDelete: checkDelete, openDirectory, refreshSessions, refreshPage,
+        pinSession, unpinSession, openSessionMenu,
+        renderSlot,
         t,
       } = props
 
@@ -176,7 +196,26 @@ window.__ModuleLoader__.load({
       const timeSorted = viewMode === 'time'
       const automaticSort = timeSorted || sortOrder === 'latest'
       const groupedView = viewMode === 'projects' || viewMode === 'workspaces'
-      const pinnedList = useStore ? (useStore(s => s.pinned) || []) : []
+      // Pins are the HOST's (the shipped pin button, menu contribution and
+      // "pinned" snapshot all own one list). The plugin used to keep its own
+      // list; that one is now only the migration source: it is written into the
+      // host pin on mount and cleared, and until that completes its ids still
+      // render in the tray so a failed migration never drops a pin.
+      const hostPinnedIds = useWorkspaces ? (useWorkspaces((s: any) => s.pinnedSessionIds) || []) : []
+      const legacyPinnedIds = useStore ? (useStore((s: any) => s.pinned) || []) : []
+      const pinnedList = React.useMemo(() => {
+        const merged: string[] = []
+        const seen = new Set<string>()
+        for (const source of [hostPinnedIds, legacyPinnedIds] as unknown[][]) {
+          for (const raw of (Array.isArray(source) ? source : [])) {
+            const id = String(raw)
+            if (seen.has(id)) continue
+            seen.add(id)
+            merged.push(id)
+          }
+        }
+        return merged
+      }, [hostPinnedIds, legacyPinnedIds])
       const statusPulse = prefsMap.statusPulse !== false
       // "Enable status dots" off: rows fall back to the host's native status
       // lights, and the tab strip drops its dots (see rows.js / tabs-strip.js).
@@ -342,26 +381,35 @@ window.__ModuleLoader__.load({
       }, [])
 
       /**
-       * Stale-pin self-heal: unpin only sessions that were SEEN in list.byId
-       * on a previous snapshot and later vanished (hard delete). Progressive
-       * hydration never un-sees an id it has not shown yet, so mount-time
-       * partial snapshots never strip pins; archived ids remain in byId and
-       * keep their pin for the unarchive path.
+       * One-time pin migration: the plugin used to keep its own pin list (the
+       * tray was plugin-only). Pins are the shipped feature now — the row
+       * button, the menu contribution and the pinned snapshot all read the
+       * host list — so every legacy pin is written into the host once and its
+       * store entry removed. A pin the host refuses stays in the store and is
+       * retried on the next mount; a pin whose session no longer exists is
+       * simply dropped. Runs only after the first authoritative snapshot.
        */
-      const seenIdsRef = React.useRef(null)
+      const pinMigratedRef = React.useRef(false)
       React.useEffect(() => {
-        if (!list || !list.byId) return
-        if (seenIdsRef.current === null) seenIdsRef.current = new Set()
-        const seen: Set<string> = seenIdsRef.current
-        const current = new Set(Object.keys(list.byId))
-        const pinnedNow = new Set((Array.isArray(pinnedList) ? pinnedList : []).map(String))
-        if (pinnedNow.size > 0) {
-          for (const id of Array.from(seen)) {
-            if (!current.has(id) && pinnedNow.has(id)) actions.togglePin(id)
+        if (pinMigratedRef.current) return
+        if (typeof pinSession !== 'function') { pinMigratedRef.current = true; return }
+        if (!list || !list.byId || phase === 'pending') return
+        pinMigratedRef.current = true
+        const legacy = (Array.isArray(legacyPinnedIds) ? legacyPinnedIds : []).map(String)
+        if (legacy.length === 0) return
+        const known = new Set((Array.isArray(hostPinnedIds) ? hostPinnedIds : []).map(String))
+        void (async () => {
+          for (const id of legacy) {
+            if (known.has(id) || !list.byId[id]) { actions.togglePin(id); continue }
+            try {
+              await pinSession(id)
+              actions.togglePin(id)
+            } catch {
+              // Keep it: the tray still shows it and the next mount retries.
+            }
           }
-        }
-        for (const id of current) seen.add(id)
-      }, [list, pinnedList])
+        })()
+      }, [list, phase, legacyPinnedIds, hostPinnedIds, pinSession, actions])
       const now = Date.now()
       React.useEffect(() => {
         if (wsDragArmTimer.current !== null) { clearTimeout(wsDragArmTimer.current); wsDragArmTimer.current = null }
@@ -370,6 +418,18 @@ window.__ModuleLoader__.load({
       }, [viewMode, sortOrder, archivedFilter])
 
       const fail = (text: any) => { setFlowOpen(false); setDialog(null); setNotice(null); setErrorText(String(text || 'unknown error')) }
+
+      // Pins are the HOST's (see the migration above): every pin toggle —
+      // row button, fallback menu entry — writes the host pin, so the tray,
+      // the shipped pin button (where it renders) and the shipped menu
+      // contribution all read one state.
+      const hostPinToggle = typeof pinSession === 'function' && typeof unpinSession === 'function'
+        ? (id: string) => {
+          const key = String(id)
+          Promise.resolve(pinnedSet.has(key) ? unpinSession(key) : pinSession(key))
+            .catch((error: unknown) => fail(messageOf(error)))
+        }
+        : undefined
 
       const styleEntry = (key: string) => stylingMap[key] || null
       const rowStyleOf = (key: string) => {
@@ -470,6 +530,19 @@ window.__ModuleLoader__.load({
 
       const openCtx = (kind: string, payload: any, e: any) => {
         if (e) e.preventDefault()
+        // Session rows hand their menu to the shipped popup: it is the one
+        // surface that renders the shipped actions, every other plugin's
+        // contributions, and the legacy `sidebar.workspaces.session.menu.item`
+        // entries. This plugin's own Session actions are a contribution there
+        // (session-menu.ts), so nothing moves out of reach.
+        if (kind === 'session' && typeof openSessionMenu === 'function' && payload) {
+          const displayTitle = String(payload.leaf || payload.title || '')
+          if (openSessionMenu(String(payload.id), displayTitle, { x: e.clientX, y: e.clientY })) {
+            setCtxSubmenu(null)
+            setCtx(null)
+            return
+          }
+        }
         setCtxSubmenu(null)
         setCtx({ kind, payload, x: e.clientX, y: e.clientY })
       }
@@ -489,17 +562,53 @@ window.__ModuleLoader__.load({
       const {
         bodyRows, isEmpty, pinnedTray, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf
       } = createTreeView({
-        actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
+        actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin: hostPinToggle, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
       })
 
       const {
         ctxItems, handleCtxPick
       } = createMenu({
-        actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, unarchiveSession, viewMode
+        actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, unarchiveSession, viewMode,
+        // Only the fallback panel (a host without the shared menu registry)
+        // draws a pin entry; on the current host the shipped contribution owns
+        // the pin. The tray itself reads the host pin either way.
+        toggleSessionPin: typeof hostPinToggle === 'function'
+          ? (id: string, pinned: boolean) => {
+            if (pinned) {
+              if (typeof unpinSession === 'function') Promise.resolve(unpinSession(id)).catch((error: unknown) => fail(messageOf(error)))
+            } else {
+              if (typeof pinSession === 'function') Promise.resolve(pinSession(id)).catch((error: unknown) => fail(messageOf(error)))
+            }
+          }
+          : undefined,
       })
 
       const { render: renderLayout } = createLayout({
         actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+      })
+
+      // Publish the facts the plugin's Session-menu contribution reads. The
+      // contribution lives at plugin scope (it must outlive every row), so the
+      // sidebar hands it the row lookup, the group list and the dialogs here —
+      // the same bridge pattern as the search overlay.
+      React.useEffect(() => {
+        sessionMenuBridge.publish({
+          rowOf: (id: string) => sessionRowOf(id),
+          hasWorkspace: (id: string) => workspaceIndexOf.has(id),
+          groups: (workspaceGroups || []).map((group: any) => ({ id: String(group.id), name: String(group.name) })),
+          sectionOf: (id: string) => sessionSectionOf(id),
+          assignSection: (id: string, groupId: string | null) => { assignSessionSection(id, groupId) },
+          deleteAvailable,
+          deleting,
+          checkDelete: typeof checkDelete === 'function' ? () => Promise.resolve(checkDelete()) : null,
+          copyText: (text: string, doneKey: string) => { void copySessionText(text, doneKey) },
+          openDirectory: typeof openDirectory === 'function' ? (path: string) => openDirectory(path) : null,
+          openDialog: (dialog: unknown) => { setDialog(dialog) },
+          openCustomize: (target: unknown) => { setCustomize(target) },
+          fail: (reason: unknown) => { fail(messageOf(reason)) },
+          refreshPage: typeof refreshPage === 'function' ? () => refreshPage() : null,
+          t,
+        })
       })
 
       return renderLayout()
@@ -531,6 +640,22 @@ window.__ModuleLoader__.load({
         })
         return
       }
+
+      // The Session row menu is the shipped popup's job (see session-menu.ts):
+      // this plugin contributes its own actions there instead of drawing a
+      // private panel, which is what makes other plugins' entries visible.
+      if (typeof ctx.inject === 'function') {
+        try {
+          ctx.inject(['contextMenus'], (scoped: any) => { registerSessionMenu(scoped, slots) })
+        } catch (error) {
+          console.warn('[dsh-workspace-plus] shared context menu unavailable; session rows keep the plugin panel', error)
+        }
+      }
+
+      // A Workspace switch is only visible at the navigation call, so record it
+      // there; the tab strip consumes the intent when the shell lands. Disposed
+      // with the fiber, which restores the shell's methods.
+      ctx.effect(() => installWorkspaceSwitchHook(uiWorkspace), 'better-workspace: workspace switch')
 
       if (ctx.locale && typeof ctx.locale.register === 'function') {
         ctx.effect(() => {
@@ -638,6 +763,27 @@ window.__ModuleLoader__.load({
       const browserInjected = () => ({
         startSession: (workspaceId: string) => { uiWorkspace.startSession(workspaceId) },
         open: (sessionId: string) => { openSessionCompat(sessionId) },
+        // Pins are the shipped feature; the plugin's own list is migrated in.
+        pinSession: typeof uiWorkspace.pinSession === 'function'
+          ? (sessionId: string) => uiWorkspace.pinSession(sessionId)
+          : undefined,
+        unpinSession: typeof uiWorkspace.unpinSession === 'function'
+          ? (sessionId: string) => uiWorkspace.unpinSession(sessionId)
+          : undefined,
+        // Session row menus open the shared popup (shipped actions + every
+        // plugin's contributions + legacy menu items). False on a host without
+        // the registry: the row keeps the plugin's own panel.
+        openSessionMenu: (sessionId: string, displayTitle: string, point: { x: number; y: number }) => {
+          const menus = ctx.get('contextMenus')
+          if (!menus || typeof menus.open !== 'function') return false
+          try {
+            menus.open({ kind: 'session', value: { sessionId, displayTitle } }, point)
+            return true
+          } catch (error) {
+            console.warn('[dsh-workspace-plus] shared session menu unavailable', error)
+            return false
+          }
+        },
         searchSessions,
         searchResultLimit: sessions.searchResultLimit !== undefined ? sessions.searchResultLimit : 20,
         renameSession,
@@ -778,17 +924,48 @@ window.__ModuleLoader__.load({
       ))
 
       // 3. the browser itself — lowest priority renders, shadowing the shipped entry.
-      slots.inject('sidebar.workspaces', guarded(
-        'sidebar.workspaces',
-        {
-          name: 'sidebar.workspaces',
-          priority: -1,
-          store: viewStore,
-          inject: browserInjected,
-          locale: NS,
-        },
-        BetterBrowser,
-      ))
+      //
+      // The row seats this plugin would forward are child slots, and DSH lets
+      // exactly ONE entry declare a given child slot. The shipped browser —
+      // registered in this same slot — declares them, so the declaration is
+      // tried first and dropped on the clash: a rejected registration silently
+      // removes the whole sidebar and leaves the shipped one in place
+      // (measured in the running app, 2026-11-29). Without the declaration the
+      // seats stay owned by the shipped entry, rows draw their own archive /
+      // pin / schedule controls, and the extension points that DO cross a
+      // region replacement — the shared context menu, `shell.overlay`,
+      // `conversation.header.leading` — remain available.
+      const seatChildren = {
+        'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+        'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
+        'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
+        'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
+        'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
+      }
+      const registerSidebar = (children: Record<string, any> | undefined): any => {
+        try {
+          return slots.register({
+            name: 'sidebar.workspaces',
+            priority: -1,
+            ...(children === undefined ? {} : { children }),
+            store: viewStore,
+            inject: browserInjected,
+            locale: NS,
+          }, (props: any) => E(QuietBoundary, null, E(BetterBrowser, props)))
+        } catch (error) {
+          // The clash itself is expected on a host whose shipped browser (or
+          // another replacement) declared the seats first; only an unexpected
+          // error is worth a log line, and the plain retry below decides.
+          return undefined
+        }
+      }
+      slots.inject('sidebar.workspaces', () => {
+        const withSeats = registerSidebar(seatChildren)
+        if (withSeats !== undefined) return withSeats
+        const plain = registerSidebar(undefined)
+        if (plain === undefined) console.warn('[dsh-workspace-plus] sidebar.workspaces registration failed')
+        return plain
+      })
     }
 
     return {

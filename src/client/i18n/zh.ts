@@ -47,6 +47,8 @@ export const zh = {
   'time.days': '{n} 天',
   'time.months': '{n} 个月',
   'time.years': '{n} 年',
+  'time.ago': '{t}前',
+  'status.idle': '空闲',
   'status.running': '生成中',
   'status.completed': '已完成',
   'status.approval': '等待批准',

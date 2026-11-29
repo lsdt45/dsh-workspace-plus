@@ -104,6 +104,29 @@ test('reconcileTabs keeps blank tabs and only drops archived ones', () => {
   assert.deepEqual(reconcileTabs(['a', 'zzz'], 'a', 'a'), ['a', 'zzz'])
 })
 
+test('reconcileTabs lets a workspace switch take over the current tab', () => {
+  // Both blanks are provisional New Session pages: the one on screen and the one
+  // a switch lands on.
+  const isBlank = (id: string): boolean => id === 'blank' || id === 'blank2'
+  // Switching Workspace lands on a blank session of the target workspace. Blank
+  // alone would open a new page (see the case above); the recorded switch is what
+  // tells them apart, so the page count must stay put.
+  assert.deepEqual(reconcileTabs(['a', 'b'], 'blank2', 'a', { isBlank, workspaceSwitch: true }), ['blank2', 'b'])
+  // The blank page the user was on is not preserved: it is exactly what they
+  // asked to switch away from.
+  assert.deepEqual(reconcileTabs(['a', 'blank'], 'blank2', 'blank', { isBlank, workspaceSwitch: true }), ['a', 'blank2'])
+  // A switch from an untouched strip still seeds one tab instead of two.
+  assert.deepEqual(reconcileTabs([], 'blank2', null, { isBlank, workspaceSwitch: true }), ['blank2'])
+  // A workspace whose blank is already open behaves like selecting that tab: the
+  // strip is untouched (a session never occupies two tabs, and no page is lost).
+  assert.deepEqual(reconcileTabs(['a', 'blank2'], 'blank2', 'a', { isBlank, workspaceSwitch: true }), ['a', 'blank2'])
+  // The signal is the whole rule: without it the same navigation opens a tab.
+  assert.deepEqual(reconcileTabs(['a', 'b'], 'blank2', 'a', { isBlank }), ['a', 'b', 'blank2'])
+  // A non-blank switch target needs no special casing, and archived tabs still go.
+  assert.deepEqual(reconcileTabs(['a', 'b'], 'c', 'a', { workspaceSwitch: true }), ['c', 'b'])
+  assert.deepEqual(reconcileTabs(['a', 'arch'], 'blank2', 'a', { isBlank, isArchived: (id) => id === 'arch', workspaceSwitch: true }), ['blank2'])
+})
+
 test('scrollDeltaFor reveals an edge chip with a small breathing pad', () => {
   const strip = { left: 300, right: 900 }
   // Already fully visible: nothing to scroll.

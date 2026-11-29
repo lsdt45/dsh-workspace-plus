@@ -83,3 +83,18 @@ export const joinMeta = (...parts: Array<string | null | undefined>): string =>
 
 /** Canonical folder path: title segments joined with "/". */
 export const normPath = (p: string | null | undefined): string => splitTitleSegs(p).join('/')
+
+/**
+ * Short display form of a home-relative directory ("~/开发/app"): the shipped
+ * hover card abbreviates the home prefix, and a full /Users/... path crowds a
+ * 244px card. Unknown shapes (relative paths, other roots) stay untouched.
+ */
+export const abbreviateHome = (path: string | null | undefined): string => {
+  const value = typeof path === 'string' ? path.trim() : ''
+  if (value === '') return ''
+  const unix = /^\/(?:Users|home)\/[^/]+\/?([\s\S]*)$/.exec(value)
+  if (unix !== null) return unix[1] === '' ? '~' : '~/' + unix[1]
+  const windows = /^[A-Za-z]:\\Users\\[^\\]+\\?([\s\S]*)$/.exec(value)
+  if (windows !== null) return windows[1] === '' ? '~' : '~\\' + windows[1]
+  return value
+}

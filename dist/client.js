@@ -65,6 +65,8 @@
     "time.days": "{n} \u5929",
     "time.months": "{n} \u4E2A\u6708",
     "time.years": "{n} \u5E74",
+    "time.ago": "{t}\u524D",
+    "status.idle": "\u7A7A\u95F2",
     "status.running": "\u751F\u6210\u4E2D",
     "status.completed": "\u5DF2\u5B8C\u6210",
     "status.approval": "\u7B49\u5F85\u6279\u51C6",
@@ -273,6 +275,8 @@
     "time.days": "{n}d",
     "time.months": "{n}mo",
     "time.years": "{n}y",
+    "time.ago": "{t} ago",
+    "status.idle": "Idle",
     "status.running": "Running",
     "status.completed": "Completed",
     "status.approval": "Waiting for approval",
@@ -481,8 +485,16 @@
     for (const seg of splitPlainSegs(plain)) out.push(seg);
     return out;
   };
-  var joinMeta = (...parts) => parts.map((part) => part === null || part === void 0 ? "" : String(part).trim()).filter(Boolean).join(" \xB7 ");
   var normPath = (p) => splitTitleSegs(p).join("/");
+  var abbreviateHome = (path) => {
+    const value = typeof path === "string" ? path.trim() : "";
+    if (value === "") return "";
+    const unix = /^\/(?:Users|home)\/[^/]+\/?([\s\S]*)$/.exec(value);
+    if (unix !== null) return unix[1] === "" ? "~" : "~/" + unix[1];
+    const windows = /^[A-Za-z]:\\Users\\[^\\]+\\?([\s\S]*)$/.exec(value);
+    if (windows !== null) return windows[1] === "" ? "~" : "~\\" + windows[1];
+    return value;
+  };
 
   // src/client/core/time.ts
   var bucketOf = (updatedAt, now) => {
@@ -498,6 +510,16 @@
   };
   var BUCKET_ORDER = ["today", "yesterday", "week", "month", "earlier"];
   var FALLBACK_UNITS = { minutes: "m", hours: "h", days: "d", months: "mo", years: "y" };
+  var agoLabel = (updatedAt, now, t, relativeTime) => {
+    const compact = timeLabel(updatedAt, now, t, relativeTime);
+    if (compact === "") return "";
+    const r = typeof relativeTime === "function" ? relativeTime(updatedAt, now) : null;
+    if (!r || r.unit === "now") return compact;
+    const tightened = compact.replace(/(\d)\s+(?=[\u3400-\u9fff])/g, "$1");
+    const ago = t("time.ago", { t: tightened });
+    if (typeof ago === "string" && ago !== "" && ago !== "time.ago") return ago;
+    return compact;
+  };
   var timeLabel = (updatedAt, now, t, relativeTime) => {
     if (typeof relativeTime !== "function") return "";
     const r = relativeTime(updatedAt, now);
@@ -1058,11 +1080,33 @@
     ".bw-schedule-badge{flex:none;display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary,#9a9a9a);margin:0 6px}",
     ".bw-row-actions{flex:none;display:none;align-items:center;gap:2px}",
     ".bw-row:hover .bw-row-actions{display:flex}",
+    // Official child seats (DSH 0.2.2): the wrappers only, occupants style themselves.
+    ".bw-row-slot{display:inline-flex;align-items:center;gap:2px}",
+    ".bw-row-trailing{flex:none;display:inline-flex;align-items:center;gap:2px;margin-left:4px}",
+    ".bw-row:hover .bw-row-trailing{display:none}",
     ".bw-row:hover .bw-row-time,.bw-row:hover .bw-row-count,.bw-row:hover .bw-schedule-badge{display:none}",
     // Session-row hover bubble (ui/tooltip.js). Metrics and tokens mirror the
     // host primitives bubble; placement is the bubble's own top-left corner, set
     // beside the row like the Codex hover card — no translate to undo it.
     ".bw-tip{display:inline-flex;align-items:center;gap:8px;position:fixed;z-index:100;width:max-content;max-width:50vw;padding:3px 7px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-tooltip-bg,rgba(24,24,28,.95));color:var(--dsw-static-neutral-bluish-00,#fff);font-size:13px;line-height:20px;white-space:pre-line;overflow-wrap:break-word;pointer-events:none;animation:bw-tip-in 150ms var(--ds-ease-in-out,ease)}",
+    // Rich hover card (rows.ts SessionHoverCard): the shipped hover card's
+    // metrics and tokens — fixed 244px column, 12/16 padding, lv3 shadow, 8px
+    // row gap — plus the plugin's own branch/tag lines. Placement stays the
+    // plugin's (beside the row), only the surface adopts the shipped look.
+    ".bw-tip.bw-tip-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;box-sizing:border-box;width:244px;max-width:244px;padding:12px 16px;border-radius:var(--dsw-radius-lg,8px);background:var(--dsw-alias-hovercard-bg,rgba(36,36,40,.98));color:var(--dsw-alias-hovercard-label-primary,#eee);box-shadow:var(--dsw-shadow-lv3,0 12px 32px rgba(0,0,0,.45));font-size:12px;line-height:16px;white-space:normal;pointer-events:none}",
+    ".bw-tip-card .bw-tip-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;line-height:20px;color:var(--dsw-alias-hovercard-label-primary,#f0f0f0);overflow-wrap:anywhere}",
+    ".bw-tip-card .bw-tip-title-text{min-width:0}",
+    ".bw-tip-card .bw-tip-tag{flex:none;margin-left:auto;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:14px;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.22);color:var(--dsw-alias-hovercard-label-secondary,#b4b4b4)}",
+    ".bw-tip-card .bw-tip-path{font-size:12px;line-height:16px;color:var(--dsw-alias-hovercard-label-secondary,#a8a8a8);word-break:break-all}",
+    ".bw-tip-card .bw-tip-time{font-size:12px;line-height:16px;color:var(--dsw-alias-hovercard-label-secondary,#a8a8a8)}",
+    ".bw-tip-card .bw-tip-time-sep,.bw-tip-card .bw-tip-abs{opacity:.75}",
+    ".bw-tip-card .bw-tip-branch{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--dsw-alias-hovercard-label-tertiary,#8f8f8f)}",
+    ".bw-tip-card .bw-tip-branch svg{flex:none;opacity:.9}",
+    ".bw-tip-card .bw-tip-branch-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".bw-tip-card .bw-tip-status{display:flex;align-items:center;gap:8px;font-size:12px;line-height:20px;color:var(--dsw-alias-hovercard-label-tertiary,#8f8f8f)}",
+    ".bw-tip-card .bw-tip-dot{flex:none;width:6px;height:6px;border-radius:50%}",
+    ".bw-tip-card .bw-tip-archived{color:var(--dsw-alias-hovercard-label-secondary,#a8a8a8)}",
+    ".bw-tip-card .bw-tip-archived svg{flex:none;margin:0 -3px}",
     "@keyframes bw-tip-in{from{opacity:0}}",
     "@media (prefers-reduced-motion:reduce){.bw-tip{animation:none}}",
     // Floating search overlay (ui/search-overlay.ts): one dark card centred in
@@ -2014,6 +2058,190 @@
     });
   }
 
+  // src/client/menu-host.ts
+  var emptyHost = {
+    rowOf: null,
+    hasWorkspace: null,
+    groups: [],
+    sectionOf: null,
+    assignSection: null,
+    deleteAvailable: false,
+    deleting: false,
+    checkDelete: null,
+    copyText: null,
+    openDirectory: null,
+    openDialog: null,
+    openCustomize: null,
+    fail: null,
+    refreshPage: null,
+    t: null
+  };
+  var currentHost = emptyHost;
+  var sessionMenuBridge = {
+    state: () => currentHost,
+    publish(next) {
+      currentHost = next;
+    }
+  };
+
+  // src/client/session-menu.ts
+  var SESSION_MENU_ORDER = 700;
+  var SESSION_MENU_ID = "workspace-plus.session";
+  var SESSION_MENU_ICONS = [
+    { key: "bw-menu.group", render: () => icon("IconListPenOutline16", 14) },
+    { key: "bw-menu.check", render: () => CheckIcon16({ size: 14 }) },
+    { key: "bw-menu.blank", render: () => null },
+    { key: "bw-menu.trash", render: () => icon("IconTrashOutline16", 14) },
+    { key: "bw-menu.folder", render: () => icon("IconFolderOpenOutline16", 14) },
+    { key: "bw-menu.copy", render: () => icon("IconCopyOutline16", 14) },
+    { key: "bw-menu.style", render: () => icon("IconPersonalizationOutline16", 14) },
+    { key: "bw-menu.refresh", render: () => icon("IconRefreshOutline16", 14) },
+    { key: "bw-menu.plus", render: () => icon("IconPlusOutline16", 14) }
+  ];
+  var checkIcon = (on) => ({ key: on ? "bw-menu.check" : "bw-menu.blank" });
+  function sectionActions(host, sessionId) {
+    const t = host.t;
+    if (t === null) return [];
+    const raw = host.sectionOf === null ? null : host.sectionOf(sessionId);
+    const follows = raw === null && host.hasWorkspace !== null && host.hasWorkspace(sessionId);
+    const current = follows ? null : raw === null ? "" : raw;
+    const actions = host.groups.map((group) => ({
+      id: "group:" + group.id,
+      label: group.name,
+      icon: checkIcon(current === group.id),
+      run: () => {
+        if (host.assignSection !== null) host.assignSection(sessionId, group.id);
+      }
+    }));
+    actions.push({
+      id: "group:",
+      label: t("wgroup.unassigned"),
+      icon: checkIcon(current === ""),
+      run: () => {
+        if (host.assignSection !== null) host.assignSection(sessionId, "");
+      }
+    });
+    if (host.hasWorkspace !== null && host.hasWorkspace(sessionId)) {
+      actions.push({
+        id: "group:follow",
+        label: t("wgroup.followWorkspace"),
+        icon: checkIcon(follows),
+        run: () => {
+          if (host.assignSection !== null) host.assignSection(sessionId, null);
+        }
+      });
+    }
+    actions.push({
+      id: "group:new",
+      label: t("wgroup.new"),
+      icon: { key: "bw-menu.plus" },
+      separatorBefore: true,
+      run: () => {
+        if (host.openDialog !== null) host.openDialog({ kind: "wgroup-new", sessionId });
+      }
+    });
+    return actions;
+  }
+  function buildSessionMenuActions(host, target, deleteAvailable) {
+    const t = host.t;
+    if (t === null || host.rowOf === null) return [];
+    const found = host.rowOf(target.sessionId);
+    const row = found === null ? { id: target.sessionId, title: target.displayTitle, leaf: target.displayTitle, cwd: "", blank: false, archived: false } : found;
+    const title = target.displayTitle !== "" ? target.displayTitle : row.title || row.leaf;
+    const actions = [];
+    if (host.sectionOf !== null && host.assignSection !== null) {
+      actions.push({ id: "group", label: t("wgroup.menu"), icon: { key: "bw-menu.group" }, children: sectionActions(host, target.sessionId) });
+    }
+    actions.push({
+      id: "delete",
+      label: t("menu.deleteSession"),
+      icon: { key: "bw-menu.trash" },
+      danger: true,
+      separatorBefore: true,
+      disabled: !deleteAvailable || row.blank === true || host.deleting,
+      run: () => {
+        if (host.openDialog !== null) host.openDialog({ kind: "sess-delete", session: row });
+      }
+    });
+    const cwd = typeof row.cwd === "string" ? row.cwd : "";
+    actions.push({
+      id: "open-directory",
+      label: t("menu.openDirectory"),
+      icon: { key: "bw-menu.folder" },
+      disabled: cwd === "" || host.openDirectory === null,
+      run: () => {
+        if (host.openDirectory === null) return;
+        try {
+          Promise.resolve(host.openDirectory(cwd)).catch((error) => {
+            if (host.fail !== null) host.fail(error);
+          });
+        } catch (error) {
+          if (host.fail !== null) host.fail(error);
+        }
+      }
+    });
+    actions.push({
+      id: "copy-directory",
+      label: t("menu.copyDirectory"),
+      icon: { key: "bw-menu.copy" },
+      disabled: cwd === "" || host.copyText === null,
+      run: () => {
+        if (host.copyText !== null) host.copyText(cwd, "copy.directory.done");
+      }
+    });
+    actions.push({
+      id: "customize",
+      label: t("custom.title"),
+      icon: { key: "bw-menu.style" },
+      separatorBefore: true,
+      run: () => {
+        if (host.openCustomize !== null) host.openCustomize({ kind: "session", entryKey: "session:" + target.sessionId, name: title });
+      }
+    });
+    actions.push({
+      id: "refresh",
+      label: t("menu.refresh"),
+      icon: { key: "bw-menu.refresh" },
+      disabled: host.refreshPage === null,
+      run: () => {
+        if (host.refreshPage !== null) host.refreshPage();
+      }
+    });
+    return actions;
+  }
+  function registerSessionMenu(ctx, slots) {
+    const menus = ctx.contextMenus;
+    if (menus === void 0 || typeof menus.register !== "function") return;
+    try {
+      slots.inject("contextMenu.icon", function* () {
+        for (const entry of SESSION_MENU_ICONS) {
+          yield slots.register({ name: "contextMenu.icon", key: entry.key }, entry.render);
+        }
+      });
+    } catch (error) {
+      console.warn("[dsh-workspace-plus] context-menu icons unavailable", error);
+    }
+    try {
+      ctx.effect(() => menus.register({
+        id: SESSION_MENU_ID,
+        target: "session",
+        order: SESSION_MENU_ORDER,
+        resolve: (target) => {
+          const host = sessionMenuBridge.state();
+          if (typeof host.checkDelete !== "function") {
+            return buildSessionMenuActions(host, target, host.deleteAvailable);
+          }
+          return host.checkDelete().then(
+            (available) => buildSessionMenuActions(sessionMenuBridge.state(), target, available === true),
+            () => buildSessionMenuActions(sessionMenuBridge.state(), target, false)
+          );
+        }
+      }), "better-workspace: session menu");
+    } catch (error) {
+      console.warn("[dsh-workspace-plus] session menu contribution failed", error);
+    }
+  }
+
   // src/client/core/picker.ts
   var isBrowseOnlyPicker = (reason) => {
     const message = reason instanceof Error ? reason.message : String(reason);
@@ -2698,6 +2926,7 @@
   function useHoverTip(options) {
     const opts = options || {};
     const label = opts.label === void 0 ? null : opts.label;
+    const content = opts.content === void 0 ? null : opts.content;
     const delayMs = opts.delayMs === void 0 ? 300 : opts.delayMs;
     const gap = opts.gap === void 0 ? 8 : opts.gap;
     const maxWidth = opts.maxWidth === void 0 ? 320 : opts.maxWidth;
@@ -2743,7 +2972,7 @@
     const attach = {
       ref: anchorRef,
       onMouseEnter: (event) => {
-        if (label === null) return;
+        if (label === null && content === null) return;
         pointerRef.current = { x: event.clientX, y: event.clientY };
         clearTimer();
         if (delayMs > 0) timerRef.current = setTimeout(() => {
@@ -2831,18 +3060,19 @@
       if (!el) return;
       const rect = el.getBoundingClientRect();
       setSize((prev) => prev && prev.width === rect.width && prev.height === rect.height ? prev : { width: rect.width, height: rect.height });
-    }, [open, anchor, label]);
-    const text = open && label !== null ? typeof label === "function" ? label() : String(label) : null;
+    }, [open, anchor, label, content]);
+    const card = open && content !== null ? content() : null;
+    const text = open && card === null && label !== null ? typeof label === "function" ? label() : String(label) : null;
     let bubble = null;
-    if (text) {
+    if (text !== null || card !== null) {
       const placement = anchor && size ? placeTip(anchor, size, { width: window.innerWidth, height: window.innerHeight }, gap, prefer) : { left: 0, top: 0, side: "bottom" };
-      bubble = E("span", {
+      bubble = E(card === null ? "span" : "div", {
         ref: bubbleRef,
-        className: "bw-tip",
+        className: card === null ? "bw-tip" : "bw-tip bw-tip-card",
         "data-side": placement.side,
         role: "tooltip",
         style: { left: placement.left, top: placement.top, visibility: size ? "visible" : "hidden", maxWidth }
-      }, text);
+      }, card === null ? text : card);
     }
     return { attach, bubble };
   }
@@ -3050,6 +3280,7 @@
   };
   var PULSE_RANK = { warning: 3, ongoing: 2, done: 1 };
   var PULSE_COLORS = { warning: "#d29922", ongoing: "#ff9f45", done: "#3fb950" };
+  var IDLE_DOT = "#8a8a8a";
   var pulseRank = (state2) => state2 ? PULSE_RANK[state2] || 0 : 0;
   function PulseGlow({ state: state2, children }) {
     return E("span", {
@@ -3073,44 +3304,90 @@
     const s = sessionStateOf(row, current);
     return s === "ongoing" ? null : s;
   };
-  function SessionRow({ node, depth, current, onOpen, onContextMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onUnarchive, workspaceTag, tagOnHover, tooltip, t }) {
+  function SessionHoverCard({ title, path, ago, absolute, branch, statusLabel, dotColor, tag, archived, t }) {
+    return E(
+      "div",
+      { className: "bw-tip-content" },
+      E("div", { className: "bw-tip-title" }, E("span", { className: "bw-tip-title-text" }, title)),
+      path !== "" ? E("div", { className: "bw-tip-path" }, path) : null,
+      ago !== "" || absolute !== "" ? E(
+        "div",
+        { className: "bw-tip-time" },
+        ago !== "" ? E("span", null, ago) : null,
+        ago !== "" && absolute !== "" ? E("span", { className: "bw-tip-time-sep" }, " \xB7 ") : null,
+        absolute !== "" ? E("span", { className: "bw-tip-abs" }, absolute) : null
+      ) : null,
+      branch !== "" ? E("div", { className: "bw-tip-branch" }, icon("IconBranchOutline16", 12), E("span", { className: "bw-tip-branch-name" }, branch)) : null,
+      E(
+        "div",
+        { className: "bw-tip-status" },
+        E("span", { className: "bw-tip-dot", style: { background: dotColor } }),
+        E("span", null, statusLabel),
+        // The shipped card stops at the status line; the project tag rides the
+        // same row (right-aligned) instead of squeezing the title.
+        tag ? E("span", { className: "bw-tip-tag" }, tag) : null
+      ),
+      archived ? E("div", { className: "bw-tip-status bw-tip-archived" }, icon("IconArchiveOutline20", 12), E("span", null, t("session.archived"))) : null
+    );
+  }
+  function SessionRow({ node, depth, current, onOpen, onContextMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, t }) {
     const state2 = sessionStateOf(node, current);
     const status = state2 === null ? null : {
       state: state2,
       title: state2 === "warning" ? t("status." + (node.pending === "plan-review" ? "planReview" : node.pending)) : state2 === "ongoing" ? node.running ? t("status.running") : t("status.subagents", { n: node.subagents }) : t("status.completed")
     };
-    const hasHoverLabel = tooltip === true;
+    const hasHoverLabel = tooltip === true && node.blank !== true;
     const cwd = hasHoverLabel && typeof node.cwd === "string" ? node.cwd.trim() : "";
     const branch = useGitBranch(cwd);
-    const hoverLabel = hasHoverLabel ? () => {
-      const meta = joinMeta(workspaceTag, branch, Number(node.updatedAt) > 0 ? new Date(Number(node.updatedAt)).toLocaleString() : "");
-      const title = node.leaf || node.title;
-      return meta !== "" ? title + "\n" + meta : title;
-    } : null;
+    const hoverCard = hasHoverLabel ? () => E(SessionHoverCard, {
+      title: node.leaf || node.title,
+      path: abbreviateHome(cwd),
+      ago: Number(node.updatedAt) > 0 ? agoLabel(Number(node.updatedAt), now, t, ui.relativeTime) : "",
+      absolute: Number(node.updatedAt) > 0 ? new Date(Number(node.updatedAt)).toLocaleString() : "",
+      branch,
+      statusLabel: status === null ? t("status.idle") : status.title,
+      dotColor: status === null ? IDLE_DOT : PULSE_COLORS[status.state] || PULSE_COLORS.ongoing,
+      tag: workspaceTag || null,
+      archived: node.archived === true,
+      t
+    }) : null;
     const tip = useHoverTip({
-      label: hoverLabel,
+      content: hoverCard,
       delayMs: 300,
       gap: 8,
-      maxWidth: 320,
+      maxWidth: 244,
       // The resolver renders a cached value, so the refresh rides the opening of
       // the bubble instead of the render (the cache batches a whole hover burst).
       onShow: cwd === "" ? void 0 : () => branchCache.ensure([cwd])
     });
+    const slot = typeof renderSlot === "function" ? renderSlot : null;
+    const blank = node.blank === true;
+    const hasSeats = slot !== null && !blank;
+    const leadingSlot = hasSeats && state2 === null && !node.archived ? slot("sidebar.session.row.leading", { sessionId: node.id }) : null;
+    const trailingSlot = hasSeats ? slot("sidebar.session.row.trailing", { sessionId: node.id }) : null;
+    const actionSlot = hasSeats ? slot("sidebar.workspaces.session.row.action", { sessionId: node.id, displayTitle: String(node.leaf || node.title || "") }) : null;
     const renderActions = () => {
-      let button;
+      if (hasSeats) {
+        return actionSlot === null ? null : E(
+          "span",
+          { className: "bw-row-actions", onClick: (e) => e.stopPropagation() },
+          E("span", { className: "bw-row-slot" }, actionSlot)
+        );
+      }
+      let button = null;
       if (node.archived) {
         button = E("button", {
           type: "button",
           className: "bw-icon-btn",
-          disabled: typeof onUnarchive !== "function",
+          disabled: typeof onLegacyUnarchive !== "function",
           "aria-label": t("menu.unarchive"),
           title: t("menu.unarchive"),
           onClick: (e) => {
             e.stopPropagation();
-            if (onUnarchive) onUnarchive(node.id);
+            if (onLegacyUnarchive) onLegacyUnarchive(node.id);
           }
         }, icon("IconArchiveOutline20", 14));
-      } else if (typeof onTogglePin === "function") {
+      } else if (blank !== true && typeof onTogglePin === "function") {
         button = E("button", {
           type: "button",
           className: "bw-icon-btn",
@@ -3119,10 +3396,11 @@
           title: pinned ? t("menu.unpin") : t("menu.pin"),
           onClick: (e) => {
             e.stopPropagation();
-            onTogglePin(node.id);
+            if (onTogglePin) onTogglePin(node.id);
           }
         }, E(PinIcon16, null));
-      } else return null;
+      }
+      if (button === null) return null;
       return E("span", { className: "bw-row-actions", onClick: (e) => e.stopPropagation() }, button);
     };
     const row = E(
@@ -3140,7 +3418,7 @@
         ...dragEvents || {}
       },
       pinned ? E("span", { className: "bw-pin-mark" }, E(PinIcon16, null)) : null,
-      E(
+      leadingSlot !== null ? E("span", { className: "bw-row-icon" }, leadingSlot) : E(
         "span",
         { className: "bw-row-icon", title: status ? status.title : void 0 },
         status ? state2 === "ongoing" ? breathing ? E(PulseGlow, { state: "ongoing" }, E(StatusDot, { state: "ongoing", label: status.title, native: statusDots === false })) : E(StatusDot, { state: "ongoing", label: status.title, native: statusDots === false }) : E(StatusDot, { state: status.state, label: status.title, native: statusDots === false }) : E("span", { className: "bw-dot" })
@@ -3148,8 +3426,11 @@
       E("span", { className: "bw-row-label" }, node.leaf || node.title),
       node.archived ? E("span", { className: "bw-archive-mark", role: "img", "aria-label": t("session.archived"), title: t("session.archived") }, icon("IconArchiveOutline20", 14)) : null,
       workspaceTag ? renderWsTag(workspaceTag, tagOnHover) : null,
-      node.hasActiveSchedule ? E("span", { className: "bw-schedule-badge", role: "img", "aria-label": t("schedule.active"), title: t("schedule.active") }, icon("IconAlarmClockOutline16", 14)) : null,
+      // With no leading seat to carry it, the plugin draws the schedule mark the
+      // shipped schedule plugin would have rendered there.
+      !hasSeats && node.hasActiveSchedule ? E("span", { className: "bw-schedule-badge", role: "img", "aria-label": t("schedule.active"), title: t("schedule.active") }, icon("IconAlarmClockOutline16", 14)) : null,
       E("span", { className: "bw-row-time" }, timeLabel(node.updatedAt, now, t, ui.relativeTime)),
+      trailingSlot !== null ? E("span", { className: "bw-row-trailing" }, trailingSlot) : null,
       renderActions(),
       // Out of flow (position:fixed), so it adds no flex item to the row.
       hasHoverLabel ? tip.bubble : null
@@ -3760,7 +4041,6 @@
       try {
         const result = await deleteSession(session.id);
         actions.assignSessionSection(session.id, null);
-        if (pinnedList.includes(session.id)) actions.togglePin(session.id);
         setDialog(null);
         setNotice(t("session.delete.done"));
         try {
@@ -3895,6 +4175,20 @@
     }
     return list;
   }
+  var SWITCH_INTENT_TTL_MS = 1e4;
+  var switchIntentAt = 0;
+  function markWorkspaceSwitch() {
+    switchIntentAt = Date.now();
+  }
+  function takeWorkspaceSwitch() {
+    const at = switchIntentAt;
+    if (at === 0) return false;
+    switchIntentAt = 0;
+    return Date.now() - at <= SWITCH_INTENT_TTL_MS;
+  }
+  function clearWorkspaceSwitch() {
+    switchIntentAt = 0;
+  }
   function openTab(tabs, sessionId) {
     const id = tabIdOf(sessionId);
     const list = normalizeTabs(tabs);
@@ -3930,6 +4224,7 @@
     const kept = normalizeTabs(tabs).filter((id) => !isArchived(id));
     if (kept.includes(current)) return kept;
     const previous = tabIdOf(previousId);
+    if (options.workspaceSwitch === true) return replaceTab(kept, previous, current);
     if (isBlank(current) || previous !== "" && isBlank(previous)) return openTab(kept, current);
     return replaceTab(kept, previous, current);
   }
@@ -4054,6 +4349,7 @@
       pinnedSet,
       projectItems,
       recency,
+      renderSlot,
       rowStyleOf,
       sectionedSessions,
       sessDropHalf,
@@ -4075,6 +4371,7 @@
       t,
       timeDirection,
       timeSorted,
+      togglePin,
       tree,
       unarchiveSession,
       ungrouped,
@@ -4150,7 +4447,6 @@
     const renderSessionRow = (session, depth, workspaceId, opts) => {
       const o = opts || {};
       const pinned = o.pinned === true || pinnedSet.has(session.id);
-      const togglePin = typeof actions.togglePin === "function" ? (id) => actions.togglePin(id) : void 0;
       const inTray = o.inTray === true;
       return E(SessionRow, {
         key: String(session.id) + (inTray ? "-tray" : ""),
@@ -4181,11 +4477,12 @@
         breathing: statusPulse,
         statusDots,
         pinned,
-        onTogglePin: session.archived ? void 0 : togglePin,
-        onUnarchive: typeof unarchiveSession === "function" ? restoreSession : void 0,
+        onTogglePin: session.archived || session.blank ? void 0 : togglePin,
+        onLegacyUnarchive: typeof unarchiveSession === "function" ? restoreSession : void 0,
         workspaceTag: o.workspaceTag,
         tagOnHover: o.tagOnHover === true,
         tooltip: o.tooltip === true,
+        renderSlot,
         t
       });
     };
@@ -4398,9 +4695,12 @@
       setActiveTab(current);
       const byId = sessions && sessions.byId ? sessions.byId : null;
       const archived = new Set(archivedIds.map(String));
+      const lands = previous !== current && !!(byId && byId[current] && byId[current].blank);
+      const workspaceSwitch = lands && takeWorkspaceSwitch();
       saveTabs(reconcileTabs(tabsSnapshot(), current, previous, {
         isBlank: (id) => !!(byId && byId[id] && byId[id].blank),
-        isArchived: (id) => archived.has(String(id))
+        isArchived: (id) => archived.has(String(id)),
+        workspaceSwitch
       }));
     }, [sessions, archivedIds]);
   }
@@ -4837,23 +5137,47 @@
       const cwd = String(summary && summary.cwd || workspace && workspace.path || "").trim();
       return { name, cwd };
     };
-    const chipMetaOf = (id, branch) => {
+    const chipStatusOf = (id) => {
+      const status = statuses && typeof statuses.get === "function" ? statuses.get(id) : void 0;
       const summary = sessions && sessions.byId ? sessions.byId[id] : void 0;
-      const updatedAt = Number(summary && summary.updatedAt) > 0 ? new Date(Number(summary.updatedAt)).toLocaleString() : "";
-      return joinMeta(chipProjectOf(id).name, branch, updatedAt);
+      const pending = status && status.pendingInteraction ? status.pendingInteraction.kind : void 0;
+      const state2 = sessionStateOf({
+        running: status ? status.running === true : !!(summary && summary.running),
+        completed: status ? status.completionUnread === true : !!(summary && summary.completed),
+        pending
+      }, sessionId === id);
+      if (state2 === null) return { label: t("status.idle"), color: IDLE_DOT };
+      if (state2 === "warning") return { label: t("status." + (pending === "plan-review" ? "planReview" : pending || "approval")), color: PULSE_COLORS.warning };
+      if (state2 === "ongoing") return { label: t("status.running"), color: PULSE_COLORS.ongoing };
+      return { label: t("status.completed"), color: PULSE_COLORS.done };
     };
     const chipTipState = React.useRef({ id: "", cwd: "" });
+    const chipCardOf = () => {
+      const id = hovered.id;
+      if (!id) return null;
+      const summary = sessions && sessions.byId ? sessions.byId[id] : void 0;
+      const project = chipProjectOf(id);
+      const updatedAt = Number(summary && summary.updatedAt) > 0 ? Number(summary.updatedAt) : 0;
+      const now = Date.now();
+      const status = chipStatusOf(id);
+      return E(SessionHoverCard, {
+        title: titleOf(id),
+        path: abbreviateHome(project.cwd),
+        ago: updatedAt > 0 ? agoLabel(updatedAt, now, t, ui.relativeTime) : "",
+        absolute: updatedAt > 0 ? new Date(updatedAt).toLocaleString() : "",
+        branch: hoverBranch,
+        statusLabel: status.label,
+        dotColor: status.color,
+        tag: project.name || null,
+        archived: false,
+        t
+      });
+    };
     const chipTip = useHoverTip({
-      label: () => {
-        const id = hovered.id;
-        if (!id) return "";
-        const title = titleOf(id);
-        const meta = chipMetaOf(id, hoverBranch);
-        return meta ? title + "\n" + meta : title;
-      },
+      content: chipCardOf,
       delayMs: 300,
       gap: 6,
-      maxWidth: 380,
+      maxWidth: 244,
       prefer: "below",
       onShow: () => {
         if (chipTipState.current.cwd) branchCache.ensure([chipTipState.current.cwd]);
@@ -5041,6 +5365,53 @@
     );
   }
 
+  // src/client/workspace-switch.ts
+  var ORIGINAL = /* @__PURE__ */ Symbol.for("cordis.original");
+  function rawServiceOf(value) {
+    const raw = value === null || value === void 0 ? void 0 : value[ORIGINAL];
+    return raw !== null && typeof raw === "object" ? raw : value;
+  }
+  function installWorkspaceSwitchHook(uiWorkspace) {
+    if (uiWorkspace === null || typeof uiWorkspace !== "object") return () => {
+    };
+    const raw = rawServiceOf(uiWorkspace);
+    if (typeof raw.openWorkspace !== "function") return () => {
+    };
+    const callOpen = uiWorkspace.openWorkspace;
+    const callStart = typeof uiWorkspace.startSession === "function" ? uiWorkspace.startSession : null;
+    const ownOpen = Object.hasOwn(raw, "openWorkspace") ? raw.openWorkspace : null;
+    const ownStart = Object.hasOwn(raw, "startSession") ? raw.startSession : null;
+    let starting = 0;
+    const wrappedOpen = function(...args) {
+      if (starting === 0) markWorkspaceSwitch();
+      return callOpen.apply(this, args);
+    };
+    const wrappedStart = callStart === null ? null : function(...args) {
+      clearWorkspaceSwitch();
+      starting += 1;
+      try {
+        return callStart.apply(this, args);
+      } finally {
+        starting -= 1;
+      }
+    };
+    raw.openWorkspace = wrappedOpen;
+    if (wrappedStart !== null) raw.startSession = wrappedStart;
+    let installed = true;
+    return () => {
+      if (!installed) return;
+      installed = false;
+      if (raw.openWorkspace === wrappedOpen) {
+        if (ownOpen === null) delete raw.openWorkspace;
+        else raw.openWorkspace = ownOpen;
+      }
+      if (wrappedStart !== null && raw.startSession === wrappedStart) {
+        if (ownStart === null) delete raw.startSession;
+        else raw.startSession = ownStart;
+      }
+    };
+  }
+
   // src/client/browser/menu.ts
   function createMenu(input) {
     const {
@@ -5074,9 +5445,11 @@
       t,
       timeDirection,
       timeSorted,
+      toggleSessionPin,
       unarchiveSession,
       viewMode
     } = input;
+    const isPinnedSession = (id) => pinnedSet.has(String(id));
     const ctxItems = () => {
       if (ctx === null) return [];
       if (ctx.kind === "view") {
@@ -5145,7 +5518,9 @@
         );
         if (!ctx.payload.archived) items2.push(
           { sep: true },
-          { id: "fork", label: t("menu.fork"), leading: icon("IconBranchOutline16", 14), disabled: ctx.payload.blank || typeof forkSession !== "function" },
+          { id: "fork", label: t("menu.fork"), leading: icon("IconBranchOutline16", 14), disabled: ctx.payload.blank || typeof forkSession !== "function" }
+        );
+        if (!ctx.payload.archived && typeof toggleSessionPin === "function") items2.push(
           { id: "pin", label: isPinned ? t("menu.unpin") : t("menu.pin"), leading: E(PinIcon16, { size: 14 }) }
         );
         items2.push(
@@ -5226,7 +5601,7 @@
       else if (kind === "wgroup" && id === "rename-workspace-group") setDialog({ kind: "wgroup-rename", groupId: payload.id, name: payload.name });
       else if (kind === "wgroup" && id === "delete-workspace-group") setDialog({ kind: "wgroup-delete", group: payload });
       else if (kind === "sgroup" && id === "rename-sgroup") setDialog({ kind: "sgroup-rename", target: payload });
-      else if (kind === "session" && id === "pin") actions.togglePin(payload.id);
+      else if (kind === "session" && id === "pin" && typeof toggleSessionPin === "function") toggleSessionPin(payload.id, isPinnedSession(payload.id));
       else if (kind === "session" && id === "rename") setDialog({ kind: "sess-rename", session: payload });
       else if (kind === "session" && id === "fork") {
         Promise.resolve().then(() => forkSession(payload.id)).catch((error) => fail(messageOf(error)));
@@ -5975,6 +6350,10 @@
           openDirectory,
           refreshSessions,
           refreshPage,
+          pinSession,
+          unpinSession,
+          openSessionMenu,
+          renderSlot,
           t
         } = props;
         if (typeof useWorkspaces !== "function" || typeof useSessions !== "function") {
@@ -6015,7 +6394,21 @@
         const timeSorted = viewMode === "time";
         const automaticSort = timeSorted || sortOrder === "latest";
         const groupedView = viewMode === "projects" || viewMode === "workspaces";
-        const pinnedList = useStore ? useStore((s) => s.pinned) || [] : [];
+        const hostPinnedIds = useWorkspaces ? useWorkspaces((s) => s.pinnedSessionIds) || [] : [];
+        const legacyPinnedIds = useStore ? useStore((s) => s.pinned) || [] : [];
+        const pinnedList = React.useMemo(() => {
+          const merged = [];
+          const seen = /* @__PURE__ */ new Set();
+          for (const source of [hostPinnedIds, legacyPinnedIds]) {
+            for (const raw of Array.isArray(source) ? source : []) {
+              const id = String(raw);
+              if (seen.has(id)) continue;
+              seen.add(id);
+              merged.push(id);
+            }
+          }
+          return merged;
+        }, [hostPinnedIds, legacyPinnedIds]);
         const statusPulse = prefsMap.statusPulse !== false;
         const statusDots = prefsMap.statusDots !== false;
         const newTabOnClick = prefsMap.newTabOnClick !== false;
@@ -6152,20 +6545,32 @@
         React.useEffect(() => () => {
           if (stableTimerRef.current !== null) clearTimeout(stableTimerRef.current);
         }, []);
-        const seenIdsRef = React.useRef(null);
+        const pinMigratedRef = React.useRef(false);
         React.useEffect(() => {
-          if (!list || !list.byId) return;
-          if (seenIdsRef.current === null) seenIdsRef.current = /* @__PURE__ */ new Set();
-          const seen = seenIdsRef.current;
-          const current = new Set(Object.keys(list.byId));
-          const pinnedNow = new Set((Array.isArray(pinnedList) ? pinnedList : []).map(String));
-          if (pinnedNow.size > 0) {
-            for (const id of Array.from(seen)) {
-              if (!current.has(id) && pinnedNow.has(id)) actions.togglePin(id);
-            }
+          if (pinMigratedRef.current) return;
+          if (typeof pinSession !== "function") {
+            pinMigratedRef.current = true;
+            return;
           }
-          for (const id of current) seen.add(id);
-        }, [list, pinnedList]);
+          if (!list || !list.byId || phase === "pending") return;
+          pinMigratedRef.current = true;
+          const legacy = (Array.isArray(legacyPinnedIds) ? legacyPinnedIds : []).map(String);
+          if (legacy.length === 0) return;
+          const known = new Set((Array.isArray(hostPinnedIds) ? hostPinnedIds : []).map(String));
+          void (async () => {
+            for (const id of legacy) {
+              if (known.has(id) || !list.byId[id]) {
+                actions.togglePin(id);
+                continue;
+              }
+              try {
+                await pinSession(id);
+                actions.togglePin(id);
+              } catch {
+              }
+            }
+          })();
+        }, [list, phase, legacyPinnedIds, hostPinnedIds, pinSession, actions]);
         const now = Date.now();
         React.useEffect(() => {
           if (wsDragArmTimer.current !== null) {
@@ -6183,6 +6588,10 @@
           setNotice(null);
           setErrorText(String(text || "unknown error"));
         };
+        const hostPinToggle = typeof pinSession === "function" && typeof unpinSession === "function" ? (id) => {
+          const key = String(id);
+          Promise.resolve(pinnedSet.has(key) ? unpinSession(key) : pinSession(key)).catch((error) => fail(messageOf(error)));
+        } : void 0;
         const styleEntry = (key) => stylingMap[key] || null;
         const rowStyleOf = (key) => {
           const entry = styleEntry(key);
@@ -6285,6 +6694,14 @@
         }, [list]);
         const openCtx = (kind, payload, e) => {
           if (e) e.preventDefault();
+          if (kind === "session" && typeof openSessionMenu === "function" && payload) {
+            const displayTitle = String(payload.leaf || payload.title || "");
+            if (openSessionMenu(String(payload.id), displayTitle, { x: e.clientX, y: e.clientY })) {
+              setCtxSubmenu(null);
+              setCtx(null);
+              return;
+            }
+          }
           setCtxSubmenu(null);
           setCtx({ kind, payload, x: e.clientX, y: e.clientY });
         };
@@ -6415,6 +6832,7 @@
           pinnedSet,
           projectItems,
           recency,
+          renderSlot,
           rowStyleOf,
           sectionedSessions,
           sessDropHalf,
@@ -6436,6 +6854,7 @@
           t,
           timeDirection,
           timeSorted,
+          togglePin: hostPinToggle,
           tree,
           unarchiveSession,
           ungrouped,
@@ -6486,7 +6905,17 @@
           timeDirection,
           timeSorted,
           unarchiveSession,
-          viewMode
+          viewMode,
+          // Only the fallback panel (a host without the shared menu registry)
+          // draws a pin entry; on the current host the shipped contribution owns
+          // the pin. The tray itself reads the host pin either way.
+          toggleSessionPin: typeof hostPinToggle === "function" ? (id, pinned) => {
+            if (pinned) {
+              if (typeof unpinSession === "function") Promise.resolve(unpinSession(id)).catch((error) => fail(messageOf(error)));
+            } else {
+              if (typeof pinSession === "function") Promise.resolve(pinSession(id)).catch((error) => fail(messageOf(error)));
+            }
+          } : void 0
         });
         const { render: renderLayout } = createLayout({
           actions,
@@ -6540,6 +6969,35 @@
           workspaceGroups,
           workspaceIndexOf
         });
+        React.useEffect(() => {
+          sessionMenuBridge.publish({
+            rowOf: (id) => sessionRowOf(id),
+            hasWorkspace: (id) => workspaceIndexOf.has(id),
+            groups: (workspaceGroups || []).map((group) => ({ id: String(group.id), name: String(group.name) })),
+            sectionOf: (id) => sessionSectionOf(id),
+            assignSection: (id, groupId) => {
+              assignSessionSection(id, groupId);
+            },
+            deleteAvailable,
+            deleting,
+            checkDelete: typeof checkDelete === "function" ? () => Promise.resolve(checkDelete()) : null,
+            copyText: (text, doneKey) => {
+              void copySessionText(text, doneKey);
+            },
+            openDirectory: typeof openDirectory === "function" ? (path) => openDirectory(path) : null,
+            openDialog: (dialog2) => {
+              setDialog(dialog2);
+            },
+            openCustomize: (target) => {
+              setCustomize(target);
+            },
+            fail: (reason) => {
+              fail(messageOf(reason));
+            },
+            refreshPage: typeof refreshPage === "function" ? () => refreshPage() : null,
+            t
+          });
+        });
         return renderLayout();
       }
       const flowSource = (slots, hole) => ({
@@ -6576,6 +7034,16 @@
           });
           return;
         }
+        if (typeof ctx.inject === "function") {
+          try {
+            ctx.inject(["contextMenus"], (scoped) => {
+              registerSessionMenu(scoped, slots);
+            });
+          } catch (error) {
+            console.warn("[dsh-workspace-plus] shared context menu unavailable; session rows keep the plugin panel", error);
+          }
+        }
+        ctx.effect(() => installWorkspaceSwitchHook(uiWorkspace), "better-workspace: workspace switch");
         if (ctx.locale && typeof ctx.locale.register === "function") {
           ctx.effect(() => {
             try {
@@ -6679,6 +7147,23 @@
           open: (sessionId) => {
             openSessionCompat(sessionId);
           },
+          // Pins are the shipped feature; the plugin's own list is migrated in.
+          pinSession: typeof uiWorkspace.pinSession === "function" ? (sessionId) => uiWorkspace.pinSession(sessionId) : void 0,
+          unpinSession: typeof uiWorkspace.unpinSession === "function" ? (sessionId) => uiWorkspace.unpinSession(sessionId) : void 0,
+          // Session row menus open the shared popup (shipped actions + every
+          // plugin's contributions + legacy menu items). False on a host without
+          // the registry: the row keeps the plugin's own panel.
+          openSessionMenu: (sessionId, displayTitle, point) => {
+            const menus = ctx.get("contextMenus");
+            if (!menus || typeof menus.open !== "function") return false;
+            try {
+              menus.open({ kind: "session", value: { sessionId, displayTitle } }, point);
+              return true;
+            } catch (error) {
+              console.warn("[dsh-workspace-plus] shared session menu unavailable", error);
+              return false;
+            }
+          },
           searchSessions,
           searchResultLimit: sessions.searchResultLimit !== void 0 ? sessions.searchResultLimit : 20,
           renameSession,
@@ -6772,17 +7257,34 @@
           { name: "shell.overlay", id: "@lsdt45-dal/dsh-workspace-plus.search" },
           SearchOverlaySeat
         ));
-        slots.inject("sidebar.workspaces", guarded(
-          "sidebar.workspaces",
-          {
-            name: "sidebar.workspaces",
-            priority: -1,
-            store: viewStore,
-            inject: browserInjected,
-            locale: NS
-          },
-          BetterBrowser
-        ));
+        const seatChildren = {
+          "sidebar.workspaces.directoryFlow": { kind: "single", scope: "root" },
+          "sidebar.workspaces.session.row.action": { kind: "list", scope: "root" },
+          "sidebar.session.row.leading": { kind: "list", scope: "root", inline: true },
+          "sidebar.session.row.trailing": { kind: "list", scope: "root", inline: true },
+          "sidebar.session.row.hover": { kind: "list", scope: "root" }
+        };
+        const registerSidebar = (children) => {
+          try {
+            return slots.register({
+              name: "sidebar.workspaces",
+              priority: -1,
+              ...children === void 0 ? {} : { children },
+              store: viewStore,
+              inject: browserInjected,
+              locale: NS
+            }, (props) => E(QuietBoundary, null, E(BetterBrowser, props)));
+          } catch (error) {
+            return void 0;
+          }
+        };
+        slots.inject("sidebar.workspaces", () => {
+          const withSeats = registerSidebar(seatChildren);
+          if (withSeats !== void 0) return withSeats;
+          const plain = registerSidebar(void 0);
+          if (plain === void 0) console.warn("[dsh-workspace-plus] sidebar.workspaces registration failed");
+          return plain;
+        });
       }
       return {
         // Stable plugin identity, independent of the distributable package

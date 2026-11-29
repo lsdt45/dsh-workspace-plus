@@ -1,0 +1,62 @@
+tests/workspace-switch.test.ts
+  h_87b3838b753bd2 1-140
+src/client/i18n/zh.ts
+  h_87b3838b753bd2 50-51
+src/client/tabs-strip.ts
+  h_87b3838b753bd2 22-24,28,34,89-92,108-113,117,759-762,764-773,775-779,781-801,803,806,892-894
+package.json
+  h_87b3838b753bd2 3
+src/client/core/time.ts
+  h_87b3838b753bd2 41-57
+tests/core.time.test.ts
+  h_87b3838b753bd2 4,43-66
+src/client/menu-host.ts
+  h_87b3838b753bd2 1-85
+src/client/workspace-switch.ts
+  h_87b3838b753bd2 1-94
+src/client/styles.ts
+  h_87b3838b753bd2 30-33,39-56
+src/client/session-menu.ts
+  h_87b3838b753bd2 1-224
+tests/browser.context-menu.test.ts
+  h_87b3838b753bd2 193-194,211-214,317-356
+src/client/tabs.ts
+  h_87b3838b753bd2 34-87,173-183,194-196,228-232
+tests/core.text.test.ts
+  h_87b3838b753bd2 4,44-55
+tests/tabs.test.ts
+  h_87b3838b753bd2 107-129
+dsh.plugin.json
+  h_87b3838b753bd2 3
+src/client/browser/menu.ts
+  h_87b3838b753bd2 58-59,74,79-81,144-147,151-152,226
+src/client/ui/tooltip.ts
+  h_87b3838b753bd2 117-122,149,200-202,291,293-294,298,302,304,308
+README_EN.md
+  h_87b3838b753bd2 23,96-97,171,250-253,391,459
+README.md
+  h_87b3838b753bd2 23,96-97,103,171,250-253,456
+tests/session-menu.test.ts
+  h_87b3838b753bd2 1-120
+src/client/browser/tree-view.ts
+  h_87b3838b753bd2 8,68-69,77-78,96,225-226,230
+src/client/rows.ts
+  h_87b3838b753bd2 4-5,29-35,222-224,295-348,353-354,380,382-383,388-389,393,403-410,413-425,432,435,440-461,463-468,471,473,475,479,481-482,498-500,515-517,521
+src/client/index.ts
+  h_87b3838b753bd2 46-47,56,90-98,109-114,149-150,199-218,384-390,392,394-409,411-412,422-433,533-545,565,571-583,590-613,644-659,766-786,927-968
+src/client/i18n/en.ts
+  h_87b3838b753bd2 50-51
+src/client/core/text.ts
+  h_87b3838b753bd2 86-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f08345f44e08d600aa968d346e5987b856337b2f",
+  "prompts": {},
+  "humans": {
+    "h_87b3838b753bd2": {
+      "author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

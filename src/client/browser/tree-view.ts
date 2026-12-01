@@ -38,6 +38,8 @@ export interface BrowserTreeViewInput {
   folderPulseOf: (node: BrowserTreeNode) => SessionState | null
   groupedView: boolean
   items?: ReadonlyArray<WorkspaceInput> | null
+  /** Title ownership gate: an automatic title never splits on "/". */
+  isUserTitle?: (row: Record<string, any>) => boolean
   list?: BrowserSessionList | null
   nodePulseOf: (node: SessionTreeNode) => SessionState | null
   /** Whether a plain session click opens a new tab (false = replace in place). */
@@ -93,7 +95,7 @@ export interface BrowserTreeViewInput {
 
 export function createTreeView(input: BrowserTreeViewInput) {
   const {
-    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
+    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, isUserTitle, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
   } = input
 
 /* ---------------------------- rows ----------------------------- */
@@ -118,7 +120,7 @@ const renderSessionTree = (workspace: WorkspaceInput, depth: number): any[] => {
   if (rows.length === 0) return []
   const unpinned = rows.filter(r => !pinnedSet.has(r.id))
   if (unpinned.length === 0) return []
-  return renderSessionNode(buildSessionTree(unpinned, sortOrder), workspace.workspaceId, depth)
+  return renderSessionNode(buildSessionTree(unpinned, sortOrder, isUserTitle), workspace.workspaceId, depth)
 }
 
 /** Recency buckets over un-pinned rows; empty buckets stay hidden. */

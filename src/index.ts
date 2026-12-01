@@ -37,6 +37,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createBranchResolver, GIT_BRANCH_ROUTE } from './git-branch.ts'
 import { createSessionSearchIndex } from './search-index.ts'
+import { TITLE_SOURCES_ROUTE, createTitleSourceReader } from './title-sources.ts'
 
 /**
  * Cordis plugin identity. Deliberately NOT the package name: the npm scope
@@ -511,6 +512,40 @@ function registerGitBranchRoute(ctx: HostContext): () => void {
   })
 }
 
+/* =========================== title sources =========================== */
+
+/**
+ * Register the exact title-source route; returns its disposer.
+ *
+ * The client asks only about Sessions whose title contains "/" — a handful of
+ * rows, once each — and the answer is cached per log version here, so the route
+ * costs one tail read per changed log rather than one per render.
+ */
+function registerTitleSourceRoute(ctx: HostContext): () => void {
+  const reader = createTitleSourceReader(() => resolveSessionsRoot(ctx))
+  return ctx.webServer.register({
+    kind: 'exact',
+    path: TITLE_SOURCES_ROUTE,
+    handler: async (request: IncomingMessage, response: ServerResponse) => {
+      if (request.method !== 'POST') return respond(response, 405, { ok: false, error: 'method-not-allowed' })
+      const validation = isSameOriginJsonRequest(request)
+      if (!validation.ok) return respond(response, validation.status, { ok: false, error: validation.error })
+      let body: any
+      try { body = await readJsonBody(request) } catch { return respond(response, 400, { ok: false, error: 'bad-request' }) }
+      const requested = Array.isArray(body?.sessionIds) ? body.sessionIds : []
+      const sessionIds = requested
+        .filter((id: unknown): id is string => typeof id === 'string' && id !== '')
+        .slice(0, 200)
+      try {
+        return respond(response, 200, { ok: true, sources: reader.read(sessionIds) })
+      } catch (error) {
+        ctx.logger.warn('[dsh-workspace-plus] failed to read title sources:', error)
+        respond(response, 500, { ok: false, error: 'title-source-failed' })
+      }
+    },
+  })
+}
+
 /* =============================== plugin =============================== */
 
 export function apply(ctx: HostContext | null | undefined): void {
@@ -547,6 +582,16 @@ export function apply(ctx: HostContext | null | undefined): void {
     const dispose = registerGitBranchRoute(sctx)
     if (typeof sctx.effect === 'function') sctx.effect(() => dispose, 'dsh-workspace-plus git branch route')
     log('[dsh-workspace-plus] git branch route registered: ' + GIT_BRANCH_ROUTE)
+  })
+
+  // Title ownership for the client half's "/" hierarchy rule: only a title the
+  // user renamed splits into levels, and only the persisted session/title
+  // record knows that. webServer-only; the sessions root is resolved per
+  // request, and a profile without stored logs simply answers nothing.
+  ctx.inject(['webServer'], (sctx) => {
+    const dispose = registerTitleSourceRoute(sctx)
+    if (typeof sctx.effect === 'function') sctx.effect(() => dispose, 'dsh-workspace-plus title-source route')
+    log('[dsh-workspace-plus] title-source route registered: ' + TITLE_SOURCES_ROUTE)
   })
 
 }

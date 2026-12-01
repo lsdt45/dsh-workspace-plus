@@ -43,5 +43,6 @@ test('apply() registers the three host routes through the injected web server', 
     '/dsh-workspace-plus/delete-session',
     '/dsh-workspace-plus/git-branch',
     '/dsh-workspace-plus/search',
+    '/dsh-workspace-plus/title-sources',
   ])
 })

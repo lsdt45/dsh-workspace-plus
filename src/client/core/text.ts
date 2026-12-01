@@ -15,10 +15,10 @@ export const basename = (p: string | null | undefined): string => {
  * Plain-text splitting with the URL tail kept opaque: a bare "/" split
  * shreds URLs ("https:" → empty → host → path...), so from the first
  * "://" onward the tail is ONE leaf; text before the marker splits
- * normally at the last "/" before it. This is the FALLBACK guard —
- * freshly generated titles get their whole "/"-bearing title wrapped in
- * quotes by the quote-on-land effect (see BetterBrowser), which is the
- * primary mechanism.
+ * normally at the last "/" before it. Session titles reach this function
+ * only when the user renamed them (see core/title-source.ts), so the URL
+ * guard is a safety net for a deliberate "/"-bearing rename, not the
+ * mechanism that keeps automatic titles whole.
  */
 export const splitPlainSegs = (text: string | null | undefined): string[] => {
   const s = String(text || '')
@@ -40,7 +40,8 @@ export const splitPlainSegs = (text: string | null | undefined): string[] => {
  * splits normally around it (0.9.1 swallowed the tail after an
  * unterminated opener; the user wants lone quotes as plain text).
  * Grouping is a pure projection, so previously shredded titles re-flow
- * on reload.
+ * on reload. Automatic titles never reach here: the owner gate in
+ * buildSessionTree keeps them on one row.
  */
 export const splitTitleSegs = (title: string | null | undefined): string[] => {
   const s = String(title || '')

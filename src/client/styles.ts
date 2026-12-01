@@ -131,6 +131,17 @@ export const CSS_TEXT = [
   // swallow the chips. Older hosts have no mask there, so this is a no-op for
   // them.
   'html:not([data-bw-tabs-off]) header[data-window-drag] [class*="_titleCluster"]{-webkit-mask-image:none;mask-image:none}',
+  // The Claude-style theme (dsh-claude-style) parks the Session-header "more"
+  // trigger beside the session title with CSS Anchor Positioning: the trigger
+  // becomes `position:fixed` anchored to `[data-dsh-header-session-title]` and
+  // centers itself with translateY(-50%). With tabs on this plugin hides the
+  // title (the active tab carries it), so the anchor has no box: the fixed
+  // trigger falls back to its static x/y while still shifting itself up by half
+  // its height — the chevron then floats half a row above the header utilities.
+  // Keep the trigger in the utilities row instead: it is the shipped position
+  // when no title is on screen. Scoped to tabs-on so with the strip off the
+  // title is visible again and the theme's beside-title placement works.
+  'html:not([data-bw-tabs-off]) header[data-window-drag] [data-dsh-header-session-menu]{position:relative;left:auto;top:auto;margin:0;transform:none}',
   // Session tab strip: compact chips in the conversation header, one per open
   // session. The chip's dot is .bw-state-dot, so the three states stay identical.
   // Session tab strip, modelled on the reference: dot + label chips with a

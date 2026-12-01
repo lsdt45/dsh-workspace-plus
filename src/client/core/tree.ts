@@ -1,6 +1,12 @@
 /** Pure virtual-tree builders (title "/" hierarchy plus single-child chain compression). */
 
 import { splitTitleSegs, normPath, basename } from './text.ts'
+
+/** One flat segment: the whole title, never split on "/" (an automatic title). */
+const flatSegs = (title: unknown): string[] => {
+  const text = String(title || '').trim()
+  return text === '' ? [] : [text]
+}
 import { orderRows, type SortOrder } from './view.ts'
 
 /** A session row entering the session tree (the shell summary plus the derived leaf). */
@@ -30,6 +36,8 @@ export interface SessionTreeNode {
 export function buildSessionTree(
   rows: ReadonlyArray<Record<string, any>> | null | undefined,
   sortOrder: SortOrder | string = 'manual',
+  /** Ownership gate: false keeps the whole title on one row (an auto title). */
+  isUserTitle?: (row: Record<string, any>) => boolean,
 ): SessionTreeNode {
   const root: SessionTreeNode = { path: '', name: '', groups: [], sessions: [] }
   const byPath = new Map<string, SessionTreeNode>([['', root]])
@@ -54,7 +62,12 @@ export function buildSessionTree(
     return node
   }
   for (const row of rows || []) {
-    const segs = splitTitleSegs(row.title as string | undefined)
+    // Splitting is a naming decision, so it needs the title's owner: an
+    // automatic title is one sentence and its slashes are punctuation. Rows
+    // without a gate (older callers, workspace titles) keep splitting.
+    const segs = isUserTitle === undefined || isUserTitle(row)
+      ? splitTitleSegs(row.title as string | undefined)
+      : flatSegs(row.title)
     const leaf = segs.length > 0 ? segs[segs.length - 1] : String(row.title || '')
     ensure(segs.slice(0, -1)).sessions.push({ ...row, leaf })
   }

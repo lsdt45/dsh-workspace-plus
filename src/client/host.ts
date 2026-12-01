@@ -130,3 +130,35 @@ export const openSessionDirectory = async (path: string): Promise<void> => {
     throw new Error(result && result.error ? ((typeof result.error === 'object' ? result.error.message : result.error) || messageOf(result.error)) : 'Open directory was not confirmed')
   }
 }
+
+/* ---------------------------- title sources ---------------------------- */
+
+/** Exact route the host half serves the folded title source on. */
+export const TITLE_SOURCES_ROUTE = '/dsh-workspace-plus/title-sources'
+
+/**
+ * Ask which titles the user renamed explicitly. Only Sessions whose title
+ * contains "/" are ever asked about, so the common case costs no request.
+ *
+ * @param sessionIds - Sessions whose title source is unknown (the host route
+ *   answers at most 200 per call, so callers chunk).
+ * @returns a map of session id to 'user' / 'auto' for the ids the host
+ *   answered, or null when the route is not mounted (an older host half).
+ *   A mounted route may legitimately answer nothing, so the two cases must not
+ *   be conflated: only null degrades the caller to the shipped behaviour.
+ */
+export const requestTitleSources = async (sessionIds: string[]): Promise<Record<string, string> | null> => {
+  const response = await fetch(TITLE_SOURCES_ROUTE, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionIds }),
+  })
+  // 404/405 = the host half predates this route. Not an error worth reporting.
+  if (response.status === 404 || response.status === 405) return null
+  if (!response.ok) throw new Error('title-source request failed (HTTP ' + response.status + ')')
+  const payload = await response.json().catch(() => null) as { ok?: boolean; sources?: Record<string, string> } | null
+  if (!payload || payload.ok !== true || !payload.sources || typeof payload.sources !== 'object') {
+    throw new Error('title-source request answered an unexpected body')
+  }
+  return payload.sources
+}

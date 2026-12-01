@@ -625,7 +625,11 @@
   };
 
   // src/client/core/tree.ts
-  function buildSessionTree(rows, sortOrder = "manual") {
+  var flatSegs = (title) => {
+    const text = String(title || "").trim();
+    return text === "" ? [] : [text];
+  };
+  function buildSessionTree(rows, sortOrder = "manual", isUserTitle) {
     const root = { path: "", name: "", groups: [], sessions: [] };
     const byPath = /* @__PURE__ */ new Map([["", root]]);
     const ensure = (segs) => {
@@ -644,7 +648,7 @@
       return node;
     };
     for (const row of rows || []) {
-      const segs = splitTitleSegs(row.title);
+      const segs = isUserTitle === void 0 || isUserTitle(row) ? splitTitleSegs(row.title) : flatSegs(row.title);
       const leaf = segs.length > 0 ? segs[segs.length - 1] : String(row.title || "");
       ensure(segs.slice(0, -1)).sessions.push({ ...row, leaf });
     }
@@ -843,10 +847,184 @@
       throw new Error(result && result.error ? (typeof result.error === "object" ? result.error.message : result.error) || messageOf(result.error) : "Open directory was not confirmed");
     }
   };
+  var TITLE_SOURCES_ROUTE = "/dsh-workspace-plus/title-sources";
+  var requestTitleSources = async (sessionIds) => {
+    const response = await fetch(TITLE_SOURCES_ROUTE, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionIds })
+    });
+    if (response.status === 404 || response.status === 405) return null;
+    if (!response.ok) throw new Error("title-source request failed (HTTP " + response.status + ")");
+    const payload = await response.json().catch(() => null);
+    if (!payload || payload.ok !== true || !payload.sources || typeof payload.sources !== "object") {
+      throw new Error("title-source request answered an unexpected body");
+    }
+    return payload.sources;
+  };
+
+  // src/client/core/title-source.ts
+  var titleTextOf = (row) => {
+    if (!row) return "";
+    return String(row.displayTitle || row.title || "");
+  };
+  var needsTitleSource = (row) => titleTextOf(row).includes("/");
+  var userTitleIdsOf = (remembered, rows) => {
+    const ids = /* @__PURE__ */ new Set();
+    const map = remembered || {};
+    for (const row of rows) {
+      if (!row || typeof row.id !== "string" || row.id === "") continue;
+      const title = titleTextOf(row);
+      if (title !== "" && map[row.id] === title) ids.add(row.id);
+    }
+    return ids;
+  };
+  var pendingTitleSourceIds = (known, rows) => {
+    const ids = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const row of rows) {
+      if (!row || typeof row.id !== "string" || row.id === "" || seen.has(row.id)) continue;
+      seen.add(row.id);
+      if (!needsTitleSource(row)) continue;
+      const answer = known ? known.get(row.id) : void 0;
+      if (answer !== void 0 && answer.title === titleTextOf(row)) continue;
+      ids.push(row.id);
+    }
+    return ids;
+  };
+  var mergeTitleSources = (known, sources, requested, titleOf) => {
+    if (!sources || typeof sources !== "object") return false;
+    let changed = false;
+    for (const id of requested) {
+      const raw = sources[id];
+      const kind = raw === "user" || raw === "auto" ? raw : "unknown";
+      const title = titleOf(id);
+      const previous = known.get(id);
+      if (previous !== void 0 && previous.title === title && previous.kind === kind) continue;
+      known.set(id, { title, kind });
+      changed = true;
+    }
+    return changed;
+  };
+  var staleTitleIds = (stored, rows) => {
+    const live = /* @__PURE__ */ new Set();
+    for (const row of rows) if (row && typeof row.id === "string") live.add(row.id);
+    return Object.keys(stored || {}).filter((id) => !live.has(id));
+  };
+
+  // src/client/core/shortcuts.ts
+  var SHORTCUT_IDS = {
+    search: "session.search",
+    add: "workspace.add",
+    newSession: "session.new"
+  };
+  var isEnabled = (row) => row !== void 0 && row.binding != null && !row.issue && (row.conflicts === void 0 || row.conflicts.length === 0);
+  var shortcutBindingOf = (rows, id) => {
+    const row = (rows || []).find((candidate) => candidate.id === id);
+    return isEnabled(row) ? row.binding : null;
+  };
+  var shortcutHintOf = (rows, id) => {
+    const row = (rows || []).find((candidate) => candidate.id === id);
+    if (!isEnabled(row) || row.keys === void 0) return "";
+    return row.keys.filter((part) => typeof part === "string" && part !== "").join("");
+  };
+  var gestureMatches = (binding, gesture) => {
+    if (!binding || !gesture) return false;
+    if (typeof binding.code !== "string" || binding.code === "") return false;
+    if (binding.secondCode !== void 0 && binding.secondCode !== "") return false;
+    if (gesture.code !== binding.code) return false;
+    const modifiers = binding.modifiers || [];
+    const wants = (name) => modifiers.includes(name);
+    return wants("meta") === (gesture.metaKey === true) && wants("control") === (gesture.ctrlKey === true) && wants("alt") === (gesture.altKey === true) && wants("shift") === (gesture.shiftKey === true);
+  };
+  var commandOfGesture = (rows, gesture) => {
+    if (!rows) return null;
+    for (const key of ["search", "add", "newSession"]) {
+      if (gestureMatches(shortcutBindingOf(rows, SHORTCUT_IDS[key]), gesture)) return key;
+    }
+    return null;
+  };
+
+  // src/client/shortcut-dispatch.ts
+  var DEFAULT_MODAL_SELECTOR = '[role="dialog"][aria-modal="true"], [role="menu"]';
+  var DEFAULT_ALLOWED_MODALS = ["sidebar"];
+  var EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+  var regionOf = (element) => {
+    if (element === null) return "page";
+    if (element.closest(".xterm") !== null) return "terminal";
+    if (element.closest(EDITABLE_SELECTOR) !== null) return "editable";
+    return "page";
+  };
+  function installShortcutDispatch(readCatalog, actions, options = {}) {
+    const modalSelector = options.modalSelector || DEFAULT_MODAL_SELECTOR;
+    const allowedModals = options.allowedModals || DEFAULT_ALLOWED_MODALS;
+    const blocked = () => {
+      const active = document.activeElement;
+      if (regionOf(active instanceof Element ? active : null) === "terminal") return true;
+      const modals = document.querySelectorAll(modalSelector);
+      const top = modals[modals.length - 1];
+      return top !== void 0 && !allowedModals.includes(top.dataset.shortcutModal ?? "other");
+    };
+    const onKey = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      if (event.key === "Dead" || event.getModifierState("AltGraph")) return;
+      const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+      const target = path.find((value) => value instanceof Element) || document.activeElement;
+      if (regionOf(target instanceof Element ? target : null) === "terminal") return;
+      const modals = document.querySelectorAll(modalSelector);
+      const top = modals[modals.length - 1];
+      if (top !== void 0) {
+        const kind = top.dataset.shortcutModal ?? "other";
+        if (!allowedModals.includes(kind)) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
+      const command = commandOfGesture(readCatalog(), {
+        code: event.code,
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey
+      });
+      if (command === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      actions[command]();
+    };
+    window.addEventListener("keydown", onKey, true);
+    const keyboard = window.dshDesktop?.keyboard;
+    let disposeNative = null;
+    if (keyboard !== void 0 && typeof keyboard.subscribe === "function") {
+      disposeNative = keyboard.subscribe((input) => {
+        if (!input || input.kind !== "keyboard" || input.repeat === true) return;
+        if (typeof input.code !== "string" || input.secondCode !== void 0) return;
+        if (options.readRevision !== void 0 && input.revision !== void 0) {
+          const revision = options.readRevision();
+          if (revision !== void 0 && input.revision !== revision) return;
+        }
+        if (blocked()) return;
+        const command = commandOfGesture(readCatalog(), {
+          code: input.code,
+          metaKey: input.meta === true,
+          ctrlKey: input.control === true,
+          altKey: input.alt === true,
+          shiftKey: input.shift === true
+        });
+        if (command !== "search" && command !== "add") return;
+        actions[command]();
+      });
+    }
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      if (typeof disposeNative === "function") disposeNative();
+    };
+  }
 
   // src/client/store.ts
   var createViewStore = () => storeKit.defineStore({
-    init: () => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: "projects", timeDirection: "latest", sortOrder: "manual", archivedFilter: "hide" }, styling: {}, pinned: [] }),
+    init: () => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: "projects", timeDirection: "latest", sortOrder: "manual", archivedFilter: "hide" }, styling: {}, pinned: [], titles: {}, userTitles: {} }),
     // NOTE: hydration REPLACES the state with the persisted whole value —
     // init defaults never merge. Every action must tolerate a missing key
     // (states persisted by older plugin versions lack sessionGroups), and
@@ -868,6 +1046,26 @@
       setPref: (d, key, value) => {
         if (!d.prefs) d.prefs = {};
         d.prefs[key] = value;
+      },
+      // Title memory: written once per changed title, read when the list comes
+      // back without a title (a cold row after a restart).
+      rememberTitle: (d, sessionId, title) => {
+        if (!d.titles) d.titles = {};
+        d.titles[sessionId] = title;
+      },
+      // User ownership of a title. Recorded by the plugin's own rename path; the
+      // host route covers renames made anywhere else.
+      rememberUserTitle: (d, sessionId, title) => {
+        if (!d.userTitles) d.userTitles = {};
+        d.userTitles[sessionId] = title;
+      },
+      // Drop the memory of Sessions that no longer exist, so a long-lived profile
+      // does not carry a title for every Session ever created.
+      forgetTitles: (d, sessionIds) => {
+        for (const id of sessionIds) {
+          if (d.titles) delete d.titles[id];
+          if (d.userTitles) delete d.userTitles[id];
+        }
       },
       setStyling: (d, key, value) => {
         if (!d.styling) d.styling = {};
@@ -1184,6 +1382,17 @@
     // swallow the chips. Older hosts have no mask there, so this is a no-op for
     // them.
     'html:not([data-bw-tabs-off]) header[data-window-drag] [class*="_titleCluster"]{-webkit-mask-image:none;mask-image:none}',
+    // The Claude-style theme (dsh-claude-style) parks the Session-header "more"
+    // trigger beside the session title with CSS Anchor Positioning: the trigger
+    // becomes `position:fixed` anchored to `[data-dsh-header-session-title]` and
+    // centers itself with translateY(-50%). With tabs on this plugin hides the
+    // title (the active tab carries it), so the anchor has no box: the fixed
+    // trigger falls back to its static x/y while still shifting itself up by half
+    // its height — the chevron then floats half a row above the header utilities.
+    // Keep the trigger in the utilities row instead: it is the shipped position
+    // when no title is on screen. Scoped to tabs-on so with the strip off the
+    // title is visible again and the theme's beside-title placement works.
+    "html:not([data-bw-tabs-off]) header[data-window-drag] [data-dsh-header-session-menu]{position:relative;left:auto;top:auto;margin:0;transform:none}",
     // Session tab strip: compact chips in the conversation header, one per open
     // session. The chip's dot is .bw-state-dot, so the three states stay identical.
     // Session tab strip, modelled on the reference: dot + label chips with a
@@ -3480,7 +3689,9 @@
       statusPulse,
       expandedMap,
       sessionsExpandedMap,
-      sessionGroupsMap
+      sessionGroupsMap,
+      userTitleIds,
+      titleMemory
     } = input;
     const currentSessionId = currentSessionIdOf(list);
     const accounted = /* @__PURE__ */ new Set();
@@ -3495,11 +3706,14 @@
       if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, archivedFilter)) return null;
       const status = statusOf(id);
       const workspace = (items || []).find((item) => item.workspaceId === workspaceIndexOf.get(id));
+      const listed = sessionTitleOf(summary, t);
+      const remembered = titleMemory && typeof titleMemory[id] === "string" ? titleMemory[id] : "";
+      const title = listed !== "" || summary.blank || remembered === "" ? listed : remembered;
       return {
         id,
         cwd: summary.cwd || workspace && workspace.path || "",
-        title: sessionTitleOf(summary, t),
-        leaf: sessionTitleOf(summary, t),
+        title,
+        leaf: title,
         blank: !!summary.blank,
         archived: archivedSet.has(id),
         // The status store wins when present; the list snapshot only carries the
@@ -3546,6 +3760,7 @@
       }
       return orderRows(rows, sortOrder);
     };
+    const isUserTitle = (row) => userTitleIds === void 0 || userTitleIds.has(String(row.id));
     const viewedSessionId = currentSessionId;
     const nodePulseOf = (sessionNode) => {
       let best = null;
@@ -3581,6 +3796,7 @@
       accounted,
       workspaceIndexOf,
       sessionRowOf,
+      isUserTitle,
       ungrouped,
       sectionedSessions,
       visibleItems,
@@ -4337,6 +4553,7 @@
       folderExpanded,
       folderPulseOf,
       groupedView,
+      isUserTitle,
       items,
       list,
       newTabOnClick,
@@ -4394,7 +4611,7 @@
       if (rows.length === 0) return [];
       const unpinned = rows.filter((r) => !pinnedSet.has(r.id));
       if (unpinned.length === 0) return [];
-      return renderSessionNode(buildSessionTree(unpinned, sortOrder), workspace.workspaceId, depth);
+      return renderSessionNode(buildSessionTree(unpinned, sortOrder, isUserTitle), workspace.workspaceId, depth);
     };
     const renderTimeBuckets = (rows, workspaceId, depth) => {
       const buckets = /* @__PURE__ */ new Map();
@@ -5919,6 +6136,7 @@
       submitWorkspaceDelete,
       submitWorkspaceGroup,
       submitWorkspaceRename,
+      shortcutHint,
       t,
       useStore,
       useWorkspaces,
@@ -5929,16 +6147,20 @@
       workspaceIndexOf
     } = input;
     function render() {
+      const withHint = (label, id) => {
+        const hint = typeof shortcutHint === "function" ? shortcutHint(id) : "";
+        return hint === "" ? label : label + " (" + hint + ")";
+      };
       if (!wide) {
         return E(
           "div",
           { className: "bw-rail" },
           StyleNode(),
-          E("button", { type: "button", className: "bw-rail-btn", "aria-label": t("rail.search"), onClick: () => {
+          E("button", { type: "button", className: "bw-rail-btn", "aria-label": withHint(t("rail.search"), "session.search"), title: withHint(t("rail.search"), "session.search"), onClick: () => {
             expandSidebar();
             openSearch();
           } }, icon("IconSearchOutline16", 18)),
-          E("button", { type: "button", className: "bw-rail-btn", "aria-label": t("rail.add"), onClick: () => {
+          E("button", { type: "button", className: "bw-rail-btn", "aria-label": withHint(t("rail.add"), "workspace.add"), title: withHint(t("rail.add"), "workspace.add"), onClick: () => {
             expandSidebar();
             setFlowParent("");
             setFlowOpen(true);
@@ -6155,8 +6377,8 @@
               setCtx({ kind: "view", payload: {}, x: e.clientX, y: e.clientY });
             }
           }, viewGlyph()),
-          E("button", { type: "button", className: "bw-icon-btn", "aria-label": t("search.label"), title: t("search.label"), onClick: () => openSearch() }, icon("IconSearchOutline16")),
-          E("button", { type: "button", className: "bw-icon-btn", "aria-label": t("add"), onClick: () => {
+          E("button", { type: "button", className: "bw-icon-btn", "aria-label": withHint(t("search.label"), "session.search"), title: withHint(t("search.label"), "session.search"), onClick: () => openSearch() }, icon("IconSearchOutline16")),
+          E("button", { type: "button", className: "bw-icon-btn", "aria-label": withHint(t("add"), "workspace.add"), title: withHint(t("add"), "workspace.add"), onClick: () => {
             setFlowParent("");
             setFlowOpen(true);
           } }, icon("IconProjectAddOutline16"))
@@ -6319,6 +6541,12 @@
       installPlatform(hostRequire);
       const QuietBoundary = createQuietBoundary();
       let statusStoreWarned = false;
+      const titleSourceCache = /* @__PURE__ */ new Map();
+      const missingTitleIds = /* @__PURE__ */ new Map();
+      const titleSourceInflight = /* @__PURE__ */ new Set();
+      let titleSourceRouteUnavailable = false;
+      let liveShortcutCatalog = null;
+      let liveShortcutsService = null;
       function BetterBrowser(props) {
         const {
           wide,
@@ -6353,6 +6581,7 @@
           pinSession,
           unpinSession,
           openSessionMenu,
+          useShortcuts,
           renderSlot,
           t
         } = props;
@@ -6388,6 +6617,11 @@
         const sessionGroupsMap = useStore ? useStore((s) => s.sessionGroups) || {} : {};
         const prefsMap = useStore ? useStore((s) => s.prefs) || {} : {};
         const stylingMap = useStore ? useStore((s) => s.styling) || {} : {};
+        const storedTitles = useStore ? useStore((s) => s.titles) || {} : {};
+        const storedUserTitles = useStore ? useStore((s) => s.userTitles) || {} : {};
+        const shortcutCatalog = typeof useShortcuts === "function" ? useShortcuts((s) => s) : liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === "function" ? liveShortcutCatalog.getSnapshot() : null;
+        const shortcutCatalogRef = React.useRef(null);
+        shortcutCatalogRef.current = shortcutCatalog;
         const compactChains = prefsMap.compactChains !== false;
         const searchContent = prefsMap.searchContent !== false;
         const { mode: viewMode, dir: timeDirection, sortOrder, archivedFilter } = viewStateOf(prefsMap);
@@ -6470,81 +6704,12 @@
           return () => clearTimeout(timer);
         }, [notice]);
         const wsDragArmTimer = React.useRef(null);
-        const blankSeenRef = React.useRef(null);
-        const humanTouchedRef = React.useRef(null);
-        const autoStableRef = React.useRef(null);
-        const stableTimerRef = React.useRef(null);
-        const [stableTick, setStableTick] = React.useState(0);
-        const TITLE_STABLE_MS = 2e4;
         const renameByUser = (sessionId, title) => {
-          if (humanTouchedRef.current === null) humanTouchedRef.current = /* @__PURE__ */ new Set();
-          humanTouchedRef.current.add(String(sessionId));
-          if (autoStableRef.current) autoStableRef.current.delete(String(sessionId));
-          return renameSession(sessionId, title);
+          const result = renameSession(sessionId, title);
+          if (actions && typeof actions.rememberUserTitle === "function") actions.rememberUserTitle(String(sessionId), title);
+          if (actions && typeof actions.rememberTitle === "function") actions.rememberTitle(String(sessionId), title);
+          return result;
         };
-        React.useEffect(() => {
-          if (!list || !list.byId || typeof renameSession !== "function") return;
-          if (blankSeenRef.current === null) blankSeenRef.current = /* @__PURE__ */ new Set();
-          if (humanTouchedRef.current === null) humanTouchedRef.current = /* @__PURE__ */ new Set();
-          if (autoStableRef.current === null) autoStableRef.current = /* @__PURE__ */ new Map();
-          const blankSeen = blankSeenRef.current;
-          const touched = humanTouchedRef.current;
-          const stable = autoStableRef.current;
-          const now2 = Date.now();
-          const fixes = [];
-          let deadline = Infinity;
-          for (const id of Object.keys(list.byId)) {
-            const summary = list.byId[id];
-            if (!summary) continue;
-            if (summary.blank) {
-              blankSeen.add(id);
-              stable.delete(id);
-              continue;
-            }
-            if (!blankSeen.has(id) || touched.has(id)) {
-              stable.delete(id);
-              continue;
-            }
-            const text = String(summary.title || "");
-            if (text.trim() === "" || text.includes("\u201C") || text.includes('"') || !text.includes("/")) {
-              stable.delete(id);
-              continue;
-            }
-            const prev = stable.get(id);
-            if (prev && prev.title === text) {
-              if (now2 - prev.since >= TITLE_STABLE_MS) {
-                stable.delete(id);
-                fixes.push([id, "\u201C" + text + "\u201D"]);
-              } else {
-                deadline = Math.min(deadline, prev.since + TITLE_STABLE_MS);
-              }
-              continue;
-            }
-            stable.set(id, { title: text, since: now2 });
-            deadline = Math.min(deadline, now2 + TITLE_STABLE_MS);
-          }
-          for (const id of Array.from(stable.keys())) {
-            if (!list.byId[id]) stable.delete(id);
-          }
-          if (stableTimerRef.current !== null) {
-            clearTimeout(stableTimerRef.current);
-            stableTimerRef.current = null;
-          }
-          if (deadline !== Infinity) {
-            stableTimerRef.current = setTimeout(() => {
-              stableTimerRef.current = null;
-              setStableTick((t2) => t2 + 1);
-            }, Math.max(1, deadline - now2));
-          }
-          if (fixes.length === 0) return;
-          Promise.resolve().then(async () => {
-            for (const [id, next] of fixes) await renameSession(id, next);
-          }).catch(() => {
-          });
-        }, [list, stableTick]);
-        React.useEffect(() => () => {
-          if (stableTimerRef.current !== null) clearTimeout(stableTimerRef.current);
-        }, []);
         const pinMigratedRef = React.useRef(false);
         React.useEffect(() => {
           if (pinMigratedRef.current) return;
@@ -6615,6 +6780,101 @@
           if (kind === "sgroup") return "sgroup:" + payload.workspaceId + "|" + payload.path;
           return String(kind);
         };
+        const titleRows = React.useMemo(() => {
+          const out = [];
+          const byId = list && list.byId || {};
+          for (const id of Object.keys(byId)) {
+            const summary = byId[id];
+            if (!summary || summary.blank) continue;
+            out.push({ id, title: summary.title, displayTitle: summary.displayTitle });
+          }
+          return out;
+        }, [list]);
+        const [titleTick, setTitleTick] = React.useState(0);
+        React.useEffect(() => {
+          if (titleSourceRouteUnavailable) return;
+          const pending2 = pendingTitleSourceIds(titleSourceCache, titleRows).filter((id) => !titleSourceInflight.has(id));
+          if (pending2.length === 0) return;
+          const askedTitles = /* @__PURE__ */ new Map();
+          for (const row of titleRows) if (row.id) askedTitles.set(row.id, titleTextOf(row));
+          const chunks = [];
+          for (let index = 0; index < pending2.length; index += 200) chunks.push(pending2.slice(index, index + 200));
+          for (const id of pending2) titleSourceInflight.add(id);
+          const settle = () => {
+            for (const id of pending2) titleSourceInflight.delete(id);
+          };
+          let cancelled = false;
+          void Promise.all(chunks.map((chunk) => requestTitleSources(chunk))).then((answers) => {
+            settle();
+            if (cancelled) return;
+            if (answers.some((answer) => answer === null)) {
+              titleSourceRouteUnavailable = true;
+              return;
+            }
+            let changed = false;
+            for (let index = 0; index < answers.length; index += 1) {
+              const answer = answers[index];
+              if (answer === null || answer === void 0) continue;
+              if (mergeTitleSources(titleSourceCache, answer, chunks[index], (id) => askedTitles.get(id) || "")) changed = true;
+            }
+            if (changed) setTitleTick((tick) => tick + 1);
+          }).catch(() => {
+            settle();
+          });
+          return () => {
+            cancelled = true;
+          };
+        }, [titleRows]);
+        React.useEffect(() => {
+          if (!actions || typeof actions.rememberTitle !== "function") return;
+          for (const row of titleRows) {
+            const title = titleTextOf(row);
+            if (title === "" || storedTitles[row.id] === title) continue;
+            actions.rememberTitle(row.id, title);
+          }
+          if (phase !== "ready" || !list || !Array.isArray(list.ids) || list.ids.length === 0) return;
+          if (typeof actions.forgetTitles !== "function") return;
+          const stale = staleTitleIds(storedTitles, titleRows);
+          const live = new Set(titleRows.map((row) => row.id));
+          for (const id of Array.from(missingTitleIds.keys())) if (live.has(id)) missingTitleIds.delete(id);
+          const gone = [];
+          for (const id of stale) {
+            const seen = (missingTitleIds.get(id) || 0) + 1;
+            if (seen >= 2) gone.push(id);
+            else missingTitleIds.set(id, seen);
+          }
+          if (gone.length === 0) return;
+          for (const id of gone) missingTitleIds.delete(id);
+          actions.forgetTitles(gone);
+        }, [titleRows, storedTitles, actions, phase, list]);
+        const userTitleIds = userTitleIdsOf(storedUserTitles, titleRows);
+        for (const row of titleRows) {
+          if (userTitleIds.has(row.id)) continue;
+          if (titleSourceCache.get(row.id)?.kind !== "auto") userTitleIds.add(row.id);
+        }
+        void titleTick;
+        React.useEffect(() => installShortcutDispatch(() => liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === "function" ? liveShortcutCatalog.getSnapshot() : shortcutCatalogRef.current, {
+          search: () => searchHost.show(),
+          add: () => {
+            setFlowParent("");
+            setFlowOpen(true);
+          },
+          newSession: () => {
+            if (typeof startSession === "function") startSession();
+          }
+        }, {
+          // The host's own modal selector, so a dialog/menu blocks the command
+          // exactly as it does for the shipped browser.
+          modalSelector: ui && typeof ui.modalSelector === "string" ? ui.modalSelector : void 0,
+          // Native gestures are replayed per accepted revision; a rebind must not
+          // leave the old key live.
+          readRevision: () => {
+            const config = liveShortcutsService && liveShortcutsService.config;
+            const snapshot = config && typeof config.getSnapshot === "function" ? config.getSnapshot() : void 0;
+            return snapshot && typeof snapshot.revision === "string" ? snapshot.revision : void 0;
+          }
+        }), [startSession]);
+        const shortcutHint = (id) => shortcutHintOf(shortcutCatalog, id);
         const {
           accounted,
           workspaceIndexOf,
@@ -6653,7 +6913,9 @@
           statusPulse,
           expandedMap,
           sessionsExpandedMap,
-          sessionGroupsMap
+          sessionGroupsMap,
+          userTitleIds: titleSourceRouteUnavailable ? void 0 : userTitleIds,
+          titleMemory: storedTitles
         });
         const searchLimit = Number(searchResultLimit) > 0 ? Number(searchResultLimit) : 20;
         const searchRows = React.useMemo(() => {
@@ -6960,6 +7222,7 @@
           submitWorkspaceDelete,
           submitWorkspaceGroup,
           submitWorkspaceRename,
+          shortcutHint,
           t,
           useStore,
           useWorkspaces,
@@ -7140,6 +7403,12 @@
         const forkSession = (sessionId) => {
           return sessions.fork({ sessionId, increaseTitle: true }).then((childId) => openSessionCompat(childId));
         };
+        const shortcutCatalog = (() => {
+          const shortcuts = ctx.get("shortcuts");
+          return shortcuts && shortcuts.catalog ? shortcuts.catalog : void 0;
+        })();
+        liveShortcutCatalog = shortcutCatalog === void 0 ? null : shortcutCatalog;
+        liveShortcutsService = ctx.get("shortcuts") || null;
         const browserInjected = () => ({
           startSession: (workspaceId) => {
             uiWorkspace.startSession(workspaceId);
@@ -7190,7 +7459,8 @@
           listDirectory: typeof uiWorkspace.listDirectory === "function" ? (path, signal) => uiWorkspace.listDirectory(path, signal) : void 0,
           createDirectory: typeof uiWorkspace.createDirectory === "function" ? (path, name) => uiWorkspace.createDirectory(path, name) : void 0,
           hooks: {
-            directoryFlow: flowSource(slots, "sidebar.workspaces.directoryFlow")
+            directoryFlow: flowSource(slots, "sidebar.workspaces.directoryFlow"),
+            ...shortcutCatalog === void 0 ? {} : { shortcuts: shortcutCatalog }
           }
         });
         const flowInjected = (hole) => () => ({

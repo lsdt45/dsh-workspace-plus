@@ -6,7 +6,7 @@
 import { existsSync as existsSync2 } from "node:fs";
 import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename as basename2, dirname as dirname2, isAbsolute as isAbsolute2, join as join2, relative, resolve, sep } from "node:path";
+import { basename as basename3, dirname as dirname3, isAbsolute as isAbsolute2, join as join2, relative, resolve, sep } from "node:path";
 
 // src/git-branch.ts
 import { execFile } from "node:child_process";
@@ -524,6 +524,96 @@ function createSessionSearchIndex(options) {
   return { status: progress, kick, build, search, close };
 }
 
+// src/title-sources.ts
+import { closeSync, openSync, readFileSync as readFileSync2, readSync, statSync as statSync2 } from "node:fs";
+import { basename as basename2, dirname as dirname2 } from "node:path";
+var TITLE_SOURCES_ROUTE = "/dsh-workspace-plus/title-sources";
+var TAIL_BYTES = 512 * 1024;
+var FULL_SCAN_LIMIT = 4 * 1024 * 1024;
+function lastTitleRecord(text) {
+  let end = text.length;
+  while (end > 0) {
+    const start = text.lastIndexOf("\n", end - 1) + 1;
+    const line = text.slice(start, end).trim();
+    end = start - 1;
+    if (line === "") continue;
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (record !== null && typeof record === "object" && record.type === "session/title") return record;
+  }
+  return null;
+}
+function readTail(path, size) {
+  const length = Math.min(size, TAIL_BYTES);
+  const buffer = Buffer.alloc(length);
+  const fd = openSync(path, "r");
+  try {
+    readSync(fd, buffer, 0, length, size - length);
+  } finally {
+    closeSync(fd);
+  }
+  return buffer.toString("utf8");
+}
+function sourceOf(path, cached, fresh) {
+  if (cached !== void 0 && cached.mtimeMs === fresh.mtimeMs && cached.size === fresh.size) return cached;
+  let kind = "auto";
+  try {
+    if (path.endsWith(".zstd")) {
+      const record = lastTitleRecord(decodeZstdContainer(readFileSync2(path)));
+      kind = record?.data?.source?.kind === "user" ? "user" : "auto";
+    } else {
+      const tail = readTail(path, fresh.size);
+      let record = lastTitleRecord(tail);
+      if (record === null && fresh.size > TAIL_BYTES && fresh.size <= FULL_SCAN_LIMIT) {
+        record = lastTitleRecord(readFileSync2(path, "utf8"));
+      }
+      kind = record?.data?.source?.kind === "user" ? "user" : "auto";
+    }
+  } catch {
+    kind = "auto";
+  }
+  return { mtimeMs: fresh.mtimeMs, size: fresh.size, kind };
+}
+function createTitleSourceReader(getRoot) {
+  const cache = /* @__PURE__ */ new Map();
+  return {
+    read(sessionIds) {
+      const out = {};
+      const root = getRoot();
+      if (root === null || sessionIds.length === 0) return out;
+      const wanted = new Set(sessionIds);
+      const paths = /* @__PURE__ */ new Map();
+      try {
+        for (const log of collectStoredLogs(root)) {
+          const id = basename2(dirname2(log.path));
+          if (wanted.has(id)) paths.set(id, log.path);
+        }
+      } catch {
+        return out;
+      }
+      for (const id of sessionIds) {
+        const path = paths.get(id);
+        if (path === void 0) continue;
+        let fresh;
+        try {
+          const info = statSync2(path);
+          fresh = { mtimeMs: Math.trunc(info.mtimeMs), size: info.size };
+        } catch {
+          continue;
+        }
+        const answer = sourceOf(path, cache.get(path), fresh);
+        cache.set(path, answer);
+        out[id] = answer.kind;
+      }
+      return out;
+    }
+  };
+}
+
 // src/index.ts
 var name = "dsh-workspace-plus";
 var SESSION_DELETE_ROUTE = "/dsh-workspace-plus/delete-session";
@@ -589,10 +679,10 @@ function safeSessionDirectory(ctx, location, sessionId) {
   const dshHome = process.env.DSH_HOME;
   if (configuredRoot === void 0 && !dshHome) throw new Error("session persistence root is unavailable");
   const sessionsRoot = resolve(configuredRoot ?? resolve(dshHome, "sessions"));
-  const sessionDir = resolve(dirname2(location.path));
+  const sessionDir = resolve(dirname3(location.path));
   const fromRoot = relative(sessionsRoot, sessionDir);
   const outsideRoot = !fromRoot || fromRoot === ".." || fromRoot.startsWith(`..${sep}`) || isAbsolute2(fromRoot);
-  if (outsideRoot || basename2(sessionDir) !== sessionId) {
+  if (outsideRoot || basename3(sessionDir) !== sessionId) {
     throw new Error(`refusing unsafe session directory: ${sessionDir}`);
   }
   return sessionDir;
@@ -796,7 +886,7 @@ function registerSessionSearchRoute(ctx) {
     }
     index = createSessionSearchIndex({
       sessionsRoot: root,
-      dbPath: join2(dirname2(root), "storages", "workspace-plus-search.db"),
+      dbPath: join2(dirname3(root), "storages", "workspace-plus-search.db"),
       logger: { warn: (message, ...args) => {
         ctx.logger.warn(message, ...args);
       } }
@@ -862,6 +952,32 @@ function registerGitBranchRoute(ctx) {
     }
   });
 }
+function registerTitleSourceRoute(ctx) {
+  const reader = createTitleSourceReader(() => resolveSessionsRoot(ctx));
+  return ctx.webServer.register({
+    kind: "exact",
+    path: TITLE_SOURCES_ROUTE,
+    handler: async (request, response) => {
+      if (request.method !== "POST") return respond(response, 405, { ok: false, error: "method-not-allowed" });
+      const validation = isSameOriginJsonRequest(request);
+      if (!validation.ok) return respond(response, validation.status, { ok: false, error: validation.error });
+      let body;
+      try {
+        body = await readJsonBody(request);
+      } catch {
+        return respond(response, 400, { ok: false, error: "bad-request" });
+      }
+      const requested = Array.isArray(body?.sessionIds) ? body.sessionIds : [];
+      const sessionIds = requested.filter((id) => typeof id === "string" && id !== "").slice(0, 200);
+      try {
+        return respond(response, 200, { ok: true, sources: reader.read(sessionIds) });
+      } catch (error) {
+        ctx.logger.warn("[dsh-workspace-plus] failed to read title sources:", error);
+        respond(response, 500, { ok: false, error: "title-source-failed" });
+      }
+    }
+  });
+}
 function apply(ctx) {
   const log = ctx && ctx.logger && typeof ctx.logger.info === "function" ? (msg) => {
     ctx.logger.info(msg);
@@ -884,6 +1000,11 @@ function apply(ctx) {
     const dispose = registerGitBranchRoute(sctx);
     if (typeof sctx.effect === "function") sctx.effect(() => dispose, "dsh-workspace-plus git branch route");
     log("[dsh-workspace-plus] git branch route registered: " + GIT_BRANCH_ROUTE);
+  });
+  ctx.inject(["webServer"], (sctx) => {
+    const dispose = registerTitleSourceRoute(sctx);
+    if (typeof sctx.effect === "function") sctx.effect(() => dispose, "dsh-workspace-plus title-source route");
+    log("[dsh-workspace-plus] title-source route registered: " + TITLE_SOURCES_ROUTE);
   });
 }
 export {

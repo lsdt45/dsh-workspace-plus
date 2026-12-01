@@ -60,6 +60,19 @@ test('buildSessionTree groups session rows inside one workspace', () => {
   assert.equal(findSessionGroup(tree, 'nope'), null)
 })
 
+test('buildSessionTree keeps an automatic title on one flat row', () => {
+  // An auto title is a sentence, so its slashes are punctuation: the gate says
+  // "not a user title" and the whole string stays one leaf, with no group.
+  const rows = [
+    { id: '1', title: '修复 a/b 的报错', updatedAt: 5 },
+    { id: '2', title: '项目/前端', updatedAt: 4 },
+  ]
+  const tree = buildSessionTree(rows, 'manual', row => row.id === '2')
+  assert.deepEqual(tree.groups.map((group) => group.name), ['项目'])
+  assert.deepEqual(tree.sessions.map((row) => row.leaf), ['修复 a/b 的报错'])
+  assert.deepEqual(collectSessionRows(tree).map((row) => row.leaf).sort(), ['修复 a/b 的报错', '前端'])
+})
+
 test('compressTree merges a single-child chain into one workspace row', () => {
   const tree = buildTree([ws('a/b/c/W')], [], undefined)
   const chain = compressTree(tree.folders[0])

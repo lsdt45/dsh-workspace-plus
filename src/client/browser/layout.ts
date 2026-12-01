@@ -58,6 +58,8 @@ export interface LayoutInput {
   submitWorkspaceDelete: any
   submitWorkspaceGroup: any
   submitWorkspaceRename: any
+  /** Live keycaps for one shipped command ("⌘K"), or '' when it is unbound. */
+  shortcutHint?: (id: string) => string
   t: any
   useStore: any
   useWorkspaces: any
@@ -70,7 +72,7 @@ export interface LayoutInput {
 
 export function createLayout(input: LayoutInput) {
   const {
-    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
   } = input
 
 /* --------------------------- dialogs --------------------------- */
@@ -83,11 +85,17 @@ export function createLayout(input: LayoutInput) {
 
   /** The sidebar frame for this render. */
   function render() {
+  // A keycap suffix only when the command is actually bound: a hint naming a
+  // key that does nothing would be worse than no hint.
+  const withHint = (label: string, id: string): string => {
+    const hint = typeof shortcutHint === 'function' ? shortcutHint(id) : ''
+    return hint === '' ? label : label + ' (' + hint + ')'
+  }
   if (!wide) {
     return E('div', { className: 'bw-rail' },
       StyleNode(),
-      E('button', { type: 'button', className: 'bw-rail-btn', 'aria-label': t('rail.search'), onClick: () => { expandSidebar(); openSearch() } }, icon('IconSearchOutline16', 18)),
-      E('button', { type: 'button', className: 'bw-rail-btn', 'aria-label': t('rail.add'), onClick: () => { expandSidebar(); setFlowParent(''); setFlowOpen(true) } }, icon('IconProjectAddOutline16', 18)),
+      E('button', { type: 'button', className: 'bw-rail-btn', 'aria-label': withHint(t('rail.search'), 'session.search'), title: withHint(t('rail.search'), 'session.search'), onClick: () => { expandSidebar(); openSearch() } }, icon('IconSearchOutline16', 18)),
+      E('button', { type: 'button', className: 'bw-rail-btn', 'aria-label': withHint(t('rail.add'), 'workspace.add'), title: withHint(t('rail.add'), 'workspace.add'), onClick: () => { expandSidebar(); setFlowParent(''); setFlowOpen(true) } }, icon('IconProjectAddOutline16', 18)),
     )
   }
 
@@ -254,8 +262,8 @@ export function createLayout(input: LayoutInput) {
         'aria-haspopup': 'menu', 'aria-expanded': ctx !== null && ctx.kind === 'view',
         onClick: (e: any) => { e.preventDefault(); setCtx({ kind: 'view', payload: {}, x: e.clientX, y: e.clientY }) },
       }, viewGlyph()),
-      E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': t('search.label'), title: t('search.label'), onClick: () => openSearch() }, icon('IconSearchOutline16')),
-      E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': t('add'), onClick: () => { setFlowParent(''); setFlowOpen(true) } }, icon('IconProjectAddOutline16')),
+      E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': withHint(t('search.label'), 'session.search'), title: withHint(t('search.label'), 'session.search'), onClick: () => openSearch() }, icon('IconSearchOutline16')),
+      E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': withHint(t('add'), 'workspace.add'), title: withHint(t('add'), 'workspace.add'), onClick: () => { setFlowParent(''); setFlowOpen(true) } }, icon('IconProjectAddOutline16')),
     ),
     E('div', { className: 'bw-tree', role: 'tree', 'aria-label': t('title') }, bodyRows),
     E(BetterFlow, {

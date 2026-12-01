@@ -86,6 +86,10 @@ export interface BrowserModelInput {
   expandedMap?: Record<string, boolean | undefined> | null
   sessionsExpandedMap?: Record<string, boolean | undefined> | null
   sessionGroupsMap?: Record<string, boolean | undefined> | null
+  /** Session ids whose title the user renamed: only these split on "/". */
+  userTitleIds?: ReadonlySet<string>
+  /** Last real title per Session, used when a cold list omits the title. */
+  titleMemory?: Record<string, string> | null
 }
 
 export function createBrowserModel(input: BrowserModelInput) {
@@ -93,6 +97,7 @@ export function createBrowserModel(input: BrowserModelInput) {
     items, list, archivedSet, archivedFilter, subCounts, pending, statuses, t,
     sessionSectionOf, drag, sortOrder, viewMode, storeFolders, compactChains,
     workspaceGroupOf, statusPulse, expandedMap, sessionsExpandedMap, sessionGroupsMap,
+    userTitleIds, titleMemory,
   } = input
 // The shell marks the session on screen with a mainView retention, not with a
 // list-level `current` field; deriving it once per render keeps blank-session
@@ -108,11 +113,16 @@ const sessionRowOf = (id: string): BrowserSessionRow | null => {
   if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, archivedFilter)) return null
   const status = statusOf(id)
   const workspace = (items || []).find(item => item.workspaceId === workspaceIndexOf.get(id))
+  // A cold list block can omit the title of a Session that has one; the last
+  // real title this browser saw keeps the row labelled instead of unnamed.
+  const listed = sessionTitleOf(summary, t)
+  const remembered = titleMemory && typeof titleMemory[id] === 'string' ? titleMemory[id] : ''
+  const title = listed !== '' || summary.blank || remembered === '' ? listed : remembered
   return {
     id,
     cwd: summary.cwd || (workspace && workspace.path) || '',
-    title: sessionTitleOf(summary, t),
-    leaf: sessionTitleOf(summary, t),
+    title,
+    leaf: title,
     blank: !!summary.blank,
     archived: archivedSet.has(id),
     // The status store wins when present; the list snapshot only carries the
@@ -172,6 +182,12 @@ const sessionsOf = (workspace: WorkspaceInput, includeSectioned = false): Browse
   return orderRows(rows, sortOrder)
 }
 
+// A title splits into "/" levels only when the user renamed it: an automatic
+// title is one sentence, and its slashes are punctuation. No gate at all (an
+// older caller) keeps the shipped behaviour and splits everything.
+const isUserTitle = (row: Record<string, any>): boolean =>
+  userTitleIds === undefined || userTitleIds.has(String(row.id))
+
 // The session on screen is read by definition, so a collapse relay must not
 // bubble its completion reminder either (the row suppresses it on its own).
 const viewedSessionId = currentSessionId
@@ -218,7 +234,7 @@ const sessionGroupOpen = (key: string) => (sessionGroupsMap ? sessionGroupsMap[k
   /* --------------------- status breathing relay -------------------- */
 
   return {
-    accounted, workspaceIndexOf, sessionRowOf, ungrouped,
+    accounted, workspaceIndexOf, sessionRowOf, isUserTitle, ungrouped,
     sectionedSessions, visibleItems, workspaceRecency, recency, projectItems, tree,
     sessionsOf, nodePulseOf, wsPulseOf, wsAllPulseOf,
     folderPulseOf, folderExpanded, sessionsOpenOf, sessionGroupOpen,

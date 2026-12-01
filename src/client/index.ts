@@ -37,7 +37,11 @@ import { cls, basename, splitPlainSegs, splitTitleSegs, normPath } from './core/
 import { bucketOf, BUCKET_ORDER, timeLabel } from './core/time.ts'
 import { VIEW_MODES, ARCHIVED_FILTERS, viewStateOf, sessionVisible, orderRows, pendingKindOf, sessionTitleOf, hasActiveScheduleOf, subagentRunningCounts } from './core/view.ts'
 import { buildSessionTree, countSessionTree, collectSessionRows, findSessionGroup, buildTree, buildWorkspaceList, countWorkspaces, materializeChain, compressTree } from './core/tree.ts'
-import { messageOf, SESSION_DELETE_ROUTE, checkSessionDelete, deleteSessionRecord, writeClipboardText, openSessionDirectory } from './host.ts'
+import { messageOf, SESSION_DELETE_ROUTE, checkSessionDelete, deleteSessionRecord, writeClipboardText, openSessionDirectory, requestTitleSources } from './host.ts'
+import { mergeTitleSources, pendingTitleSourceIds, staleTitleIds, titleTextOf, userTitleIdsOf } from './core/title-source.ts'
+import type { TitleSourceAnswer } from './core/title-source.ts'
+import { shortcutHintOf } from './core/shortcuts.ts'
+import { installShortcutDispatch } from './shortcut-dispatch.ts'
 import { createViewStore } from './store.ts'
 import { icon, iconExport, resolveIcon, PinIcon16, lucideSvg, ListTreeIcon16, ListIcon16, CalendarDaysIcon16 } from './icons.ts'
 import { BTN, TextDialog, ConfirmDialog, createQuietBoundary, PickerList, renderWsTag, StyleNode } from './ui/base.ts'
@@ -74,7 +78,7 @@ interface BetterBrowserProps {
   useWorkspaces?: (selector: (state: any) => any) => any
   useStore?: (selector: (state: any) => any) => any
   actions: any
-  startSession?: (workspaceId: string) => any
+  startSession?: (workspaceId?: string) => any
   open?: (sessionId: string) => any
   renameSession: (sessionId: string, title: string) => any
   forkSession?: (sessionId: string) => any
@@ -96,6 +100,12 @@ interface BetterBrowserProps {
    * the sidebar then keeps its own panel.
    */
   openSessionMenu?: (sessionId: string, displayTitle: string, point: { x: number; y: number }) => boolean
+  /**
+   * Live shortcut catalog (standard hook from the plugin's `hooks` injection).
+   * Absent on a host whose shortcut service is missing: the buttons then show
+   * plain labels and the dispatcher is not installed.
+   */
+  useShortcuts?: (selector: (state: any) => any) => any
   /** Host full-text search over session history (absent before 0.2.1). */
   searchSessions?: (query: string, signal?: any) => Promise<{ items: Array<{ sessionId: string; snippet?: string }>; hasMore?: boolean }>
   searchResultLimit?: number
@@ -137,6 +147,23 @@ window.__ModuleLoader__.load({
 
     let statusStoreWarned = false
 
+    // Title-ownership answers, process-wide: only Sessions whose title contains
+    // "/" are ever asked about, and the answer cannot change without a rename,
+    // so one request per Session is enough. When the host half has no route,
+    // every title keeps the shipped split-everything behaviour.
+    const titleSourceCache = new Map<string, TitleSourceAnswer>()
+    // How many authoritative snapshots in a row a remembered Session has been
+    // absent (see the title-memory effect): one absence can be a partial list.
+    const missingTitleIds = new Map<string, number>()
+    const titleSourceInflight = new Set<string>()
+    let titleSourceRouteUnavailable = false
+
+    // The shortcut catalog as the plugin sees it, kept outside the component so
+    // the key dispatcher and the tooltips work even on a host that does not
+    // surface it as a live hook prop.
+    let liveShortcutCatalog: any = null
+    let liveShortcutsService: any = null
+
     function BetterBrowser(props: BetterBrowserProps) {
       const {
         wide, expandSidebar,
@@ -146,7 +173,7 @@ window.__ModuleLoader__.load({
         archiveSession, unarchiveSession, createWorkspace, pickDirectory, listDirectory, createDirectory,
         searchSessions, searchResultLimit, insertWorkspaceBefore, insertSessionBefore,
         deleteSession, checkSessionDelete: checkDelete, openDirectory, refreshSessions, refreshPage,
-        pinSession, unpinSession, openSessionMenu,
+        pinSession, unpinSession, openSessionMenu, useShortcuts,
         renderSlot,
         t,
       } = props
@@ -189,6 +216,16 @@ window.__ModuleLoader__.load({
       const sessionGroupsMap = useStore ? (useStore(s => s.sessionGroups) || {}) : {}
       const prefsMap = useStore ? (useStore(s => s.prefs) || {}) : {}
       const stylingMap = useStore ? (useStore(s => s.styling) || {}) : {}
+      const storedTitles = useStore ? (useStore(s => s.titles) || {}) : {}
+      const storedUserTitles = useStore ? (useStore(s => s.userTitles) || {}) : {}
+      // Live shortcut catalog (the shipped commands' accepted keycaps): the
+      // buttons print them and the dispatcher matches them, so a rebind in
+      // Settings → Shortcuts keeps working after the region replacement.
+      const shortcutCatalog = typeof useShortcuts === 'function'
+        ? useShortcuts(s => s)
+        : (liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === 'function' ? liveShortcutCatalog.getSnapshot() : null)
+      const shortcutCatalogRef = React.useRef(null)
+      shortcutCatalogRef.current = shortcutCatalog
       const compactChains = prefsMap.compactChains !== false
       // Content search is on unless the user turned it off in the panel.
       const searchContent = prefsMap.searchContent !== false
@@ -288,97 +325,16 @@ window.__ModuleLoader__.load({
       // source element, and Chromium cancels the whole gesture. dragEnd clears
       // the timer so a same-tick cancel never leaves a ghost drag behind.
       const wsDragArmTimer = React.useRef(null)
-      // Quote-on-land eligibility sets (mount-scoped):
-      // - blankSeen: ids observed BLANK in any snapshot. A blank row is a
-      //   freshly created New Session, so ONLY these may ever receive an
-      //   automatic quote. A titled row missing from blankSeen — rows that
-      //   stream into the store after mount, fork children (born titled),
-      //   rows hidden by load-time filtering — predates this mount or was
-      //   named deliberately, and is NEVER touched. (0.9.1 keyed "fresh" off
-      //   the first snapshot instead, so late-arriving OLD sessions were
-      //   misquoted; blank is the only trustworthy birth mark.)
-      // - humanTouched: ids renamed through THIS component's user actions
-      //   (rename dialog, drag into a group, group prefix rewrite). A
-      //   user-written "/" is a deliberate grouping; a user-written quote
-      //   pair is the verbatim escape. The host pins user titles (a later
-      //   automatic name is superseded), so the mark is final.
-      // - autoStable: id → { title, since } for freshly landed automatic
-      //   titles waiting out the stabilization window below.
-      const blankSeenRef = React.useRef(null)
-      const humanTouchedRef = React.useRef(null)
-      const autoStableRef = React.useRef(null)
-      const stableTimerRef = React.useRef(null)
-      const [stableTick, setStableTick] = React.useState(0)
-      // The wire cannot tell the deterministic fallback title (first user
-      // message echo, "/"-prone) from the async LLM name that replaces it
-      // seconds later — SessionSummary carries no source field. So a landed
-      // "/"-bearing title is quoted only after it survives 20s unchanged;
-      // any rename resets the window, and the common slash-free LLM name
-      // simply releases the session untouched. Only the "new session
-      // auto-title stayed slashy" case gets wrapped.
-      const TITLE_STABLE_MS = 20000
-
-      // User-driven renames funnel through here: mark first so the
-      // quote-on-land effect never second-guesses a deliberate title.
+      // User-driven renames funnel through here. The title's OWNER is what
+      // decides whether its "/" reads as a hierarchy: an automatic title is
+      // one sentence, so recording the rename keeps that row splittable even
+      // before the host route answers (and after a restart).
       const renameByUser = (sessionId: string, title: string) => {
-        if (humanTouchedRef.current === null) humanTouchedRef.current = new Set()
-        humanTouchedRef.current.add(String(sessionId))
-        if (autoStableRef.current) autoStableRef.current.delete(String(sessionId))
-        return renameSession(sessionId, title)
+        const result = renameSession(sessionId, title)
+        if (actions && typeof actions.rememberUserTitle === 'function') actions.rememberUserTitle(String(sessionId), title)
+        if (actions && typeof actions.rememberTitle === 'function') actions.rememberTitle(String(sessionId), title)
+        return result
       }
-
-      React.useEffect(() => {
-        if (!list || !list.byId || typeof renameSession !== 'function') return
-        if (blankSeenRef.current === null) blankSeenRef.current = new Set()
-        if (humanTouchedRef.current === null) humanTouchedRef.current = new Set()
-        if (autoStableRef.current === null) autoStableRef.current = new Map()
-        const blankSeen: Set<string> = blankSeenRef.current
-        const touched: Set<string> = humanTouchedRef.current
-        const stable: Map<string, { title: string; since: number }> = autoStableRef.current
-        const now = Date.now()
-        const fixes: Array<[string, string]> = []
-        let deadline = Infinity
-        for (const id of Object.keys(list.byId)) {
-          const summary = list.byId[id]
-          if (!summary) continue
-          if (summary.blank) { blankSeen.add(id); stable.delete(id); continue }
-          if (!blankSeen.has(id) || touched.has(id)) { stable.delete(id); continue }
-          const text = String(summary.title || '')
-          if (text.trim() === '' || text.includes('“') || text.includes('"') || !text.includes('/')) {
-            stable.delete(id) // quoted already, or the LLM name arrived slash-free: done
-            continue
-          }
-          const prev = stable.get(id)
-          if (prev && prev.title === text) {
-            if (now - prev.since >= TITLE_STABLE_MS) {
-              stable.delete(id)
-              fixes.push([id, '“' + text + '”'])
-            } else {
-              deadline = Math.min(deadline, prev.since + TITLE_STABLE_MS)
-            }
-            continue
-          }
-          stable.set(id, { title: text, since: now }) // new landing or fallback→LLM rename: reset
-          deadline = Math.min(deadline, now + TITLE_STABLE_MS)
-        }
-        for (const id of Array.from(stable.keys())) {
-          if (!list.byId[id]) stable.delete(id) // session vanished (archived/deleted): drop the wait
-        }
-        if (stableTimerRef.current !== null) { clearTimeout(stableTimerRef.current); stableTimerRef.current = null }
-        if (deadline !== Infinity) {
-          stableTimerRef.current = setTimeout(() => {
-            stableTimerRef.current = null
-            setStableTick((t: number) => t + 1) // re-evaluate through the effect, never rename from a stale closure
-          }, Math.max(1, deadline - now))
-        }
-        if (fixes.length === 0) return
-        Promise.resolve()
-          .then(async () => { for (const [id, next] of fixes) await renameSession(id, next) })
-          .catch(() => { /* display-layer fallback keeps the row flat; a later snapshot re-evaluates */ })
-      }, [list, stableTick])
-      React.useEffect(() => () => {
-        if (stableTimerRef.current !== null) clearTimeout(stableTimerRef.current)
-      }, [])
 
       /**
        * One-time pin migration: the plugin used to keep its own pin list (the
@@ -460,6 +416,123 @@ window.__ModuleLoader__.load({
       // sessionRowOf so visibility, translations, and derived flags stay
       // identical across the tree, the ungrouped area, and the pinned tray.
       // Derived once per render; the destructuring keeps every downstream name
+      // ---- title ownership: only a user rename defines "/" levels ----
+      //
+      // The list snapshot carries the title text but not its owner, so the
+      // plugin remembers the renames it performs and asks the host half about
+      // the rest (the persisted session/title record knows every owner,
+      // including renames made through the shipped menu or another window).
+      const titleRows = React.useMemo(() => {
+        const out: Array<{ id: string; title?: string; displayTitle?: string }> = []
+        const byId = (list && list.byId) || {}
+        for (const id of Object.keys(byId)) {
+          const summary = byId[id]
+          // A blank row's label is localized, not a stored title: it owns no
+          // hierarchy and must not be remembered as one.
+          if (!summary || summary.blank) continue
+          out.push({ id, title: summary.title, displayTitle: summary.displayTitle })
+        }
+        return out
+      }, [list])
+      const [titleTick, setTitleTick] = React.useState(0)
+      React.useEffect(() => {
+        if (titleSourceRouteUnavailable) return
+        const pending = pendingTitleSourceIds(titleSourceCache, titleRows)
+          .filter(id => !titleSourceInflight.has(id))
+        if (pending.length === 0) return
+        // The answer describes the title that was on screen when the request
+        // left; the cache keeps that pairing so a later rename asks again.
+        const askedTitles = new Map<string, string>()
+        for (const row of titleRows) if (row.id) askedTitles.set(row.id, titleTextOf(row))
+        // The host route answers at most 200 ids per call; send the rest in
+        // their own requests instead of dropping them.
+        const chunks: string[][] = []
+        for (let index = 0; index < pending.length; index += 200) chunks.push(pending.slice(index, index + 200))
+        for (const id of pending) titleSourceInflight.add(id)
+        const settle = (): void => { for (const id of pending) titleSourceInflight.delete(id) }
+        let cancelled = false
+        void Promise.all(chunks.map(chunk => requestTitleSources(chunk)))
+          .then((answers) => {
+            settle()
+            if (cancelled) return
+            // null = the route is not mounted (older host half): keep the
+            // shipped split-everything behaviour. A mounted route answering
+            // nothing is an ordinary 'unknown', not a reason to degrade.
+            if (answers.some(answer => answer === null)) { titleSourceRouteUnavailable = true; return }
+            let changed = false
+            for (let index = 0; index < answers.length; index += 1) {
+              const answer = answers[index]
+              if (answer === null || answer === undefined) continue
+              if (mergeTitleSources(titleSourceCache, answer, chunks[index], id => askedTitles.get(id) || '')) changed = true
+            }
+            if (changed) setTitleTick((tick: number) => tick + 1)
+          })
+          .catch(() => { settle(); /* the shipped behaviour stays; a later mount retries */ })
+        return () => { cancelled = true }
+      }, [titleRows])
+      // Title memory: the last real title survives a restart, so a cold row
+      // whose block omitted the title keeps its label instead of going unnamed.
+      React.useEffect(() => {
+        if (!actions || typeof actions.rememberTitle !== 'function') return
+        for (const row of titleRows) {
+          const title = titleTextOf(row)
+          if (title === '' || storedTitles[row.id] === title) continue
+          actions.rememberTitle(row.id, title)
+        }
+        // Sessions removed since the last run stop being remembered. The id
+        // must be missing from TWO consecutive authoritative snapshots: a list
+        // that briefly reloads partial must not wipe a cold row's only label.
+        if (phase !== 'ready' || !list || !Array.isArray(list.ids) || list.ids.length === 0) return
+        if (typeof actions.forgetTitles !== 'function') return
+        const stale = staleTitleIds(storedTitles, titleRows)
+        const live = new Set((titleRows as Array<{ id: string }>).map(row => row.id))
+        for (const id of Array.from(missingTitleIds.keys())) if (live.has(id)) missingTitleIds.delete(id)
+        const gone: string[] = []
+        for (const id of stale) {
+          const seen = (missingTitleIds.get(id) || 0) + 1
+          if (seen >= 2) gone.push(id)
+          else missingTitleIds.set(id, seen)
+        }
+        if (gone.length === 0) return
+        for (const id of gone) missingTitleIds.delete(id)
+        actions.forgetTitles(gone)
+      }, [titleRows, storedTitles, actions, phase, list])
+      // A remembered rename wins over a stale host answer; an unanswered row
+      // stays permissive, so nothing flickers flat while the request is out.
+      const userTitleIds = userTitleIdsOf(storedUserTitles, titleRows)
+      for (const row of titleRows) {
+        if (userTitleIds.has(row.id)) continue
+        if (titleSourceCache.get(row.id)?.kind !== 'auto') userTitleIds.add(row.id)
+      }
+      void titleTick
+      // The three shipped commands (⌘K search / ⌘O add workspace / ⌘N new
+      // session) are registered against the browser this plugin replaces, so
+      // their requests land in a store nothing reads. Dispatch them here — in
+      // the capture phase, so the shipped handler does not also fire (⌘N would
+      // otherwise open two Sessions) — and match the LIVE binding, so a rebind
+      // in Settings → Shortcuts keeps working.
+      React.useEffect(() => installShortcutDispatch(() => (
+        liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === 'function'
+          ? liveShortcutCatalog.getSnapshot()
+          : shortcutCatalogRef.current
+      ), {
+        search: () => searchHost.show(),
+        add: () => { setFlowParent(''); setFlowOpen(true) },
+        newSession: () => { if (typeof startSession === 'function') startSession() },
+      }, {
+        // The host's own modal selector, so a dialog/menu blocks the command
+        // exactly as it does for the shipped browser.
+        modalSelector: ui && typeof ui.modalSelector === 'string' ? ui.modalSelector : undefined,
+        // Native gestures are replayed per accepted revision; a rebind must not
+        // leave the old key live.
+        readRevision: () => {
+          const config = liveShortcutsService && liveShortcutsService.config
+          const snapshot = config && typeof config.getSnapshot === 'function' ? config.getSnapshot() : undefined
+          return snapshot && typeof snapshot.revision === 'string' ? snapshot.revision : undefined
+        },
+      }), [startSession])
+      const shortcutHint = (id: string): string => shortcutHintOf(shortcutCatalog, id)
+
       // unchanged, so the rest of this component reads as before.
       const {
         accounted, workspaceIndexOf, sessionRowOf, ungrouped,
@@ -470,6 +543,8 @@ window.__ModuleLoader__.load({
         items, list, archivedSet, archivedFilter, subCounts, pending, statuses, t,
         sessionSectionOf, drag, sortOrder, viewMode, storeFolders, compactChains,
         workspaceGroupOf, statusPulse, expandedMap, sessionsExpandedMap, sessionGroupsMap,
+        userTitleIds: titleSourceRouteUnavailable ? undefined : userTitleIds,
+        titleMemory: storedTitles,
       })
 
 
@@ -584,7 +659,7 @@ window.__ModuleLoader__.load({
       })
 
       const { render: renderLayout } = createLayout({
-        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
       })
 
       // Publish the facts the plugin's Session-menu contribution reads. The
@@ -760,6 +835,16 @@ window.__ModuleLoader__.load({
           .then((childId: any) => openSessionCompat(childId))
       }
 
+      // The live shortcut catalog: the sidebar prints the accepted keycaps and
+      // dispatches the same keys. Absent on a host without the service, and the
+      // sidebar then shows plain labels and installs no dispatcher.
+      const shortcutCatalog = (() => {
+        const shortcuts = ctx.get('shortcuts')
+        return shortcuts && shortcuts.catalog ? shortcuts.catalog : undefined
+      })()
+      liveShortcutCatalog = shortcutCatalog === undefined ? null : shortcutCatalog
+      liveShortcutsService = ctx.get('shortcuts') || null
+
       const browserInjected = () => ({
         startSession: (workspaceId: string) => { uiWorkspace.startSession(workspaceId) },
         open: (sessionId: string) => { openSessionCompat(sessionId) },
@@ -821,6 +906,7 @@ window.__ModuleLoader__.load({
           : undefined,
         hooks: {
           directoryFlow: flowSource(slots, 'sidebar.workspaces.directoryFlow'),
+          ...(shortcutCatalog === undefined ? {} : { shortcuts: shortcutCatalog }),
         },
       })
       const flowInjected = (hole: string) => () => ({

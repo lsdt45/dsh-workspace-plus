@@ -49,6 +49,13 @@ export interface ViewState {
   prefs?: ViewPrefs
   styling?: Record<string, StoredStyling | string | null>
   pinned?: string[]
+  /** Last real title per Session: a cold list can omit titles after a restart. */
+  titles?: Record<string, string>
+  /**
+   * Title an explicit user rename produced, per Session. Only these titles are
+   * read as a "/" hierarchy; automatic titles stay one flat row.
+   */
+  userTitles?: Record<string, string>
 }
 
 /** The store handle the shell's store kit returns; `actions` are the names below. */
@@ -58,7 +65,7 @@ export interface ViewStore {
 }
 
 export const createViewStore = (): ViewStore => storeKit.defineStore({
-  init: (): ViewState => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: 'projects', timeDirection: 'latest', sortOrder: 'manual', archivedFilter: 'hide' }, styling: {}, pinned: [] }),
+  init: (): ViewState => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: 'projects', timeDirection: 'latest', sortOrder: 'manual', archivedFilter: 'hide' }, styling: {}, pinned: [], titles: {}, userTitles: {} }),
   // NOTE: hydration REPLACES the state with the persisted whole value —
   // init defaults never merge. Every action must tolerate a missing key
   // (states persisted by older plugin versions lack sessionGroups), and
@@ -69,6 +76,26 @@ export const createViewStore = (): ViewStore => storeKit.defineStore({
     setSessionsExpanded: (d: ViewState, key: string, value: boolean) => { if (!d.sessionsExpanded) d.sessionsExpanded = {}; d.sessionsExpanded[key] = value },
     setSessionGroupExpanded: (d: ViewState, key: string, value: boolean) => { if (!d.sessionGroups) d.sessionGroups = {}; d.sessionGroups[key] = value },
     setPref: (d: ViewState, key: string, value: unknown) => { if (!d.prefs) d.prefs = {}; d.prefs[key] = value },
+    // Title memory: written once per changed title, read when the list comes
+    // back without a title (a cold row after a restart).
+    rememberTitle: (d: ViewState, sessionId: string, title: string) => {
+      if (!d.titles) d.titles = {}
+      d.titles[sessionId] = title
+    },
+    // User ownership of a title. Recorded by the plugin's own rename path; the
+    // host route covers renames made anywhere else.
+    rememberUserTitle: (d: ViewState, sessionId: string, title: string) => {
+      if (!d.userTitles) d.userTitles = {}
+      d.userTitles[sessionId] = title
+    },
+    // Drop the memory of Sessions that no longer exist, so a long-lived profile
+    // does not carry a title for every Session ever created.
+    forgetTitles: (d: ViewState, sessionIds: readonly string[]) => {
+      for (const id of sessionIds) {
+        if (d.titles) delete d.titles[id]
+        if (d.userTitles) delete d.userTitles[id]
+      }
+    },
     setStyling: (d: ViewState, key: string, value: StoredStyling | string | null) => {
       if (!d.styling) d.styling = {}
       if (value === null) delete d.styling[key]

@@ -1,0 +1,56 @@
+README.md
+  h_87b3838b753bd2 21,98-99,289
+src/client/browser/layout.ts
+  h_87b3838b753bd2 61-62,75,88-93,97-98,265-266
+src/client/browser/model.ts
+  h_87b3838b753bd2 89-92,100,116-120,124-125,185-190,237
+src/client/browser/tree-view.ts
+  h_87b3838b753bd2 41-42,98,123
+src/client/core/shortcuts.ts
+  h_87b3838b753bd2 1-97
+src/client/core/text.ts
+  h_87b3838b753bd2 18-21,43-44
+src/client/core/title-source.ts
+  h_87b3838b753bd2 1-121
+src/client/core/tree.ts
+  h_87b3838b753bd2 4-9,39-40,65-70
+src/client/host.ts
+  h_87b3838b753bd2 133-164
+src/client/index.ts
+  h_87b3838b753bd2 40-44,81,103-108,150-166,176,219-228,328-331,333-336,419-535,546-547,662,838-847,909
+src/client/shortcut-dispatch.ts
+  h_87b3838b753bd2 1-169
+src/client/store.ts
+  h_87b3838b753bd2 52-58,68,79-98
+src/client/styles.ts
+  h_87b3838b753bd2 134-144
+src/index.ts
+  h_87b3838b753bd2 40,515-548,587-596
+src/title-sources.ts
+  h_87b3838b753bd2 1-153
+tests/browser.render.test.ts
+  h_87b3838b753bd2 596
+tests/core.shortcuts.test.ts
+  h_87b3838b753bd2 1-51
+tests/core.title-source.test.ts
+  h_87b3838b753bd2 1-76
+tests/core.tree.test.ts
+  h_87b3838b753bd2 63-75
+tests/host.apply.test.ts
+  h_87b3838b753bd2 46
+tests/shortcut-dispatch.test.ts
+  h_87b3838b753bd2 1-26
+tests/title-sources.test.ts
+  h_87b3838b753bd2 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "aeb643f398eed94285346348d892a0268bdc1735",
+  "prompts": {},
+  "humans": {
+    "h_87b3838b753bd2": {
+      "author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

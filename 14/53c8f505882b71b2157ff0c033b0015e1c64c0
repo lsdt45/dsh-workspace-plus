@@ -1,0 +1,38 @@
+README.md
+  h_87b3838b753bd2 82,84-86,389-391,393
+README_EN.md
+  h_87b3838b753bd2 82,84-86,387-389,391
+package-lock.json
+  h_87b3838b753bd2 1-553
+src/client/browser/layout.ts
+  h_87b3838b753bd2 42-43,77,283
+src/client/core/picker.ts
+  h_87b3838b753bd2 34-112
+src/client/index.ts
+  h_87b3838b753bd2 13,16,18,20-32,61,101-102,182,671,848-857,917,935-939,942-947
+src/client/tabs-strip.ts
+  h_87b3838b753bd2 34,100-103
+src/client/tabs.ts
+  h_87b3838b753bd2 88-117
+src/client/ui/flow.ts
+  h_87b3838b753bd2 43-49,59-105,108,111,130-134,149-157,172-175,220-256
+tests/bundle.contract.test.ts
+  h_87b3838b753bd2 134,149-151,176
+tests/core.official-flow.test.ts
+  h_87b3838b753bd2 1-62
+tests/tabs.test.ts
+  h_87b3838b753bd2 12,195-216
+tests/ui.directory-browser.test.ts
+  h_87b3838b753bd2 441-517
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "1453c8f505882b71b2157ff0c033b0015e1c64c0",
+  "prompts": {},
+  "humans": {
+    "h_87b3838b753bd2": {
+      "author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

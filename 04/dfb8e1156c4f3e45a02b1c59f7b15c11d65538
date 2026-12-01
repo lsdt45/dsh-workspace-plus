@@ -1,0 +1,29 @@
+src/client/browser/tree-view.ts
+  s_7c62ffb3109331::t_684cd369ca6718 108-113,177,197-200,202-203,232-233,314,404,420
+src/client/i18n/en.ts
+  s_7c62ffb3109331::t_551d9cc5526642 82
+src/client/i18n/zh.ts
+  s_7c62ffb3109331::t_cc620a7346a978 67
+src/client/index.ts
+  s_7c62ffb3109331::t_6e87cb040b27c4 647,671
+src/client/rows.ts
+  s_7c62ffb3109331::t_75f1d919a7be2d 390-393,397,472-487,502-503,508-510
+tests/browser.render.test.ts
+  s_7c62ffb3109331::t_239d4aaec91680 40-46,227-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "04dfb8e1156c4f3e45a02b1c59f7b15c11d65538",
+  "prompts": {},
+  "sessions": {
+    "s_7c62ffb3109331": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231e4-49fd-7fb1-85e9-cfa7dbed4ab3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

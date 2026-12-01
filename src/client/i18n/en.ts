@@ -79,6 +79,7 @@ export const en = {
   'menu.fork': 'Fork',
   'menu.archive': 'Archive',
   'menu.unarchive': 'Unarchive',
+  'menu.more': 'More actions',
   'session.archived': 'Archived',
   'session.archivedHint': 'Unarchive this session before opening it.',
   'menu.openTab': 'Open in a new tab',

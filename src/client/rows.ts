@@ -387,10 +387,14 @@ export interface SessionRowProps {
   tooltip?: boolean
   /** Official child-slot renderer (declared on the sidebar occupant). */
   renderSlot?: SlotRender
+  /** Stable identity for the shipped AnimatedRows FLIP tracker. */
+  rowKey?: string
+  /** Opens this row's menu from the hover ⋯ button (right-click passes the same opener). */
+  onMenu?: (event: any) => void
   t: Translate
 }
 
-export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, t }: SessionRowProps) {
+export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, rowKey, t }: SessionRowProps) {
   const state = sessionStateOf(node, current)
   const status = state === null ? null : {
     state,
@@ -465,6 +469,22 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, d
         E('span', { className: 'bw-row-slot' }, actionSlot),
       )
     }
+    // The universal ⋯ entry: the same menu the right-click opens, reachable
+    // without discovering the secondary button. The shipped row draws its own
+    // More inside the action seat, so a row that HAS that seat gets no copy.
+    const menuButton = blank === true || typeof onMenu !== 'function'
+      ? null
+      : E('button', {
+        type: 'button', className: 'bw-icon-btn bw-menu-btn',
+        'aria-label': t('menu.more'), title: t('menu.more'), 'aria-haspopup': 'menu',
+        onClick: (e: any) => {
+          e.stopPropagation()
+          const rect = e.currentTarget && typeof e.currentTarget.getBoundingClientRect === 'function'
+            ? e.currentTarget.getBoundingClientRect()
+            : { left: 0, bottom: 0 }
+          onMenu({ clientX: rect.left, clientY: rect.bottom + 2, preventDefault: () => {} })
+        },
+      }, icon('IconEllipsisOutline16', 14))
     let button = null
     if (node.archived) {
       button = E('button', {
@@ -479,12 +499,15 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, now, d
         onClick: (e: any) => { e.stopPropagation(); if (onTogglePin) onTogglePin(node.id) },
       }, E(PinIcon16, null))
     }
-    if (button === null) return null
-    return E('span', { className: 'bw-row-actions', onClick: (e: any) => e.stopPropagation() }, button)
+    if (button === null && menuButton === null) return null
+    return E('span', { className: 'bw-row-actions', onClick: (e: any) => e.stopPropagation() }, button, menuButton)
   }
   const row = E('div', {
     className: cls('bw-row', 'bw-session-row', node.archived && 'bw-session-row-archived', current && 'bw-row-current', pinned && 'bw-session-row-pinned', workspaceTag && !tagOnHover && 'bw-tray-row', dropHalf === 'before' && 'bw-drop-before', dropHalf === 'after' && 'bw-drop-after'),
     'data-bw-context': 'session',
+    // Read by the shipped AnimatedRows (FLIP) — a row without the attribute is
+    // simply not animated.
+    'data-row-key': rowKey,
     ...(hasHoverLabel ? tip.attach : null),
     style: { paddingLeft: 8 + depth * 12, ...(custStyle || {}) },
     // The event carries Shift, which the browser turns into "open a new tab".

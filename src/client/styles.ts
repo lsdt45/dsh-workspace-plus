@@ -11,8 +11,12 @@ export const CSS_TEXT = [
   '.bw-input::placeholder{color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
   '.bw-tree{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;min-height:0}',
   '.bw-row{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:13px;color:var(--dsw-alias-label-primary,#e6e6e6);position:relative}',
-  '.bw-drop-before::after{content:"";position:absolute;left:8px;right:8px;top:-1px;height:2px;border-radius:1px;background:var(--dsw-alias-brand-primary,#5b8def);pointer-events:none}',
-  '.bw-drop-after::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:1px;background:var(--dsw-alias-brand-primary,#5b8def);pointer-events:none}',
+  // Drop marker, copied from the shipped session rows: a 12px striped chevron
+  // on the insertion edge plus a 2px rule in the business-primary colour. The
+  // previous 2px line read as a row border; this reads as "the row lands here".
+  '.bw-drop-before::before,.bw-drop-after::after{content:"";position:absolute;z-index:1;left:0;right:4px;height:12px;background:linear-gradient(55deg,transparent calc(50% - 1px),var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#5b8def)) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 0/5px 7px no-repeat,linear-gradient(125deg,transparent calc(50% - 1px),var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#5b8def)) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 5px/5px 7px no-repeat,linear-gradient(var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#5b8def)) 0 0) 4px 5px/calc(100% - 4px) 2px no-repeat;pointer-events:none}',
+  '.bw-drop-before::before{top:-7px}',
+  '.bw-drop-after::after{bottom:-7px}',
   '.bw-drop-into{outline:1.5px dashed var(--dsw-alias-brand-primary,#5b8def);outline-offset:-1.5px}',
   '.bw-row:hover{background:var(--dsw-specific-sidebar-nav-item-hover,var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12)))}',
   '.bw-row:hover{background:color-mix(in srgb,var(--dsw-specific-sidebar-nav-item-hover,rgba(127,127,127,.14)) 50%,transparent)}',

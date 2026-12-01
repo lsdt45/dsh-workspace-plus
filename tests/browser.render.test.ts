@@ -37,6 +37,13 @@ function defineStore(definition: any) {
 // reaches for the official dot distinguishable from one that draws no dot.
 const ui = {
   StateDot: (props: any) => ({ type: 'span', props: { className: 'bw-test-statedot', 'data-state': props.state, 'data-size': props.size }, children: [] }),
+  // The shipped FLIP list. The stub keeps the tracker's inputs visible to the
+  // assertions (className / role / row count) and renders its children as-is.
+  AnimatedRows: (props: any) => ({
+    type: 'div',
+    props: { className: props.className, role: props.role, 'aria-label': props.label, 'data-row-keys': (props.rowKeys || []).length },
+    children: props.children,
+  }),
 }
 /** The shell hand the plugin stubs; the loader contract is what this file checks. */
 const platformModules: Record<string, any> = {
@@ -215,6 +222,24 @@ test('the archive filter and the pinned tray both render', () => {
   assert.ok(countByClass(archived, /bw-row/) >= 4, 'show-archived should add the archived row')
   const pinnedTree = renderWith({ prefs: {}, items: ITEMS, sessions: SESSIONS, pinned: ['s1'] })
   assert.ok(countByClass(pinnedTree, /bw-pinned/), 'the pinned tray did not render')
+})
+
+test('session rows expose an animation key and the universal ⋯ menu', () => {
+  const tree = renderWith({ prefs: {}, items: ITEMS, sessions: SESSIONS, pinned: ['s1'] })
+  const rows = findByClass(tree, /bw-session-row/)
+  assert.ok(rows.length >= 3, 'expected workspace, tray and ungrouped session rows')
+  const keys = rows.map((row: any) => row.props['data-row-key'])
+  assert.ok(keys.every((key: any) => typeof key === 'string' && key !== ''), 'every session row needs a row key')
+  assert.equal(new Set(keys).size, keys.length, 'row keys stay unique (the tray copy is not the workspace copy)')
+  // The shipped tracker receives exactly the keys rendered this pass.
+  const list = findByClass(tree, /bw-tree/)
+  assert.equal(list.length, 1, 'one list container')
+  assert.equal(Number(list[0].props['data-row-keys']), keys.length)
+  // One ⋯ entry per row, opening the same menu as right-click.
+  const menuButtons = findByClass(tree, /bw-menu-btn/)
+  assert.equal(menuButtons.length, rows.length, 'every row carries the ⋯ entry')
+  assert.equal(menuButtons[0].props['aria-haspopup'], 'menu')
+  assert.equal(menuButtons[0].props['aria-label'], 'menu.more')
 })
 
 test('explicit folders, sections and custom styling render', () => {

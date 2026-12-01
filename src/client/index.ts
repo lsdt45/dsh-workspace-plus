@@ -644,7 +644,7 @@ window.__ModuleLoader__.load({
       })
 
       const {
-        bodyRows, isEmpty, pinnedTray, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf
+        bodyRows, isEmpty, pinnedTray, rowKeys, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf
       } = createTreeView({
         actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin: hostPinToggle, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
       })
@@ -668,7 +668,7 @@ window.__ModuleLoader__.load({
       })
 
       const { render: renderLayout } = createLayout({
-        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
       })
 
       // Publish the facts the plugin's Session-menu contribution reads. The

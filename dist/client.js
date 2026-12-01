@@ -82,6 +82,7 @@
     "menu.copyDirectory": "\u590D\u5236\u5DE5\u4F5C\u76EE\u5F55",
     "menu.copySessionId": "\u590D\u5236\u4F1A\u8BDD ID",
     "menu.refresh": "\u5237\u65B0",
+    "menu.more": "\u66F4\u591A\u64CD\u4F5C",
     "menu.deleteUnavailable": "\u5220\u9664\u4F1A\u8BDD\u670D\u52A1\u4E0D\u53EF\u7528",
     "session.delete.title": "\u6C38\u4E45\u5220\u9664\u4F1A\u8BDD\uFF1F",
     "session.delete.body": "\u786E\u5B9A\u5220\u9664\u300C{name}\u300D\uFF1F\u4F1A\u8BDD\u8BB0\u5F55\u4E0E\u9644\u4EF6\u5C06\u6C38\u4E45\u5220\u9664\uFF0C\u8FD0\u884C\u4E2D\u7684\u4EFB\u52A1\u4E5F\u4F1A\u505C\u6B62\u3002\u6B64\u64CD\u4F5C\u65E0\u6CD5\u6062\u590D\u3002",
@@ -307,6 +308,7 @@
     "menu.fork": "Fork",
     "menu.archive": "Archive",
     "menu.unarchive": "Unarchive",
+    "menu.more": "More actions",
     "session.archived": "Archived",
     "session.archivedHint": "Unarchive this session before opening it.",
     "menu.openTab": "Open in a new tab",
@@ -1262,8 +1264,12 @@
     ".bw-input::placeholder{color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
     ".bw-tree{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;min-height:0}",
     ".bw-row{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:13px;color:var(--dsw-alias-label-primary,#e6e6e6);position:relative}",
-    '.bw-drop-before::after{content:"";position:absolute;left:8px;right:8px;top:-1px;height:2px;border-radius:1px;background:var(--dsw-alias-brand-primary,#5b8def);pointer-events:none}',
-    '.bw-drop-after::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:1px;background:var(--dsw-alias-brand-primary,#5b8def);pointer-events:none}',
+    // Drop marker, copied from the shipped session rows: a 12px striped chevron
+    // on the insertion edge plus a 2px rule in the business-primary colour. The
+    // previous 2px line read as a row border; this reads as "the row lands here".
+    '.bw-drop-before::before,.bw-drop-after::after{content:"";position:absolute;z-index:1;left:0;right:4px;height:12px;background:linear-gradient(55deg,transparent calc(50% - 1px),var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#5b8def)) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 0/5px 7px no-repeat,linear-gradient(125deg,transparent calc(50% - 1px),var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#5b8def)) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 5px/5px 7px no-repeat,linear-gradient(var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary,#5b8def)) 0 0) 4px 5px/calc(100% - 4px) 2px no-repeat;pointer-events:none}',
+    ".bw-drop-before::before{top:-7px}",
+    ".bw-drop-after::after{bottom:-7px}",
     ".bw-drop-into{outline:1.5px dashed var(--dsw-alias-brand-primary,#5b8def);outline-offset:-1.5px}",
     ".bw-row:hover{background:var(--dsw-specific-sidebar-nav-item-hover,var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12)))}",
     ".bw-row:hover{background:color-mix(in srgb,var(--dsw-specific-sidebar-nav-item-hover,rgba(127,127,127,.14)) 50%,transparent)}",
@@ -2940,7 +2946,7 @@
       archived ? E("div", { className: "bw-tip-status bw-tip-archived" }, icon("IconArchiveOutline20", 12), E("span", null, t("session.archived"))) : null
     );
   }
-  function SessionRow({ node, depth, current, onOpen, onContextMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, t }) {
+  function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, rowKey, t }) {
     const state2 = sessionStateOf(node, current);
     const status = state2 === null ? null : {
       state: state2,
@@ -2984,6 +2990,19 @@
           E("span", { className: "bw-row-slot" }, actionSlot)
         );
       }
+      const menuButton = blank === true || typeof onMenu !== "function" ? null : E("button", {
+        type: "button",
+        className: "bw-icon-btn bw-menu-btn",
+        "aria-label": t("menu.more"),
+        title: t("menu.more"),
+        "aria-haspopup": "menu",
+        onClick: (e) => {
+          e.stopPropagation();
+          const rect = e.currentTarget && typeof e.currentTarget.getBoundingClientRect === "function" ? e.currentTarget.getBoundingClientRect() : { left: 0, bottom: 0 };
+          onMenu({ clientX: rect.left, clientY: rect.bottom + 2, preventDefault: () => {
+          } });
+        }
+      }, icon("IconEllipsisOutline16", 14));
       let button = null;
       if (node.archived) {
         button = E("button", {
@@ -3010,14 +3029,17 @@
           }
         }, E(PinIcon16, null));
       }
-      if (button === null) return null;
-      return E("span", { className: "bw-row-actions", onClick: (e) => e.stopPropagation() }, button);
+      if (button === null && menuButton === null) return null;
+      return E("span", { className: "bw-row-actions", onClick: (e) => e.stopPropagation() }, button, menuButton);
     };
     const row = E(
       "div",
       {
         className: cls("bw-row", "bw-session-row", node.archived && "bw-session-row-archived", current && "bw-row-current", pinned && "bw-session-row-pinned", workspaceTag && !tagOnHover && "bw-tray-row", dropHalf === "before" && "bw-drop-before", dropHalf === "after" && "bw-drop-after"),
         "data-bw-context": "session",
+        // Read by the shipped AnimatedRows (FLIP) — a row without the attribute is
+        // simply not animated.
+        "data-row-key": rowKey,
         ...hasHoverLabel ? tip.attach : null,
         style: { paddingLeft: 8 + depth * 12, ...custStyle || {} },
         // The event carries Shift, which the browser turns into "open a new tab".
@@ -4013,6 +4035,7 @@
       wsPulseOf
     } = input;
     const currentSessionId = currentSessionIdOf(list);
+    const rowKeys = [];
     const renderSessionTree = (workspace, depth) => {
       if (!sessionsOpenOf(workspace.workspaceId)) return [];
       const rows = sessionsOf(workspace);
@@ -4062,7 +4085,7 @@
         }));
         if (open2) out.push(...renderSessionNode(group, workspaceId, depth + 1));
       }
-      for (const s of node.sessions) out.push(renderSessionRow(s, depth, workspaceId));
+      for (const s of node.sessions) out.push(renderSessionRow(s, depth, workspaceId, { tooltip: true }));
       return out;
     };
     const restoreSession = (id) => {
@@ -4073,8 +4096,11 @@
       const o = opts || {};
       const pinned = o.pinned === true || pinnedSet.has(session.id);
       const inTray = o.inTray === true;
+      const rowKey = String(session.id) + (inTray ? "-tray" : "");
+      rowKeys.push(rowKey);
       return E(SessionRow, {
-        key: String(session.id) + (inTray ? "-tray" : ""),
+        key: rowKey,
+        rowKey,
         node: session,
         depth,
         // Ids compare as strings so the row and the collapse relay (model.js)
@@ -4096,6 +4122,8 @@
           open(id);
         },
         onContextMenu: (e) => openCtx("session", session, e),
+        // The hover ⋯ button opens exactly the right-click menu.
+        onMenu: (e) => openCtx("session", session, e),
         dropHalf: workspaceId && !pinned && !o.sectioned ? sessDropHalf(session.id) : null,
         dragEvents: sessionDraggable(session) && (canMoveWorkspaceGroup || workspaceId && !o.sectioned) ? sessionDragEvents(session, workspaceId, o.sectioned === true) : void 0,
         custStyle: rowStyleOf("session:" + session.id),
@@ -4179,7 +4207,7 @@
         E("span", null, t("pinned.header")),
         E("span", { className: "bw-row-count" }, String(rows.length))
       ),
-      rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || void 0, { pinned: true, inTray: true, workspaceTag: s.workspaceTag }))
+      rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || void 0, { pinned: true, inTray: true, workspaceTag: s.workspaceTag, tooltip: true }))
     );
     const pinnedTray = [];
     if (Array.isArray(pinnedList) && pinnedList.length > 0 && list) {
@@ -4269,7 +4297,7 @@
         if (plainUn.length > 0) {
           bodyRows.push(E("div", { key: "ungrouped-label", className: "bw-header-title", style: { padding: "10px 6px 2px" } }, t("group.ungrouped")));
         }
-        for (const s of plainUn) bodyRows.push(renderSessionRow(s, 0, null));
+        for (const s of plainUn) bodyRows.push(renderSessionRow(s, 0, null, { tooltip: true }));
       }
     }
     const isEmpty = bodyRows.length === 0;
@@ -4285,7 +4313,7 @@
         archivedFilter !== "show" && phase !== "pending" ? E(BTN, { variant: "outline", onClick: () => actions.setArchivedFilter("show") }, t("empty.showAll")) : null
       )];
     }
-    return { bodyRows, isEmpty, pinnedTray, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf };
+    return { bodyRows, isEmpty, pinnedTray, rowKeys, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf };
   }
 
   // src/client/tabs-strip.ts
@@ -6227,6 +6255,8 @@
       createDirectory,
       readOfficialFlow,
       renameWorkspace,
+      rowKeys,
+      ready,
       sessionSectionOf,
       setCtx,
       setCtxSubmenu,
@@ -6259,6 +6289,19 @@
       const withHint = (label, id) => {
         const hint = typeof shortcutHint === "function" ? shortcutHint(id) : "";
         return hint === "" ? label : label + " (" + hint + ")";
+      };
+      const treeList = () => {
+        if (ui && typeof ui.AnimatedRows === "function") {
+          return E(ui.AnimatedRows, {
+            className: "bw-tree",
+            role: "tree",
+            label: t("title"),
+            rowKeys: rowKeys || [],
+            ready: ready !== false,
+            resetKey: viewMode
+          }, bodyRows);
+        }
+        return E("div", { className: "bw-tree", role: "tree", "aria-label": t("title") }, bodyRows);
       };
       if (!wide) {
         return E(
@@ -6492,7 +6535,7 @@
             setFlowOpen(true);
           } }, icon("IconProjectAddOutline16"))
         ),
-        E("div", { className: "bw-tree", role: "tree", "aria-label": t("title") }, bodyRows),
+        treeList(),
         E(BetterFlow, {
           open: flowOpen,
           busy: false,
@@ -7169,6 +7212,7 @@
           bodyRows,
           isEmpty,
           pinnedTray,
+          rowKeys,
           renderCustomWorkspaceGroups,
           renderPinnedSection,
           renderPlainFolder,
@@ -7310,6 +7354,8 @@
           items,
           notice,
           ownMenuRoot,
+          rowKeys,
+          ready: phase === "ready",
           pickDirectory,
           listDirectory,
           createDirectory,

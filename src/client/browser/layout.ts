@@ -42,6 +42,10 @@ export interface LayoutInput {
   /** The shipped directory-flow occupant, read live (see createOfficialFlowReader). */
   readOfficialFlow?: () => { component: any; face: Record<string, unknown> } | null
   renameWorkspace: any
+  /** Session-row keys rendered this pass (the shipped AnimatedRows tracker). */
+  rowKeys?: ReadonlyArray<string>
+  /** False while the session list is still settling (no animation that pass). */
+  ready?: boolean
   sessionSectionOf: any
   setCtx: any
   setCtxSubmenu: any
@@ -74,7 +78,7 @@ export interface LayoutInput {
 
 export function createLayout(input: LayoutInput) {
   const {
-    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, rowKeys, ready, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
   } = input
 
 /* --------------------------- dialogs --------------------------- */
@@ -92,6 +96,24 @@ export function createLayout(input: LayoutInput) {
   const withHint = (label: string, id: string): string => {
     const hint = typeof shortcutHint === 'function' ? shortcutHint(id) : ''
     return hint === '' ? label : label + ' (' + hint + ')'
+  }
+  // The shipped AnimatedRows gives rows the official motion: a moved row FLIPs
+  // from its old rect, a new key fades in, a removed one is cloned into the
+  // tracker's overlay and fades out. It only animates elements carrying
+  // data-row-key (session rows do), and only after the user has interacted with
+  // the list. A host without the export keeps the plain container.
+  const treeList = () => {
+    if (ui && typeof ui.AnimatedRows === 'function') {
+      return E(ui.AnimatedRows, {
+        className: 'bw-tree',
+        role: 'tree',
+        label: t('title'),
+        rowKeys: rowKeys || [],
+        ready: ready !== false,
+        resetKey: viewMode,
+      }, bodyRows)
+    }
+    return E('div', { className: 'bw-tree', role: 'tree', 'aria-label': t('title') }, bodyRows)
   }
   if (!wide) {
     return E('div', { className: 'bw-rail' },
@@ -267,7 +289,7 @@ export function createLayout(input: LayoutInput) {
       E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': withHint(t('search.label'), 'session.search'), title: withHint(t('search.label'), 'session.search'), onClick: () => openSearch() }, icon('IconSearchOutline16')),
       E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': withHint(t('add'), 'workspace.add'), title: withHint(t('add'), 'workspace.add'), onClick: () => { setFlowParent(''); setFlowOpen(true) } }, icon('IconProjectAddOutline16')),
     ),
-    E('div', { className: 'bw-tree', role: 'tree', 'aria-label': t('title') }, bodyRows),
+    treeList(),
     E(BetterFlow, {
       open: flowOpen,
       busy: false,

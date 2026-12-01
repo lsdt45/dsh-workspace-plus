@@ -64,6 +64,7 @@ export const zh = {
   'menu.copyDirectory': '复制工作目录',
   'menu.copySessionId': '复制会话 ID',
   'menu.refresh': '刷新',
+  'menu.more': '更多操作',
   'menu.deleteUnavailable': '删除会话服务不可用',
   'session.delete.title': '永久删除会话？',
   'session.delete.body': '确定删除「{name}」？会话记录与附件将永久删除，运行中的任务也会停止。此操作无法恢复。',

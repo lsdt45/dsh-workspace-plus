@@ -105,6 +105,12 @@ export function createTreeView(input: BrowserTreeViewInput) {
 // render for the row highlight and for the tab a plain click replaces.
 const currentSessionId = currentSessionIdOf(list)
 
+// Keys of every session row rendered in this pass. The shipped AnimatedRows
+// tracker needs the surviving set: a key that disappeared fades out, a key that
+// moved is FLIP-animated, a key that appeared fades in. Collected during the
+// build so nested lists (tray, sections, workspaces) all count.
+const rowKeys: string[] = []
+
 /**
  * Session list of ONE workspace in the projects view: pinned rows are
  * hidden (tray-only display — unpinning restores them) and the rest
@@ -168,7 +174,7 @@ const renderSessionNode = (node: SessionTreeNode, workspaceId: string, depth: nu
     }))
     if (open) out.push(...renderSessionNode(group, workspaceId, depth + 1))
   }
-  for (const s of node.sessions) out.push(renderSessionRow(s as BrowserSessionRow, depth, workspaceId))
+  for (const s of node.sessions) out.push(renderSessionRow(s as BrowserSessionRow, depth, workspaceId, { tooltip: true }))
   return out
 }
 
@@ -188,8 +194,13 @@ const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId
   const o: SessionRowOptions = opts || {}
   const pinned = o.pinned === true || pinnedSet.has(session.id)
   const inTray = o.inTray === true
+  // One identity for the React key AND the animation tracker: the tray copy of
+  // a session must not be confused with its in-workspace sibling.
+  const rowKey = String(session.id) + (inTray ? '-tray' : '')
+  rowKeys.push(rowKey)
   return E(SessionRow, {
-    key: String(session.id) + (inTray ? '-tray' : ''),
+    key: rowKey,
+    rowKey,
     node: session,
     depth,
     // Ids compare as strings so the row and the collapse relay (model.js)
@@ -218,6 +229,8 @@ const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId
       open!(id)
     },
     onContextMenu: (e: any) => openCtx('session', session, e),
+    // The hover ⋯ button opens exactly the right-click menu.
+    onMenu: (e: any) => openCtx('session', session, e),
     dropHalf: workspaceId && !pinned && !o.sectioned ? sessDropHalf(session.id) : null,
     dragEvents: sessionDraggable(session) && (canMoveWorkspaceGroup || (workspaceId && !o.sectioned)) ? sessionDragEvents(session, workspaceId, o.sectioned === true) : undefined,
     custStyle: rowStyleOf('session:' + session.id),
@@ -298,7 +311,7 @@ const renderPinnedSection = (rows: BrowserSessionRow[]) => E('div', { key: 'pinn
     E('span', null, t('pinned.header')),
     E('span', { className: 'bw-row-count' }, String(rows.length)),
   ),
-  rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || undefined, { pinned: true, inTray: true, workspaceTag: s.workspaceTag })),
+  rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || undefined, { pinned: true, inTray: true, workspaceTag: s.workspaceTag, tooltip: true })),
 )
 
 // Global pinned tray: every pinned session that is visible right now,
@@ -388,7 +401,7 @@ if (timeSorted || viewMode === 'flat') {
     if (plainUn.length > 0) {
       bodyRows.push(E('div', { key: 'ungrouped-label', className: 'bw-header-title', style: { padding: '10px 6px 2px' } }, t('group.ungrouped')))
     }
-    for (const s of plainUn) bodyRows.push(renderSessionRow(s, 0, null))
+    for (const s of plainUn) bodyRows.push(renderSessionRow(s, 0, null, { tooltip: true }))
   }
 }
 const isEmpty = bodyRows.length === 0
@@ -404,5 +417,5 @@ if (isEmpty) {
 }
 
 
-  return { bodyRows, isEmpty, pinnedTray, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf }
+  return { bodyRows, isEmpty, pinnedTray, rowKeys, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf }
 }

@@ -39,6 +39,8 @@ export interface LayoutInput {
   pickDirectory: any
   listDirectory?: any
   createDirectory?: any
+  /** The shipped directory-flow occupant, read live (see createOfficialFlowReader). */
+  readOfficialFlow?: () => { component: any; face: Record<string, unknown> } | null
   renameWorkspace: any
   sessionSectionOf: any
   setCtx: any
@@ -72,7 +74,7 @@ export interface LayoutInput {
 
 export function createLayout(input: LayoutInput) {
   const {
-    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
   } = input
 
 /* --------------------------- dialogs --------------------------- */
@@ -278,6 +280,7 @@ export function createLayout(input: LayoutInput) {
       pickDirectory,
       listDirectory,
       createDirectory,
+      readOfficialFlow,
       useWorkspaces,
       actions,
       useStore,

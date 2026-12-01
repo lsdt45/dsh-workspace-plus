@@ -31,7 +31,7 @@ import { useGitBranch } from './ui/branch.ts'
 import { branchCache } from './git-branch.ts'
 import { useTabReorder } from './browser/dnd.ts'
 import { CheckIcon16, ChevronDownIcon16, PlusIcon16 } from './icons.ts'
-import { closeTab, moveTab, reconcileTabs, saveTabs, scrollDeltaFor, setActiveTab, stripFillWidth, subscribeTabs, tabsActive, tabsSnapshot, takeWorkspaceSwitch } from './tabs.ts'
+import { closeTab, moveTab, reconcileTabs, reportSyncedSession, saveTabs, scrollDeltaFor, setActiveTab, stripFillWidth, subscribeTabs, tabsActive, tabsSnapshot, takeWorkspaceSwitch } from './tabs.ts'
 
 /**
  * Bridge to the sidebar's session menu.
@@ -94,12 +94,13 @@ const NO_ARCHIVED: string[] = []
 function useTabSync(sessions: any, useWorkspaces: any) {
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s: any) => s) : null
   const archivedIds = workspaces && Array.isArray(workspaces.archivedSessionIds) ? workspaces.archivedSessionIds : NO_ARCHIVED
-  const previousRef = React.useRef(null)
   React.useEffect(() => {
     const current = currentSessionIdOf(sessions)
-    const previous = previousRef.current
-    previousRef.current = current
     if (!current) return
+    // The previous page comes from module state, not a ref: a Workspace switch
+    // remounts this strip (the header follows the new session), and a fresh ref
+    // would report "no previous page" for exactly that landing.
+    const previous = reportSyncedSession(current)
     // The store copy keeps the chip responsive for the frame between a click
     // and the shell's navigation; the retention stays the authority.
     setActiveTab(current)

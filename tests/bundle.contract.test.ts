@@ -131,14 +131,13 @@ function applyAgainstStubContext() {
   return { injected, dictionaries, registered }
 }
 
-test('apply() occupies the six seats and registers the dictionary', () => {
+test('apply() occupies the four seats and registers the dictionary', () => {
   const { injected, dictionaries } = applyAgainstStubContext()
   const holes = injected.map(([hole]) => hole).sort()
   assert.deepEqual(holes, [
     // Session tabs: the chip row rides the free leading seat of the conversation
     // header (the band's far left), before the session title.
     'conversation.header.leading',
-    'conversation.hero.workspace.directoryFlow',
     // The plugin page in Settings → Plugins dispatches this keyed slot by the
     // bundle's package name; the older settings.plugin.item card slot is not
     // dispatched by this shell.
@@ -147,7 +146,9 @@ test('apply() occupies the six seats and registers the dictionary', () => {
     // clipped by the sidebar's own container.
     'shell.overlay',
     'sidebar.workspaces',
-    'sidebar.workspaces.directoryFlow',
+    // NOT the two directory-flow holes: a child-hole declaration belongs to the
+    // shipped browser (re-declaring throws), so the add flow renders the shipped
+    // occupant off the ledger instead of occupying the hole with a copy.
   ])
   assert.equal(dictionaries.length, 1)
   assert.equal(dictionaries[0][0], 'betterWorkspace')
@@ -158,11 +159,9 @@ test('every seat registration satisfies its slot kind', () => {
   const byName = new Map(registered.map((options) => [options.name, options]))
   assert.deepEqual(registered.map((options) => options.name).sort(), [
     'conversation.header.leading',
-    'conversation.hero.workspace.directoryFlow',
     'plugins.bundle.config',
     'shell.overlay',
     'sidebar.workspaces',
-    'sidebar.workspaces.directoryFlow',
   ])
   // The frame declares shell.overlay as a LIST slot and the slot core throws
   // "list slot requires options.id" on a registration without one; the thrown
@@ -174,7 +173,7 @@ test('every seat registration satisfies its slot kind', () => {
   assert.equal(byName.get('plugins.bundle.config')!.key, '@lsdt45-dal/dsh-workspace-plus')
   // Every other seat is a SINGLE slot: no key/id may be passed (single slots
   // throw when two entries share one priority).
-  for (const name of ['conversation.header.leading', 'conversation.hero.workspace.directoryFlow', 'sidebar.workspaces', 'sidebar.workspaces.directoryFlow']) {
+  for (const name of ['conversation.header.leading', 'sidebar.workspaces']) {
     assert.equal(byName.get(name)!.id, undefined, name + ' is single and must not carry an id')
     assert.equal(byName.get(name)!.key, undefined, name + ' is single and must not carry a key')
   }

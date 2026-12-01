@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MAX_TABS, closeTab, moveTab, normalizeTabs, openTab, reconcileTabs, replaceTab, saveTabs, scrollDeltaFor, stripFillWidth, subscribeTabs, tabsForClick, tabsSnapshot } from '../src/client/tabs.ts'
+import { MAX_TABS, closeTab, markWorkspaceSwitch, moveTab, normalizeTabs, openTab, reconcileTabs, replaceTab, reportSyncedSession, saveTabs, scrollDeltaFor, stripFillWidth, subscribeTabs, tabsForClick, tabsSnapshot, takeWorkspaceSwitch } from '../src/client/tabs.ts'
 
 test('normalizeTabs keeps unique string ids and drops junk', () => {
   assert.deepEqual(normalizeTabs(undefined), [])
@@ -192,3 +192,25 @@ test('moveTab reorders a dragged tab into the target slot', () => {
   assert.deepEqual(moveTab(['a', 'b'], 'a', 'b').length, 2, 'nothing is ever lost')
   assert.deepEqual(moveTab(['a'], 'x', 'a'), ['a'], 'unknown ids leave the list untouched')
 })
+
+test('the previous page survives a strip remount, so a switch takes over a tab', () => {
+  // The strip remounts on a Workspace switch (the conversation header follows
+  // the fresh session), so the previous page cannot live in a component ref:
+  // that was the bug — the landing reported "no previous page" and appended a
+  // chip instead of replacing the one on screen.
+  reportSyncedSession('page-a')
+  markWorkspaceSwitch()
+  const previous = reportSyncedSession('page-b')
+  assert.equal(previous, 'page-a', 'the previous page comes from module state')
+
+  const landing = reconcileTabs(['page-a'], 'page-b', previous, {
+    isBlank: () => true,
+    workspaceSwitch: takeWorkspaceSwitch(),
+  })
+  assert.deepEqual(landing, ['page-b'], 'the switch replaces the page in place')
+
+  // A snapshot without a main view must not erase the last page.
+  assert.equal(reportSyncedSession(null), 'page-b')
+  assert.equal(reportSyncedSession('page-c'), 'page-b')
+})
+

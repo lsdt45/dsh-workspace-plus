@@ -85,6 +85,36 @@ export function clearWorkspaceSwitch(): void {
   switchIntentAt = 0
 }
 
+/* --------------------------- on-screen page ---------------------------- */
+
+/**
+ * The session the tab sync last saw on screen.
+ *
+ * Module state rather than a component ref: a Workspace switch navigates the
+ * main view to a freshly created session of the target Workspace, which
+ * remounts the conversation header — and with it the strip that runs the sync.
+ * A ref restarts at null there, so the landing reported "no previous page" and
+ * appended a tab instead of taking the current one over: exactly the extra chip
+ * the switch intent exists to prevent. The tab list and the active id already
+ * live here for the same reason (they outlive the seat's mounts).
+ */
+let syncedSession: string | null = null
+
+/**
+ * Record the session now on screen and report the one that was there before.
+ *
+ * The caller uses the pair to decide how the landing joins the strip, so the
+ * previous id must survive a remount: see {@link syncedSession}.
+ * @param value - the session id the shell's main view is showing.
+ * @returns the previous id, or null when no session was reported yet.
+ */
+export function reportSyncedSession(value: unknown): string | null {
+  const previous = syncedSession
+  const next = tabIdOf(value) || null
+  if (next !== null) syncedSession = next
+  return previous
+}
+
 /**
  * Open a session in its own tab.
  *

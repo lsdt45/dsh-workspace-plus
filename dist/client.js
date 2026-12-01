@@ -2466,636 +2466,37 @@
     }
     return reason instanceof Error ? reason.message : String(reason);
   };
-
-  // src/client/ui/directory-browser.ts
-  function DirectoryBrowser(props) {
-    const { listDirectory, createDirectory, onPicked, onCancel, t } = props;
-    const [listing, setListing] = React.useState(null);
-    const [loading, setLoading] = React.useState(true);
-    const [error, setError] = React.useState("");
-    const [showHidden, setShowHidden] = React.useState(false);
-    const [folderDraft, setFolderDraft] = React.useState(null);
-    const [creating, setCreating] = React.useState(false);
-    const [createError, setCreateError] = React.useState("");
-    const requestSeq = React.useRef(0);
-    const alive = React.useRef(true);
-    const targetPath = React.useRef(void 0);
-    const navigate = (path) => {
-      const seq = requestSeq.current + 1;
-      requestSeq.current = seq;
-      targetPath.current = path;
-      setLoading(true);
-      setError("");
-      setFolderDraft(null);
-      setCreateError("");
-      listDirectory(path).then((next) => {
-        if (!alive.current || seq !== requestSeq.current) return;
-        setListing(next);
-        setLoading(false);
-      }, (reason) => {
-        if (!alive.current || seq !== requestSeq.current) return;
-        setLoading(false);
-        setError(browseFailureText(reason));
-      });
-    };
-    React.useEffect(() => {
-      alive.current = true;
-      navigate(void 0);
-      return () => {
-        alive.current = false;
-        requestSeq.current += 1;
-      };
-    }, []);
-    const currentPath = listing === null ? "" : listing.path;
-    const homePath = listing === null ? "" : listing.home;
-    const crumbs = listing === null || !Array.isArray(listing.crumbs) ? [] : listing.crumbs;
-    const homeIndex = listing === null ? -1 : crumbs.findIndex((crumb) => crumb.path === homePath);
-    const shownCrumbs = listing === null ? [] : homeIndex === -1 ? crumbs : [{ name: t("browse.home"), path: homePath, hidden: false }, ...crumbs.slice(homeIndex + 1)];
-    const entries = listing === null || !Array.isArray(listing.entries) ? [] : listing.entries.filter((entry) => showHidden || !entry.hidden);
-    const cancelFolder = () => {
-      if (creating) return;
-      setFolderDraft(null);
-      setCreateError("");
-    };
-    const createFolder = () => {
-      if (folderDraft === null || listing === null || typeof createDirectory !== "function" || creating) return;
-      const name = folderDraft.trim();
-      if (name === "") {
-        setCreateError(t("browse.folderEmpty"));
-        return;
+  var DIRECTORY_FLOW_HOLE = "sidebar.workspaces.directoryFlow";
+  function createOfficialFlowReader(entriesOf, options = {}) {
+    const hole = options.hole || DIRECTORY_FLOW_HOLE;
+    const faces = /* @__PURE__ */ new WeakMap();
+    return () => {
+      let list;
+      try {
+        list = entriesOf(hole);
+      } catch {
+        return null;
       }
-      setCreating(true);
-      setCreateError("");
-      createDirectory(listing.path, name).then((created) => {
-        if (!alive.current) return;
-        setCreating(false);
-        setFolderDraft(null);
-        navigate(created);
-      }, (reason) => {
-        if (!alive.current) return;
-        setCreating(false);
-        setCreateError(browseFailureText(reason));
-      });
-    };
-    const body = E(
-      "div",
-      { className: "bw-modal-body bw-browse-body" },
-      E(
-        "div",
-        { className: "bw-browse-crumbs", role: "navigation", "aria-label": t("browse.title") },
-        shownCrumbs.map((crumb, index) => E(
-          "span",
-          { key: crumb.path + ":" + index, className: "bw-browse-crumb-seat" },
-          index > 0 ? E("span", { className: "bw-browse-crumb-sep", "aria-hidden": true }, "/") : null,
-          E("button", {
-            type: "button",
-            className: cls("bw-browse-crumb", index === shownCrumbs.length - 1 && "bw-browse-crumb-current"),
-            disabled: loading,
-            onClick: () => navigate(crumb.path)
-          }, crumb.name)
-        ))
-      ),
-      E("div", { className: "bw-path-echo", title: currentPath }, currentPath),
-      error !== "" ? E(
-        "div",
-        { className: "bw-browse-error", role: "alert" },
-        E("div", { className: "bw-error-text" }, error),
-        E(
-          "div",
-          { className: "bw-browse-error-actions" },
-          E(BTN, { variant: "outline", className: "bw-btn-sm", onClick: () => navigate(targetPath.current) }, t("browse.retry"))
-        )
-      ) : null,
-      E(
-        "div",
-        { className: "bw-browse-list", role: "list" },
-        loading ? E("div", { className: "bw-hint" }, t("browse.loading")) : null,
-        !loading && error === "" && entries.length === 0 ? E("div", { className: "bw-hint" }, t("browse.empty")) : null,
-        !loading && error === "" ? entries.map((entry) => E(
-          "div",
-          { key: entry.path, className: "bw-browse-row-seat", role: "listitem" },
-          E(
-            "button",
-            {
-              type: "button",
-              className: "bw-picker-row bw-browse-row",
-              disabled: loading,
-              onClick: () => navigate(entry.path)
-            },
-            E("span", { className: "bw-picker-check" }, icon("IconFolderClose16", 14)),
-            E("span", { className: "bw-picker-row-label" }, entry.name),
-            E("span", { className: "bw-browse-row-arrow", "aria-hidden": true }, icon("IconChevronRightOutline14", 12))
-          )
-        )) : null
-      ),
-      listing !== null && listing.truncated === true ? E("div", { className: "bw-hint" }, t("browse.truncated")) : null,
-      E(
-        "div",
-        { className: "bw-browse-tools" },
-        typeof createDirectory === "function" ? E(BTN, {
-          variant: "outline",
-          className: "bw-btn-sm",
-          disabled: loading || creating,
-          onClick: () => {
-            setFolderDraft("");
-            setCreateError("");
-          }
-        }, t("browse.newFolder")) : null,
-        E("button", {
-          type: "button",
-          className: cls("bw-browse-hidden", showHidden && "bw-browse-hidden-on"),
-          "aria-pressed": showHidden,
-          onClick: () => setShowHidden((value) => !value)
-        }, t("browse.showHidden")),
-        E("span", { className: "bw-browse-spacer" }),
-        E("span", { className: "bw-hint" }, t("browse.pickHint"))
-      ),
-      folderDraft !== null ? E(
-        "div",
-        { className: "bw-browse-new" },
-        E("input", {
-          className: "bw-input",
-          value: folderDraft,
-          autoFocus: true,
-          placeholder: t("browse.folderName"),
-          disabled: creating,
-          onChange: (event) => {
-            setFolderDraft(event.target.value);
-            setCreateError("");
-          },
-          onKeyDown: (event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.stopPropagation();
-              createFolder();
-            }
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              cancelFolder();
-            }
-          }
-        }),
-        E(BTN, { variant: "primary", className: "bw-btn-sm", disabled: creating || folderDraft.trim() === "", onClick: createFolder }, creating ? t("browse.creating") : t("browse.create")),
-        E(BTN, { variant: "outline", className: "bw-btn-sm", disabled: creating, onClick: cancelFolder }, t("cancel"))
-      ) : null,
-      createError !== "" ? E("div", { className: "bw-browse-error", role: "alert" }, E("div", { className: "bw-error-text" }, createError)) : null
-    );
-    const footer = E(
-      "div",
-      { className: "bw-modal-actions" },
-      E(BTN, { variant: "outline", onClick: onCancel, disabled: creating }, t("cancel")),
-      E(BTN, {
-        variant: "primary",
-        onClick: () => {
-          if (currentPath !== "") onPicked(currentPath);
-        },
-        disabled: loading || creating || error !== "" || currentPath === ""
-      }, t("browse.open"))
-    );
-    return E(ui.Modal, {
-      open: true,
-      onClose: () => {
-        if (!creating) onCancel();
-      },
-      closeLabel: t("close"),
-      title: t("browse.title"),
-      footer
-    }, body, StyleNode());
-  }
-
-  // src/client/ui/flow.ts
-  function BetterFlow(props) {
-    const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, t } = props;
-    const initialParent = props.initialParent || "";
-    const actions = props.actions;
-    const [phase, setPhase] = React.useState("idle");
-    const [pickedPath, setPickedPath] = React.useState("");
-    const [parentInput, setParentInput] = React.useState("");
-    const [sectionPick, setSectionPick] = React.useState(null);
-    const [sectionOpen, setSectionOpen] = React.useState(false);
-    const [sectionNewOpen, setSectionNewOpen] = React.useState(false);
-    const [sectionDraft, setSectionDraft] = React.useState("");
-    const [sectionError, setSectionError] = React.useState("");
-    const [pathOpen, setPathOpen] = React.useState(false);
-    const sectionBoxRef = React.useRef(null);
-    const pathBoxRef = React.useRef(null);
-    const sectionTriggerRef = React.useRef(null);
-    const pathAnchorRef = React.useRef(null);
-    const snapshotItems = typeof useWorkspaces === "function" ? useWorkspaces((s) => s.items) : [];
-    const storeFolders = typeof useStore === "function" ? useStore((s) => s.folders) || [] : [];
-    const storedSections = typeof useStore === "function" ? useStore((s) => s.workspaceGroups) || [] : [];
-    const sections = React.useMemo(() => Array.isArray(storedSections) ? storedSections.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh")) : [], [storedSections]);
-    const canAssignSection = !!(actions && typeof actions.assignWorkspaceGroup === "function");
-    React.useEffect(() => {
-      if (!open) {
-        setPhase("idle");
-        setPickedPath("");
-        setParentInput("");
-        setSectionPick(null);
-        setSectionOpen(false);
-        setSectionNewOpen(false);
-        setSectionDraft("");
-        setSectionError("");
-        setPathOpen(false);
-        return;
-      }
-      let alive = true;
-      setPhase("picking");
-      Promise.resolve().then(() => pickDirectory()).then((path) => {
-        if (!alive) return;
-        if (!path) {
-          onCancel();
-          return;
-        }
-        setPickedPath(String(path));
-        setParentInput(initialParent);
-        setPhase("picked");
-      }).catch((reason) => {
-        if (!alive) return;
-        if (typeof listDirectory === "function" && isBrowseOnlyPicker(reason)) {
-          setPhase("browsing");
-          return;
-        }
-        setPhase("idle");
-        onError(messageOf(reason));
-      });
-      return () => {
-        alive = false;
-      };
-    }, [open]);
-    React.useEffect(() => {
-      if (!open) return;
-      const onPointerDown = (event) => {
-        const node = event.target;
-        if (!(node instanceof Node)) return;
-        if (sectionBoxRef.current && sectionBoxRef.current.contains(node)) return;
-        if (pathBoxRef.current && pathBoxRef.current.contains(node)) return;
-        setSectionOpen(false);
-        setPathOpen(false);
-      };
-      document.addEventListener("pointerdown", onPointerDown);
-      return () => document.removeEventListener("pointerdown", onPointerDown);
-    }, [open]);
-    if (!open) return null;
-    if (phase === "browsing") {
-      if (typeof listDirectory !== "function") return null;
-      return E(DirectoryBrowser, {
-        listDirectory,
-        createDirectory,
-        onPicked: (path) => {
-          setPickedPath(String(path));
-          setParentInput(initialParent);
-          setPhase("picked");
-        },
-        onCancel,
-        t
-      });
-    }
-    if (phase !== "picked" && phase !== "submitting") return null;
-    const folderOptions = (() => {
-      const set = new Set(storeFolders);
-      for (const w of snapshotItems || []) {
-        const segs = splitTitleSegs(w.title);
-        for (let i = 1; i < segs.length; i++) set.add(segs.slice(0, i).join("/"));
-      }
-      return Array.from(set).sort((a, b) => a.localeCompare(b, "zh"));
-    })();
-    const submitting = phase === "submitting" || busy === true;
-    const previewTitle = (() => {
-      const prefix = normPath(parentInput);
-      const base = basename(pickedPath);
-      return prefix !== "" ? prefix + "/" + base : base;
-    })();
-    const typedPath = normPath(parentInput);
-    const pathFilter = parentInput.trim().toLocaleLowerCase();
-    const visibleFolders = (pathFilter === "" ? folderOptions : folderOptions.filter((option) => option.toLocaleLowerCase().indexOf(pathFilter) !== -1)).slice(0, 60);
-    const canCreatePath = typedPath !== "" && folderOptions.indexOf(typedPath) === -1;
-    const consumeEscape = (event, close) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-    };
-    const openListKeys = (event, isOpen, open2) => {
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-      event.preventDefault();
-      if (isOpen) {
-        const box = event.currentTarget.closest(".bw-field");
-        const row = box ? box.querySelector("button.bw-picker-row:not(:disabled)") : null;
-        if (row) row.focus();
-        return;
-      }
-      open2();
-    };
-    const walkListKeys = (event) => {
-      if (event.target && event.target.tagName === "INPUT") return;
-      if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(event.key) === -1) return;
-      const rows = event.currentTarget.querySelectorAll("button.bw-picker-row:not(:disabled)");
-      if (rows.length === 0) return;
-      event.preventDefault();
-      const current = Array.prototype.indexOf.call(rows, event.target);
-      const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : current === -1 ? event.key === "ArrowDown" ? 0 : rows.length - 1 : (current + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
-      rows[next].focus();
-    };
-    const pickerRow = (key, label, active, onPick, glyph) => E(
-      "button",
-      {
-        key,
-        type: "button",
-        role: "option",
-        "aria-selected": active === true,
-        disabled: submitting,
-        className: cls("bw-picker-row", active && "bw-picker-row-on"),
-        onClick: onPick
-      },
-      E("span", { className: "bw-picker-check", "aria-hidden": true }, active ? icon("IconCheckOutline14", 12) : glyph || null),
-      E("span", { className: "bw-picker-row-label" }, label)
-    );
-    const commitNewSection = () => {
-      const name = sectionDraft.trim();
-      if (name === "") {
-        setSectionError(t("flow.section.empty"));
-        return;
-      }
-      if (sections.some((group) => String(group.name || "").toLocaleLowerCase() === name.toLocaleLowerCase())) {
-        setSectionError(t("flow.section.exists"));
-        return;
-      }
-      setSectionPick({ name, isNew: true });
-      setSectionNewOpen(false);
-      setSectionDraft("");
-      setSectionError("");
-      setSectionOpen(false);
-    };
-    const confirm = () => {
-      if (phase === "submitting") return;
-      const prefix = normPath(parentInput);
-      const base = basename(pickedPath);
-      const fullTitle = prefix !== "" ? prefix + "/" + base : base;
-      const section = canAssignSection ? sectionPick : null;
-      setPhase("submitting");
-      Promise.resolve().then(() => createWorkspace({ path: pickedPath })).then(async (workspace) => {
+      if (!Array.isArray(list)) return null;
+      for (const candidate of list) {
+        if (candidate === null || typeof candidate !== "object") continue;
+        const entry = candidate;
+        if (typeof entry.component !== "function" || typeof entry.inject !== "function") continue;
+        const cached = faces.get(entry);
+        if (cached !== void 0) return cached;
+        let face;
         try {
-          await renameWorkspace(workspace.workspaceId, fullTitle);
-        } catch (renameError) {
-          onError(messageOf(renameError));
-          onCancel();
-          return;
+          face = entry.inject();
+        } catch {
+          continue;
         }
-        try {
-          if (prefix !== "" && actions && typeof actions.addFolder === "function") actions.addFolder(prefix);
-          if (section) {
-            if (section.isNew) {
-              const groupId = crypto.randomUUID();
-              actions.createWorkspaceGroup(groupId, section.name, workspace.workspaceId);
-              actions.setExpanded("workspace-group:" + groupId, true);
-            } else {
-              actions.assignWorkspaceGroup(workspace.workspaceId, section.id);
-              actions.setExpanded("workspace-group:" + section.id, true);
-            }
-          }
-        } catch (assignError) {
-          onError(messageOf(assignError));
-        }
-        onCancel();
-      }).catch((reason) => {
-        onError(messageOf(reason));
-        onCancel();
-      });
+        if (face === null || typeof face !== "object") continue;
+        const flow = { component: entry.component, face };
+        faces.set(entry, flow);
+        return flow;
+      }
+      return null;
     };
-    const body = E(
-      "div",
-      { className: "bw-modal-body" },
-      E(
-        "div",
-        { className: "bw-field" },
-        t("flow.picked"),
-        E("div", { className: "bw-path-echo" }, pickedPath)
-      ),
-      canAssignSection ? E(
-        "div",
-        {
-          className: "bw-field",
-          ref: sectionBoxRef,
-          // Escape belongs to the OPEN LIST, wherever the keyboard sits inside
-          // this field (trigger, list, inline name input) — the dialog's own
-          // Escape must not fire while a list is open.
-          onKeyDown: (event) => {
-            if (sectionOpen) consumeEscape(event, () => setSectionOpen(false));
-          }
-        },
-        t("flow.section"),
-        E(
-          "div",
-          { className: "bw-picker" },
-          E(
-            "button",
-            {
-              type: "button",
-              className: "bw-picker-trigger",
-              disabled: submitting,
-              ref: sectionTriggerRef,
-              "aria-haspopup": "listbox",
-              "aria-expanded": sectionOpen,
-              onClick: () => {
-                setSectionOpen((v) => !v);
-                setSectionNewOpen(false);
-                setSectionDraft("");
-                setSectionError("");
-                setPathOpen(false);
-              },
-              onKeyDown: (event) => openListKeys(event, sectionOpen, () => setSectionOpen(true))
-            },
-            E(
-              "span",
-              { className: cls("bw-picker-value", sectionPick === null && "bw-picker-value-muted") },
-              sectionPick === null ? t("flow.section.none") : sectionPick.name
-            ),
-            E("span", { className: "bw-picker-caret", "aria-hidden": true }, icon("IconChevronDownOutline14", 12))
-          ),
-          sectionOpen ? E(
-            PickerList,
-            {
-              anchorRef: sectionTriggerRef,
-              label: t("flow.section"),
-              onKeyDown: walkListKeys
-            },
-            pickerRow(
-              "section:none",
-              t("flow.section.none"),
-              sectionPick === null,
-              () => {
-                setSectionPick(null);
-                setSectionOpen(false);
-              }
-            ),
-            sections.length > 0 ? E("div", { key: "section:heading", className: "bw-picker-heading" }, t("flow.section.heading")) : null,
-            sections.map((group) => pickerRow(
-              "section:" + group.id,
-              group.name,
-              sectionPick !== null && sectionPick.id === group.id,
-              () => {
-                setSectionPick({ id: group.id, name: group.name });
-                setSectionOpen(false);
-              }
-            )),
-            sectionNewOpen ? E(
-              "div",
-              { key: "section:new-row", className: "bw-picker-new" },
-              E("input", {
-                className: "bw-input",
-                value: sectionDraft,
-                placeholder: t("flow.section.name"),
-                disabled: submitting,
-                autoFocus: true,
-                onChange: (event) => {
-                  setSectionDraft(event.target.value);
-                  setSectionError("");
-                },
-                onKeyDown: (event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    commitNewSection();
-                    return;
-                  }
-                  consumeEscape(event, () => {
-                    setSectionNewOpen(false);
-                    setSectionDraft("");
-                    setSectionError("");
-                  });
-                }
-              }),
-              E("button", {
-                type: "button",
-                className: "bw-btn bw-btn-primary bw-btn-sm",
-                disabled: submitting,
-                onClick: commitNewSection
-              }, t("confirm"))
-            ) : pickerRow(
-              "section:new",
-              t("flow.section.new"),
-              sectionPick !== null && sectionPick.isNew === true,
-              () => {
-                setSectionNewOpen(true);
-                setSectionDraft("");
-              },
-              icon("IconPlusOutline14", 12)
-            ),
-            sectionError !== "" ? E("div", { key: "section:error", className: "bw-picker-error" }, sectionError) : null
-          ) : null
-        ),
-        E("div", { className: "bw-hint" }, t("flow.section.hint"))
-      ) : null,
-      E(
-        "div",
-        {
-          className: "bw-field",
-          ref: pathBoxRef,
-          // Escape belongs to the OPEN LIST, wherever the keyboard sits inside
-          // this field; with no list open it stays the dialog's own Escape.
-          onKeyDown: (event) => {
-            if (pathOpen) consumeEscape(event, () => setPathOpen(false));
-          }
-        },
-        t("flow.parent"),
-        E(
-          "div",
-          { className: "bw-picker" },
-          E(
-            "div",
-            { className: "bw-field-row", ref: pathAnchorRef },
-            E("input", {
-              className: "bw-input",
-              value: parentInput,
-              autoFocus: true,
-              placeholder: "web/frontend",
-              disabled: submitting,
-              onChange: (event) => {
-                setParentInput(event.target.value);
-                setPathOpen(true);
-              },
-              // Suggestions open when the field is actually used (typing, a
-              // click, or the caret) — an autofocus must not grow the dialog.
-              onPointerDown: () => setPathOpen(true),
-              onKeyDown: (event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  confirm();
-                }
-              }
-            }),
-            E("button", {
-              type: "button",
-              className: "bw-field-caret",
-              disabled: submitting,
-              "aria-label": t("flow.parent"),
-              "aria-expanded": pathOpen,
-              onClick: () => {
-                setPathOpen((v) => !v);
-                setSectionOpen(false);
-              },
-              onKeyDown: (event) => openListKeys(event, pathOpen, () => {
-                setPathOpen(true);
-                setSectionOpen(false);
-              })
-            }, icon("IconChevronDownOutline14", 12))
-          ),
-          pathOpen ? E(
-            PickerList,
-            {
-              anchorRef: pathAnchorRef,
-              label: t("flow.parent"),
-              preferAbove: true,
-              onKeyDown: walkListKeys
-            },
-            pickerRow(
-              "path:root",
-              t("flow.parent.root"),
-              typedPath === "",
-              () => {
-                setParentInput("");
-                setPathOpen(false);
-              }
-            ),
-            folderOptions.length > 0 ? E("div", { key: "path:heading", className: "bw-picker-heading" }, t("flow.parent.heading")) : null,
-            visibleFolders.map((option) => pickerRow(
-              "path:" + option,
-              option,
-              typedPath === option,
-              () => {
-                setParentInput(option);
-                setPathOpen(false);
-              }
-            )),
-            canCreatePath ? pickerRow(
-              "path:new",
-              t("flow.parent.new", { path: typedPath }),
-              false,
-              () => setPathOpen(false),
-              icon("IconPlusOutline14", 12)
-            ) : null,
-            folderOptions.length === 0 && !canCreatePath ? E("div", { key: "path:empty", className: "bw-picker-empty" }, t("flow.parent.empty")) : null
-          ) : null
-        ),
-        E("div", { className: "bw-hint" }, t("flow.parentHint"))
-      ),
-      E(
-        "div",
-        { className: "bw-preview-line" },
-        sectionPick !== null && canAssignSection ? t("flow.preview.section", { title: previewTitle, name: sectionPick.name }) : t("flow.preview", { title: previewTitle })
-      )
-    );
-    const footer = E(
-      "div",
-      { className: "bw-modal-actions" },
-      E(BTN, { variant: "outline", onClick: onCancel, disabled: submitting }, t("cancel")),
-      E(BTN, { variant: "primary", onClick: confirm, disabled: submitting }, submitting ? t("flow.creating") : t("create"))
-    );
-    return E(ui.Modal, { open: true, onClose: () => {
-      if (!submitting) onCancel();
-    }, closeLabel: t("close"), title: t("flow.title"), footer }, body, StyleNode());
   }
 
   // src/client/ui/tooltip.ts
@@ -4405,6 +3806,13 @@
   function clearWorkspaceSwitch() {
     switchIntentAt = 0;
   }
+  var syncedSession = null;
+  function reportSyncedSession(value) {
+    const previous = syncedSession;
+    const next = tabIdOf(value) || null;
+    if (next !== null) syncedSession = next;
+    return previous;
+  }
   function openTab(tabs, sessionId) {
     const id = tabIdOf(sessionId);
     const list = normalizeTabs(tabs);
@@ -4903,12 +4311,10 @@
   function useTabSync(sessions, useWorkspaces) {
     const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
     const archivedIds = workspaces && Array.isArray(workspaces.archivedSessionIds) ? workspaces.archivedSessionIds : NO_ARCHIVED;
-    const previousRef = React.useRef(null);
     React.useEffect(() => {
       const current = currentSessionIdOf(sessions);
-      const previous = previousRef.current;
-      previousRef.current = current;
       if (!current) return;
+      const previous = reportSyncedSession(current);
       setActiveTab(current);
       const byId = sessions && sessions.byId ? sessions.byId : null;
       const archived = new Set(archivedIds.map(String));
@@ -5835,6 +5241,708 @@
     return { ctxItems, handleCtxPick };
   }
 
+  // src/client/ui/directory-browser.ts
+  function DirectoryBrowser(props) {
+    const { listDirectory, createDirectory, onPicked, onCancel, t } = props;
+    const [listing, setListing] = React.useState(null);
+    const [loading, setLoading] = React.useState(true);
+    const [error, setError] = React.useState("");
+    const [showHidden, setShowHidden] = React.useState(false);
+    const [folderDraft, setFolderDraft] = React.useState(null);
+    const [creating, setCreating] = React.useState(false);
+    const [createError, setCreateError] = React.useState("");
+    const requestSeq = React.useRef(0);
+    const alive = React.useRef(true);
+    const targetPath = React.useRef(void 0);
+    const navigate = (path) => {
+      const seq = requestSeq.current + 1;
+      requestSeq.current = seq;
+      targetPath.current = path;
+      setLoading(true);
+      setError("");
+      setFolderDraft(null);
+      setCreateError("");
+      listDirectory(path).then((next) => {
+        if (!alive.current || seq !== requestSeq.current) return;
+        setListing(next);
+        setLoading(false);
+      }, (reason) => {
+        if (!alive.current || seq !== requestSeq.current) return;
+        setLoading(false);
+        setError(browseFailureText(reason));
+      });
+    };
+    React.useEffect(() => {
+      alive.current = true;
+      navigate(void 0);
+      return () => {
+        alive.current = false;
+        requestSeq.current += 1;
+      };
+    }, []);
+    const currentPath = listing === null ? "" : listing.path;
+    const homePath = listing === null ? "" : listing.home;
+    const crumbs = listing === null || !Array.isArray(listing.crumbs) ? [] : listing.crumbs;
+    const homeIndex = listing === null ? -1 : crumbs.findIndex((crumb) => crumb.path === homePath);
+    const shownCrumbs = listing === null ? [] : homeIndex === -1 ? crumbs : [{ name: t("browse.home"), path: homePath, hidden: false }, ...crumbs.slice(homeIndex + 1)];
+    const entries = listing === null || !Array.isArray(listing.entries) ? [] : listing.entries.filter((entry) => showHidden || !entry.hidden);
+    const cancelFolder = () => {
+      if (creating) return;
+      setFolderDraft(null);
+      setCreateError("");
+    };
+    const createFolder = () => {
+      if (folderDraft === null || listing === null || typeof createDirectory !== "function" || creating) return;
+      const name = folderDraft.trim();
+      if (name === "") {
+        setCreateError(t("browse.folderEmpty"));
+        return;
+      }
+      setCreating(true);
+      setCreateError("");
+      createDirectory(listing.path, name).then((created) => {
+        if (!alive.current) return;
+        setCreating(false);
+        setFolderDraft(null);
+        navigate(created);
+      }, (reason) => {
+        if (!alive.current) return;
+        setCreating(false);
+        setCreateError(browseFailureText(reason));
+      });
+    };
+    const body = E(
+      "div",
+      { className: "bw-modal-body bw-browse-body" },
+      E(
+        "div",
+        { className: "bw-browse-crumbs", role: "navigation", "aria-label": t("browse.title") },
+        shownCrumbs.map((crumb, index) => E(
+          "span",
+          { key: crumb.path + ":" + index, className: "bw-browse-crumb-seat" },
+          index > 0 ? E("span", { className: "bw-browse-crumb-sep", "aria-hidden": true }, "/") : null,
+          E("button", {
+            type: "button",
+            className: cls("bw-browse-crumb", index === shownCrumbs.length - 1 && "bw-browse-crumb-current"),
+            disabled: loading,
+            onClick: () => navigate(crumb.path)
+          }, crumb.name)
+        ))
+      ),
+      E("div", { className: "bw-path-echo", title: currentPath }, currentPath),
+      error !== "" ? E(
+        "div",
+        { className: "bw-browse-error", role: "alert" },
+        E("div", { className: "bw-error-text" }, error),
+        E(
+          "div",
+          { className: "bw-browse-error-actions" },
+          E(BTN, { variant: "outline", className: "bw-btn-sm", onClick: () => navigate(targetPath.current) }, t("browse.retry"))
+        )
+      ) : null,
+      E(
+        "div",
+        { className: "bw-browse-list", role: "list" },
+        loading ? E("div", { className: "bw-hint" }, t("browse.loading")) : null,
+        !loading && error === "" && entries.length === 0 ? E("div", { className: "bw-hint" }, t("browse.empty")) : null,
+        !loading && error === "" ? entries.map((entry) => E(
+          "div",
+          { key: entry.path, className: "bw-browse-row-seat", role: "listitem" },
+          E(
+            "button",
+            {
+              type: "button",
+              className: "bw-picker-row bw-browse-row",
+              disabled: loading,
+              onClick: () => navigate(entry.path)
+            },
+            E("span", { className: "bw-picker-check" }, icon("IconFolderClose16", 14)),
+            E("span", { className: "bw-picker-row-label" }, entry.name),
+            E("span", { className: "bw-browse-row-arrow", "aria-hidden": true }, icon("IconChevronRightOutline14", 12))
+          )
+        )) : null
+      ),
+      listing !== null && listing.truncated === true ? E("div", { className: "bw-hint" }, t("browse.truncated")) : null,
+      E(
+        "div",
+        { className: "bw-browse-tools" },
+        typeof createDirectory === "function" ? E(BTN, {
+          variant: "outline",
+          className: "bw-btn-sm",
+          disabled: loading || creating,
+          onClick: () => {
+            setFolderDraft("");
+            setCreateError("");
+          }
+        }, t("browse.newFolder")) : null,
+        E("button", {
+          type: "button",
+          className: cls("bw-browse-hidden", showHidden && "bw-browse-hidden-on"),
+          "aria-pressed": showHidden,
+          onClick: () => setShowHidden((value) => !value)
+        }, t("browse.showHidden")),
+        E("span", { className: "bw-browse-spacer" }),
+        E("span", { className: "bw-hint" }, t("browse.pickHint"))
+      ),
+      folderDraft !== null ? E(
+        "div",
+        { className: "bw-browse-new" },
+        E("input", {
+          className: "bw-input",
+          value: folderDraft,
+          autoFocus: true,
+          placeholder: t("browse.folderName"),
+          disabled: creating,
+          onChange: (event) => {
+            setFolderDraft(event.target.value);
+            setCreateError("");
+          },
+          onKeyDown: (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.stopPropagation();
+              createFolder();
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              cancelFolder();
+            }
+          }
+        }),
+        E(BTN, { variant: "primary", className: "bw-btn-sm", disabled: creating || folderDraft.trim() === "", onClick: createFolder }, creating ? t("browse.creating") : t("browse.create")),
+        E(BTN, { variant: "outline", className: "bw-btn-sm", disabled: creating, onClick: cancelFolder }, t("cancel"))
+      ) : null,
+      createError !== "" ? E("div", { className: "bw-browse-error", role: "alert" }, E("div", { className: "bw-error-text" }, createError)) : null
+    );
+    const footer = E(
+      "div",
+      { className: "bw-modal-actions" },
+      E(BTN, { variant: "outline", onClick: onCancel, disabled: creating }, t("cancel")),
+      E(BTN, {
+        variant: "primary",
+        onClick: () => {
+          if (currentPath !== "") onPicked(currentPath);
+        },
+        disabled: loading || creating || error !== "" || currentPath === ""
+      }, t("browse.open"))
+    );
+    return E(ui.Modal, {
+      open: true,
+      onClose: () => {
+        if (!creating) onCancel();
+      },
+      closeLabel: t("close"),
+      title: t("browse.title"),
+      footer
+    }, body, StyleNode());
+  }
+
+  // src/client/ui/flow.ts
+  var FlowBoundary = null;
+  var flowBoundaryOf = () => {
+    if (FlowBoundary === null) {
+      FlowBoundary = class FlowBoundary extends React.Component {
+        state;
+        props;
+        constructor(props) {
+          super(props);
+          this.state = { failed: false };
+        }
+        static getDerivedStateFromError() {
+          return { failed: true };
+        }
+        componentDidCatch(error, info) {
+          console.error("[dsh-workspace-plus] shipped directory flow failed to render", error, info);
+          try {
+            if (typeof this.props.onFail === "function") this.props.onFail();
+          } catch {
+          }
+        }
+        render() {
+          return this.state.failed ? null : this.props.children;
+        }
+      };
+    }
+    return FlowBoundary;
+  };
+  function BetterFlow(props) {
+    const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, t, readOfficialFlow } = props;
+    const initialParent = props.initialParent || "";
+    const actions = props.actions;
+    const [phase, setPhase] = React.useState("idle");
+    const [pickedPath, setPickedPath] = React.useState("");
+    const [parentInput, setParentInput] = React.useState("");
+    const [sectionPick, setSectionPick] = React.useState(null);
+    const [sectionOpen, setSectionOpen] = React.useState(false);
+    const [sectionNewOpen, setSectionNewOpen] = React.useState(false);
+    const [sectionDraft, setSectionDraft] = React.useState("");
+    const [sectionError, setSectionError] = React.useState("");
+    const [pathOpen, setPathOpen] = React.useState(false);
+    const sectionBoxRef = React.useRef(null);
+    const pathBoxRef = React.useRef(null);
+    const sectionTriggerRef = React.useRef(null);
+    const pathAnchorRef = React.useRef(null);
+    const officialRef = React.useRef(readOfficialFlow);
+    officialRef.current = readOfficialFlow;
+    const snapshotItems = typeof useWorkspaces === "function" ? useWorkspaces((s) => s.items) : [];
+    const storeFolders = typeof useStore === "function" ? useStore((s) => s.folders) || [] : [];
+    const storedSections = typeof useStore === "function" ? useStore((s) => s.workspaceGroups) || [] : [];
+    const sections = React.useMemo(() => Array.isArray(storedSections) ? storedSections.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh")) : [], [storedSections]);
+    const canAssignSection = !!(actions && typeof actions.assignWorkspaceGroup === "function");
+    const officialFlow = phase === "flow" && typeof readOfficialFlow === "function" ? readOfficialFlow() : null;
+    React.useEffect(() => {
+      if (phase === "flow" && officialFlow === null) onCancel();
+    }, [phase, officialFlow]);
+    React.useEffect(() => {
+      if (!open) {
+        setPhase("idle");
+        setPickedPath("");
+        setParentInput("");
+        setSectionPick(null);
+        setSectionOpen(false);
+        setSectionNewOpen(false);
+        setSectionDraft("");
+        setSectionError("");
+        setPathOpen(false);
+        return;
+      }
+      const official = typeof officialRef.current === "function" ? officialRef.current() : null;
+      if (official !== null) {
+        setPhase("flow");
+        return;
+      }
+      let alive = true;
+      setPhase("picking");
+      Promise.resolve().then(() => pickDirectory()).then((path) => {
+        if (!alive) return;
+        if (!path) {
+          onCancel();
+          return;
+        }
+        setPickedPath(String(path));
+        setParentInput(initialParent);
+        setPhase("picked");
+      }).catch((reason) => {
+        if (!alive) return;
+        if (typeof listDirectory === "function" && isBrowseOnlyPicker(reason)) {
+          setPhase("browsing");
+          return;
+        }
+        setPhase("idle");
+        onError(messageOf(reason));
+      });
+      return () => {
+        alive = false;
+      };
+    }, [open]);
+    React.useEffect(() => {
+      if (!open) return;
+      const onPointerDown = (event) => {
+        const node = event.target;
+        if (!(node instanceof Node)) return;
+        if (sectionBoxRef.current && sectionBoxRef.current.contains(node)) return;
+        if (pathBoxRef.current && pathBoxRef.current.contains(node)) return;
+        setSectionOpen(false);
+        setPathOpen(false);
+      };
+      document.addEventListener("pointerdown", onPointerDown);
+      return () => document.removeEventListener("pointerdown", onPointerDown);
+    }, [open]);
+    if (!open) return null;
+    if (phase === "flow") {
+      if (officialFlow === null) return null;
+      const Boundary = flowBoundaryOf();
+      return E(Boundary, {
+        key: "bw-official-flow",
+        onFail: () => {
+          setPhase("idle");
+          onCancel();
+        }
+      }, E(officialFlow.component, {
+        ...officialFlow.face,
+        open: true,
+        busy: busy === true,
+        onPicked: (path) => {
+          if (path === null || path === void 0 || path === "") {
+            onCancel();
+            return;
+          }
+          setPickedPath(String(path));
+          setParentInput(initialParent);
+          setPhase("picked");
+        },
+        onCancel,
+        onError: (reason) => {
+          if (typeof listDirectory === "function" && isBrowseOnlyPicker(reason)) {
+            setPhase("browsing");
+            return;
+          }
+          setPhase("idle");
+          onError(typeof reason === "string" ? reason : messageOf(reason));
+        }
+      }));
+    }
+    if (phase === "browsing") {
+      if (typeof listDirectory !== "function") return null;
+      return E(DirectoryBrowser, {
+        listDirectory,
+        createDirectory,
+        onPicked: (path) => {
+          setPickedPath(String(path));
+          setParentInput(initialParent);
+          setPhase("picked");
+        },
+        onCancel,
+        t
+      });
+    }
+    if (phase !== "picked" && phase !== "submitting") return null;
+    const folderOptions = (() => {
+      const set = new Set(storeFolders);
+      for (const w of snapshotItems || []) {
+        const segs = splitTitleSegs(w.title);
+        for (let i = 1; i < segs.length; i++) set.add(segs.slice(0, i).join("/"));
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "zh"));
+    })();
+    const submitting = phase === "submitting" || busy === true;
+    const previewTitle = (() => {
+      const prefix = normPath(parentInput);
+      const base = basename(pickedPath);
+      return prefix !== "" ? prefix + "/" + base : base;
+    })();
+    const typedPath = normPath(parentInput);
+    const pathFilter = parentInput.trim().toLocaleLowerCase();
+    const visibleFolders = (pathFilter === "" ? folderOptions : folderOptions.filter((option) => option.toLocaleLowerCase().indexOf(pathFilter) !== -1)).slice(0, 60);
+    const canCreatePath = typedPath !== "" && folderOptions.indexOf(typedPath) === -1;
+    const consumeEscape = (event, close) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    const openListKeys = (event, isOpen, open2) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      if (isOpen) {
+        const box = event.currentTarget.closest(".bw-field");
+        const row = box ? box.querySelector("button.bw-picker-row:not(:disabled)") : null;
+        if (row) row.focus();
+        return;
+      }
+      open2();
+    };
+    const walkListKeys = (event) => {
+      if (event.target && event.target.tagName === "INPUT") return;
+      if (["ArrowDown", "ArrowUp", "Home", "End"].indexOf(event.key) === -1) return;
+      const rows = event.currentTarget.querySelectorAll("button.bw-picker-row:not(:disabled)");
+      if (rows.length === 0) return;
+      event.preventDefault();
+      const current = Array.prototype.indexOf.call(rows, event.target);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : current === -1 ? event.key === "ArrowDown" ? 0 : rows.length - 1 : (current + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+      rows[next].focus();
+    };
+    const pickerRow = (key, label, active, onPick, glyph) => E(
+      "button",
+      {
+        key,
+        type: "button",
+        role: "option",
+        "aria-selected": active === true,
+        disabled: submitting,
+        className: cls("bw-picker-row", active && "bw-picker-row-on"),
+        onClick: onPick
+      },
+      E("span", { className: "bw-picker-check", "aria-hidden": true }, active ? icon("IconCheckOutline14", 12) : glyph || null),
+      E("span", { className: "bw-picker-row-label" }, label)
+    );
+    const commitNewSection = () => {
+      const name = sectionDraft.trim();
+      if (name === "") {
+        setSectionError(t("flow.section.empty"));
+        return;
+      }
+      if (sections.some((group) => String(group.name || "").toLocaleLowerCase() === name.toLocaleLowerCase())) {
+        setSectionError(t("flow.section.exists"));
+        return;
+      }
+      setSectionPick({ name, isNew: true });
+      setSectionNewOpen(false);
+      setSectionDraft("");
+      setSectionError("");
+      setSectionOpen(false);
+    };
+    const confirm = () => {
+      if (phase === "submitting") return;
+      const prefix = normPath(parentInput);
+      const base = basename(pickedPath);
+      const fullTitle = prefix !== "" ? prefix + "/" + base : base;
+      const section = canAssignSection ? sectionPick : null;
+      setPhase("submitting");
+      Promise.resolve().then(() => createWorkspace({ path: pickedPath })).then(async (workspace) => {
+        try {
+          await renameWorkspace(workspace.workspaceId, fullTitle);
+        } catch (renameError) {
+          onError(messageOf(renameError));
+          onCancel();
+          return;
+        }
+        try {
+          if (prefix !== "" && actions && typeof actions.addFolder === "function") actions.addFolder(prefix);
+          if (section) {
+            if (section.isNew) {
+              const groupId = crypto.randomUUID();
+              actions.createWorkspaceGroup(groupId, section.name, workspace.workspaceId);
+              actions.setExpanded("workspace-group:" + groupId, true);
+            } else {
+              actions.assignWorkspaceGroup(workspace.workspaceId, section.id);
+              actions.setExpanded("workspace-group:" + section.id, true);
+            }
+          }
+        } catch (assignError) {
+          onError(messageOf(assignError));
+        }
+        onCancel();
+      }).catch((reason) => {
+        onError(messageOf(reason));
+        onCancel();
+      });
+    };
+    const body = E(
+      "div",
+      { className: "bw-modal-body" },
+      E(
+        "div",
+        { className: "bw-field" },
+        t("flow.picked"),
+        E("div", { className: "bw-path-echo" }, pickedPath)
+      ),
+      canAssignSection ? E(
+        "div",
+        {
+          className: "bw-field",
+          ref: sectionBoxRef,
+          // Escape belongs to the OPEN LIST, wherever the keyboard sits inside
+          // this field (trigger, list, inline name input) — the dialog's own
+          // Escape must not fire while a list is open.
+          onKeyDown: (event) => {
+            if (sectionOpen) consumeEscape(event, () => setSectionOpen(false));
+          }
+        },
+        t("flow.section"),
+        E(
+          "div",
+          { className: "bw-picker" },
+          E(
+            "button",
+            {
+              type: "button",
+              className: "bw-picker-trigger",
+              disabled: submitting,
+              ref: sectionTriggerRef,
+              "aria-haspopup": "listbox",
+              "aria-expanded": sectionOpen,
+              onClick: () => {
+                setSectionOpen((v) => !v);
+                setSectionNewOpen(false);
+                setSectionDraft("");
+                setSectionError("");
+                setPathOpen(false);
+              },
+              onKeyDown: (event) => openListKeys(event, sectionOpen, () => setSectionOpen(true))
+            },
+            E(
+              "span",
+              { className: cls("bw-picker-value", sectionPick === null && "bw-picker-value-muted") },
+              sectionPick === null ? t("flow.section.none") : sectionPick.name
+            ),
+            E("span", { className: "bw-picker-caret", "aria-hidden": true }, icon("IconChevronDownOutline14", 12))
+          ),
+          sectionOpen ? E(
+            PickerList,
+            {
+              anchorRef: sectionTriggerRef,
+              label: t("flow.section"),
+              onKeyDown: walkListKeys
+            },
+            pickerRow(
+              "section:none",
+              t("flow.section.none"),
+              sectionPick === null,
+              () => {
+                setSectionPick(null);
+                setSectionOpen(false);
+              }
+            ),
+            sections.length > 0 ? E("div", { key: "section:heading", className: "bw-picker-heading" }, t("flow.section.heading")) : null,
+            sections.map((group) => pickerRow(
+              "section:" + group.id,
+              group.name,
+              sectionPick !== null && sectionPick.id === group.id,
+              () => {
+                setSectionPick({ id: group.id, name: group.name });
+                setSectionOpen(false);
+              }
+            )),
+            sectionNewOpen ? E(
+              "div",
+              { key: "section:new-row", className: "bw-picker-new" },
+              E("input", {
+                className: "bw-input",
+                value: sectionDraft,
+                placeholder: t("flow.section.name"),
+                disabled: submitting,
+                autoFocus: true,
+                onChange: (event) => {
+                  setSectionDraft(event.target.value);
+                  setSectionError("");
+                },
+                onKeyDown: (event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    commitNewSection();
+                    return;
+                  }
+                  consumeEscape(event, () => {
+                    setSectionNewOpen(false);
+                    setSectionDraft("");
+                    setSectionError("");
+                  });
+                }
+              }),
+              E("button", {
+                type: "button",
+                className: "bw-btn bw-btn-primary bw-btn-sm",
+                disabled: submitting,
+                onClick: commitNewSection
+              }, t("confirm"))
+            ) : pickerRow(
+              "section:new",
+              t("flow.section.new"),
+              sectionPick !== null && sectionPick.isNew === true,
+              () => {
+                setSectionNewOpen(true);
+                setSectionDraft("");
+              },
+              icon("IconPlusOutline14", 12)
+            ),
+            sectionError !== "" ? E("div", { key: "section:error", className: "bw-picker-error" }, sectionError) : null
+          ) : null
+        ),
+        E("div", { className: "bw-hint" }, t("flow.section.hint"))
+      ) : null,
+      E(
+        "div",
+        {
+          className: "bw-field",
+          ref: pathBoxRef,
+          // Escape belongs to the OPEN LIST, wherever the keyboard sits inside
+          // this field; with no list open it stays the dialog's own Escape.
+          onKeyDown: (event) => {
+            if (pathOpen) consumeEscape(event, () => setPathOpen(false));
+          }
+        },
+        t("flow.parent"),
+        E(
+          "div",
+          { className: "bw-picker" },
+          E(
+            "div",
+            { className: "bw-field-row", ref: pathAnchorRef },
+            E("input", {
+              className: "bw-input",
+              value: parentInput,
+              autoFocus: true,
+              placeholder: "web/frontend",
+              disabled: submitting,
+              onChange: (event) => {
+                setParentInput(event.target.value);
+                setPathOpen(true);
+              },
+              // Suggestions open when the field is actually used (typing, a
+              // click, or the caret) — an autofocus must not grow the dialog.
+              onPointerDown: () => setPathOpen(true),
+              onKeyDown: (event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  confirm();
+                }
+              }
+            }),
+            E("button", {
+              type: "button",
+              className: "bw-field-caret",
+              disabled: submitting,
+              "aria-label": t("flow.parent"),
+              "aria-expanded": pathOpen,
+              onClick: () => {
+                setPathOpen((v) => !v);
+                setSectionOpen(false);
+              },
+              onKeyDown: (event) => openListKeys(event, pathOpen, () => {
+                setPathOpen(true);
+                setSectionOpen(false);
+              })
+            }, icon("IconChevronDownOutline14", 12))
+          ),
+          pathOpen ? E(
+            PickerList,
+            {
+              anchorRef: pathAnchorRef,
+              label: t("flow.parent"),
+              preferAbove: true,
+              onKeyDown: walkListKeys
+            },
+            pickerRow(
+              "path:root",
+              t("flow.parent.root"),
+              typedPath === "",
+              () => {
+                setParentInput("");
+                setPathOpen(false);
+              }
+            ),
+            folderOptions.length > 0 ? E("div", { key: "path:heading", className: "bw-picker-heading" }, t("flow.parent.heading")) : null,
+            visibleFolders.map((option) => pickerRow(
+              "path:" + option,
+              option,
+              typedPath === option,
+              () => {
+                setParentInput(option);
+                setPathOpen(false);
+              }
+            )),
+            canCreatePath ? pickerRow(
+              "path:new",
+              t("flow.parent.new", { path: typedPath }),
+              false,
+              () => setPathOpen(false),
+              icon("IconPlusOutline14", 12)
+            ) : null,
+            folderOptions.length === 0 && !canCreatePath ? E("div", { key: "path:empty", className: "bw-picker-empty" }, t("flow.parent.empty")) : null
+          ) : null
+        ),
+        E("div", { className: "bw-hint" }, t("flow.parentHint"))
+      ),
+      E(
+        "div",
+        { className: "bw-preview-line" },
+        sectionPick !== null && canAssignSection ? t("flow.preview.section", { title: previewTitle, name: sectionPick.name }) : t("flow.preview", { title: previewTitle })
+      )
+    );
+    const footer = E(
+      "div",
+      { className: "bw-modal-actions" },
+      E(BTN, { variant: "outline", onClick: onCancel, disabled: submitting }, t("cancel")),
+      E(BTN, { variant: "primary", onClick: confirm, disabled: submitting }, submitting ? t("flow.creating") : t("create"))
+    );
+    return E(ui.Modal, { open: true, onClose: () => {
+      if (!submitting) onCancel();
+    }, closeLabel: t("close"), title: t("flow.title"), footer }, body, StyleNode());
+  }
+
   // src/client/customize.ts
   var SWATCHES = ["", "#5b8def", "#3fb950", "#d29922", "#f85149", "#a371f7", "#39c5cf", "#ec6cb9", "#ff9f45", "#6e7681"];
   var GLOW_MAX = 14;
@@ -6117,6 +6225,7 @@
       pickDirectory,
       listDirectory,
       createDirectory,
+      readOfficialFlow,
       renameWorkspace,
       sessionSectionOf,
       setCtx,
@@ -6396,6 +6505,7 @@
           pickDirectory,
           listDirectory,
           createDirectory,
+          readOfficialFlow,
           useWorkspaces,
           actions,
           useStore,
@@ -6569,6 +6679,7 @@
           pickDirectory,
           listDirectory,
           createDirectory,
+          readOfficialFlow,
           searchSessions,
           searchResultLimit,
           insertWorkspaceBefore,
@@ -7202,6 +7313,7 @@
           pickDirectory,
           listDirectory,
           createDirectory,
+          readOfficialFlow,
           renameWorkspace,
           openSearch: () => searchHost.show(),
           sessionSectionOf,
@@ -7263,23 +7375,6 @@
         });
         return renderLayout();
       }
-      const flowSource = (slots, hole) => ({
-        getSnapshot: () => {
-          try {
-            return slots.entries(hole).length > 0;
-          } catch {
-            return false;
-          }
-        },
-        subscribe: (listener) => {
-          try {
-            return slots.subscribe(hole, listener);
-          } catch {
-            return () => {
-            };
-          }
-        }
-      });
       function apply(ctx) {
         const slots = ctx.get("slots");
         if (slots === void 0 || typeof slots.register !== "function") {
@@ -7409,6 +7504,7 @@
         })();
         liveShortcutCatalog = shortcutCatalog === void 0 ? null : shortcutCatalog;
         liveShortcutsService = ctx.get("shortcuts") || null;
+        const readOfficialFlow = createOfficialFlowReader((hole) => slots.entries(hole));
         const browserInjected = () => ({
           startSession: (workspaceId) => {
             uiWorkspace.startSession(workspaceId);
@@ -7458,18 +7554,10 @@
           // mistaken for a working fallback.
           listDirectory: typeof uiWorkspace.listDirectory === "function" ? (path, signal) => uiWorkspace.listDirectory(path, signal) : void 0,
           createDirectory: typeof uiWorkspace.createDirectory === "function" ? (path, name) => uiWorkspace.createDirectory(path, name) : void 0,
+          readOfficialFlow,
           hooks: {
-            directoryFlow: flowSource(slots, "sidebar.workspaces.directoryFlow"),
             ...shortcutCatalog === void 0 ? {} : { shortcuts: shortcutCatalog }
           }
-        });
-        const flowInjected = (hole) => () => ({
-          createWorkspace: (input) => workspaces.create(input),
-          renameWorkspace: (workspaceId, title) => workspaces.rename(workspaceId, title),
-          pickDirectory: () => uiWorkspace.pickDirectory(),
-          listDirectory: typeof uiWorkspace.listDirectory === "function" ? (path, signal) => uiWorkspace.listDirectory(path, signal) : void 0,
-          createDirectory: typeof uiWorkspace.createDirectory === "function" ? (path, name) => uiWorkspace.createDirectory(path, name) : void 0,
-          hooks: { directoryFlow: flowSource(slots, hole) }
         });
         const guarded = (slotKey, options, component) => () => {
           try {
@@ -7480,16 +7568,6 @@
           }
         };
         const viewStore = createViewStore();
-        slots.inject("conversation.hero.workspace.directoryFlow", guarded(
-          "conversation.hero.workspace.directoryFlow",
-          { name: "conversation.hero.workspace.directoryFlow", store: viewStore, inject: flowInjected("conversation.hero.workspace.directoryFlow"), locale: NS, priority: -1 },
-          BetterFlow
-        ));
-        slots.inject("sidebar.workspaces.directoryFlow", guarded(
-          "sidebar.workspaces.directoryFlow",
-          { name: "sidebar.workspaces.directoryFlow", store: viewStore, inject: flowInjected("sidebar.workspaces.directoryFlow"), locale: NS, priority: -1 },
-          BetterFlow
-        ));
         slots.inject("plugins.bundle.config", guarded(
           "plugins.bundle.config",
           {

@@ -438,3 +438,80 @@ test('closing the fallback dialog cancels the add-workspace flow', () => {
   modal.props.onClose()
   assert.equal(cancelled, 1)
 })
+
+// --------------------------------------------------- shipped occupant hand-off
+// The plugin's sidebar replaced the shipped browser, so the directory-flow hole
+// stays owned by that browser and this seat renders the shipped OCCUPANT off
+// the ledger. These cases pin the contract: the occupant drives the pick, its
+// face reaches it unchanged, and this flow only adds the destination step.
+
+const OfficialStub = (props: any) => reactFacade.createElement('div', { className: 'official-flow' }, props.children)
+
+/** The shipped occupant element, unwrapped from the flow's crash boundary. */
+const occupantOf = (runtime: Runtime) => runtime.tree.props.children
+
+function renderFlowWithOccupant(occupant: any, overrides: Record<string, any> = {}) {
+  const runtime = new Runtime()
+  runtime.component = BetterFlow
+  activeRuntime = runtime
+  const props = {
+    open: true,
+    readOfficialFlow: () => occupant,
+    onCancel: () => {},
+    onError: () => {},
+    createWorkspace: async () => ({ workspaceId: 'w1' }),
+    renameWorkspace: async () => {},
+    pickDirectory: async () => { throw new Error('the host chooser must not run when the occupant exists') },
+    listDirectory: async () => home,
+    createDirectory: async () => '/home/fresh',
+    t: (key: string) => key,
+    ...overrides,
+  }
+  runtime.render(props)
+  return { runtime, props }
+}
+
+test('the shipped occupant drives the pick and this flow only adds the destination step', async () => {
+  const created: any[] = []
+  const face = { listDirectory: async () => home }
+  const { runtime } = renderFlowWithOccupant({ component: OfficialStub, face }, {
+    createWorkspace: async (input: any) => { created.push(input); return { workspaceId: 'w1' } },
+  })
+  await runtime.settle()
+
+  assert.equal(occupantOf(runtime).type, OfficialStub, 'the flow renders the shipped occupant')
+  assert.equal(occupantOf(runtime).props.open, true, 'the occupant opens')
+  assert.equal(occupantOf(runtime).props.listDirectory, face.listDirectory, 'the cached face reaches the occupant verbatim')
+
+  occupantOf(runtime).props.onPicked('/home/alpha')
+  await runtime.settle()
+  const tree = deepRender(runtime.tree)
+  assert.match(textOf(tree), /\/home\/alpha/, 'the picked path is echoed in the destination dialog')
+  buttonByText(tree, 'create').props.onClick()
+  await runtime.settle()
+  assert.deepEqual(created, [{ path: '/home/alpha' }], 'the picked path is what gets adopted')
+})
+
+test('an occupant answering a browse-only refusal hands over to the plugin browser', async () => {
+  const browseOnly = 'directory picker failed: directoryPicker.pick needs the native capability; the composed picker serves "browse"'
+  const { runtime } = renderFlowWithOccupant({ component: OfficialStub, face: {} })
+  await runtime.settle()
+
+  occupantOf(runtime).props.onError(browseOnly)
+  await runtime.settle()
+  assert.equal(runtime.tree.type, DirectoryBrowser, 'the plugin fallback takes over instead of surfacing the refusal')
+})
+
+test('a genuine occupant failure reaches the owner error surface', async () => {
+  const errors: string[] = []
+  const { runtime } = renderFlowWithOccupant({ component: OfficialStub, face: {} }, {
+    onError: (message: string) => { errors.push(message) },
+  })
+  await runtime.settle()
+
+  occupantOf(runtime).props.onError('directory picker failed: spawn zenity ENOENT')
+  await runtime.settle()
+  assert.deepEqual(errors, ['directory picker failed: spawn zenity ENOENT'])
+  assert.equal(runtime.tree, null, 'no browser is invented for a native failure')
+})
+

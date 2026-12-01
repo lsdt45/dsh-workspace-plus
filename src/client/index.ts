@@ -10,19 +10,26 @@
  * @deepseek-ai/dsh-client-modules), which is why the sources are bundled instead
  * of being served as separate files.
  *
- * Five registrations:
+ * Four registrations:
  *  1. `sidebar.workspaces` (priority -1): replaces the shipped workspace
  *     browser with a hierarchy tree derived from "/" inside workspace titles.
- *  2. `conversation.hero.workspace.directoryFlow`: the add-workspace picking
- *     interaction for the conversation empty-state menu — native directory
- *     pick, then a parent-group popup, then create + rename with the prefix.
- *  3. `sidebar.workspaces.directoryFlow`: the same interaction for the
- *     shipped sidebar browser (fills only when that hole is declared, i.e.
- *     whenever this plugin's own browser is not the occupying entry).
- *  4. `conversation.header.leading`: the browser-style session tab strip in
+ *  2. `conversation.header.leading`: the browser-style session tab strip in
  *     the conversation header (the free root-scoped leading seat).
- *  5. `plugins.bundle.config`: this bundle's configuration page under
+ *  3. `plugins.bundle.config`: this bundle's configuration page under
  *     Settings → Plugins (`key: '@lsdt45-dal/dsh-workspace-plus'`).
+ *  4. `shell.overlay`: the floating search panel (root-scoped, so the sidebar
+ *     container cannot clip it).
+ *
+ * The two directory-flow holes (`sidebar.workspaces.directoryFlow`,
+ * `conversation.hero.workspace.directoryFlow`) are deliberately NOT occupied:
+ * the shipped browser owns the child declaration (this plugin's region
+ * registration tried to declare the same children, lost that race and fell
+ * back to a registration without children), so this seat has no `renderSlot`
+ * face for the hole. The add-workspace flow therefore renders the shipped
+ * occupant off the slot ledger instead of carrying a copy (see
+ * `createOfficialFlowReader`). The empty-state picker keeps running the host's
+ * own flow untouched, and this plugin's own sidebar delegates the pick the
+ * same way.
  *
  * The single `hostRequire` below is the loader's factory `require`: every
  * request is a dsh client baseline module (see
@@ -51,7 +58,7 @@ import { sessionMenuBridge } from './menu-host.ts'
 import { registerSessionMenu } from './session-menu.ts'
 import { searchCandidates, searchFailure } from './core/search.ts'
 import type { SearchCandidate } from './core/search.ts'
-import { BetterFlow } from './ui/flow.ts'
+import { createOfficialFlowReader } from './core/picker.ts'
 import { createBrowserModel } from './browser/model.ts'
 import { createDnd } from './browser/dnd.ts'
 import { createActions } from './browser/actions.ts'
@@ -91,6 +98,8 @@ interface BetterBrowserProps {
   /** Browse-primitive fallback when the Host serves the in-app directory picker. */
   listDirectory?: (path?: string, signal?: any) => any
   createDirectory?: (path: string, name: string) => any
+  /** The shipped directory-flow occupant (OS chooser or in-app dialog), read live off the slot ledger. */
+  readOfficialFlow?: () => { component: any; face: Record<string, unknown> } | null
   /** Host pin toggle of a session (the shipped pin); absent on hosts without it. */
   pinSession?: (sessionId: string) => Promise<unknown>
   unpinSession?: (sessionId: string) => Promise<unknown>
@@ -170,7 +179,7 @@ window.__ModuleLoader__.load({
         useSessions, useSessionStatus, useSessionPendingInteraction, useWorkspaces,
         useStore, actions,
         startSession, open, renameSession, forkSession, renameWorkspace, deleteWorkspace,
-        archiveSession, unarchiveSession, createWorkspace, pickDirectory, listDirectory, createDirectory,
+        archiveSession, unarchiveSession, createWorkspace, pickDirectory, listDirectory, createDirectory, readOfficialFlow,
         searchSessions, searchResultLimit, insertWorkspaceBefore, insertSessionBefore,
         deleteSession, checkSessionDelete: checkDelete, openDirectory, refreshSessions, refreshPage,
         pinSession, unpinSession, openSessionMenu, useShortcuts,
@@ -659,7 +668,7 @@ window.__ModuleLoader__.load({
       })
 
       const { render: renderLayout } = createLayout({
-        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, pickDirectory, listDirectory, createDirectory, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
       })
 
       // Publish the facts the plugin's Session-menu contribution reads. The
@@ -690,15 +699,6 @@ window.__ModuleLoader__.load({
     }
 
     /* ============================ plugin ============================== */
-
-    const flowSource = (slots: any, hole: string) => ({
-      getSnapshot: () => {
-        try { return slots.entries(hole).length > 0 } catch { return false }
-      },
-      subscribe: (listener: any) => {
-        try { return slots.subscribe(hole, listener) } catch { return () => {} }
-      },
-    })
 
     function apply(ctx: any) {
       const slots = ctx.get('slots')
@@ -845,6 +845,16 @@ window.__ModuleLoader__.load({
       liveShortcutCatalog = shortcutCatalog === undefined ? null : shortcutCatalog
       liveShortcutsService = ctx.get('shortcuts') || null
 
+      // The host's own picking surface, read off the sidebar hole's ledger.
+      // This seat replaced the browser that OWNS that hole, so the occupant
+      // cannot be rendered through the slot renderer — but it is still
+      // registered, and rendering its component with this flow's owner
+      // conversation is how the add flow stays on the official surface (OS
+      // chooser or in-app browse dialog) instead of carrying a copy. The
+      // reader caches each entry's inject face, which the browse dialog needs
+      // to keep its panes from resetting to home on unrelated re-renders.
+      const readOfficialFlow = createOfficialFlowReader((hole: string) => slots.entries(hole))
+
       const browserInjected = () => ({
         startSession: (workspaceId: string) => { uiWorkspace.startSession(workspaceId) },
         open: (sessionId: string) => { openSessionCompat(sessionId) },
@@ -904,22 +914,10 @@ window.__ModuleLoader__.load({
         createDirectory: typeof uiWorkspace.createDirectory === 'function'
           ? (path: string, name: string) => uiWorkspace.createDirectory(path, name)
           : undefined,
+        readOfficialFlow,
         hooks: {
-          directoryFlow: flowSource(slots, 'sidebar.workspaces.directoryFlow'),
           ...(shortcutCatalog === undefined ? {} : { shortcuts: shortcutCatalog }),
         },
-      })
-      const flowInjected = (hole: string) => () => ({
-        createWorkspace: (input: any) => workspaces.create(input),
-        renameWorkspace: (workspaceId: string, title: string) => workspaces.rename(workspaceId, title),
-        pickDirectory: () => uiWorkspace.pickDirectory(),
-        listDirectory: typeof uiWorkspace.listDirectory === 'function'
-          ? (path?: string, signal?: any) => uiWorkspace.listDirectory(path, signal)
-          : undefined,
-        createDirectory: typeof uiWorkspace.createDirectory === 'function'
-          ? (path: string, name: string) => uiWorkspace.createDirectory(path, name)
-          : undefined,
-        hooks: { directoryFlow: flowSource(slots, hole) },
       })
 
       // Registration helper: a thrown register (semantics drift, vanishing
@@ -934,29 +932,19 @@ window.__ModuleLoader__.load({
         }
       }
 
-      // One shared store handle: the browser, the settings page and both
-      // add-workspace flows must see the same persisted state (expansion,
-      // folder list, sections, prefs, styling). Every seat below mounts it at
-      // root scope — one handle, one scope — so the renderer hands them ONE
-      // instance (resolveStore keys it by handle + scope).
+      // One shared store handle: the browser, the settings page and the
+      // sidebar's add-workspace flow must see the same persisted state
+      // (expansion, folder list, sections, prefs, styling). Every seat below
+      // mounts it at root scope — one handle, one scope — so the renderer hands
+      // them ONE instance (resolveStore keys it by handle + scope).
       const viewStore = createViewStore()
 
-      // 1+2. the two directory-flow holes (hero picker, shipped sidebar browser).
-      // Since dsh 0.1.2-alpha.1 the shell's own directory picker occupies each
-      // hole at priority 0, so shadow at -1 (ascending, lowest renders) exactly
-      // like the sidebar.workspaces browser below. The store seat is what lets
-      // the dialog offer sections/folders even when the shell hosts the flow
-      // (it passes only the hole's owner props, never our browser's).
-      slots.inject('conversation.hero.workspace.directoryFlow', guarded(
-        'conversation.hero.workspace.directoryFlow',
-        { name: 'conversation.hero.workspace.directoryFlow', store: viewStore, inject: flowInjected('conversation.hero.workspace.directoryFlow'), locale: NS, priority: -1 },
-        BetterFlow,
-      ))
-      slots.inject('sidebar.workspaces.directoryFlow', guarded(
-        'sidebar.workspaces.directoryFlow',
-        { name: 'sidebar.workspaces.directoryFlow', store: viewStore, inject: flowInjected('sidebar.workspaces.directoryFlow'), locale: NS, priority: -1 },
-        BetterFlow,
-      ))
+      // The two directory-flow holes are NOT registered here: their child
+      // declaration belongs to the shipped browser and re-declaring throws, so
+      // the add flow reads the shipped occupant off the ledger instead (see
+      // readOfficialFlow above). The empty-state picker keeps the host's own
+      // flow, which also means its "create, then open a session" conversation
+      // stays the host's.
 
       // Settings → Plugins: this bundle's own configuration, keyed by the
       // bundle's package name. The shell renders it on the bundle's page

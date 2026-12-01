@@ -40,6 +40,13 @@ interface BetterFlowProps {
   createWorkspace: (input: { path: string }) => Promise<any>
   renameWorkspace: (workspaceId: string, title: string) => Promise<any>
   pickDirectory: () => Promise<string | null | undefined>
+  /**
+   * The shipped directory-flow occupant, read live off the slot ledger: the
+   * host's own picking surface (OS chooser or in-app browse dialog). Present
+   * on a composed host; when it is absent the flow falls back to
+   * {@link BetterFlowProps.pickDirectory} and this plugin's own browser.
+   */
+  readOfficialFlow?: () => { component: any; face: Record<string, unknown> } | null
   /** Browse-primitive fallback for a host whose composed picker serves `browse`. */
   listDirectory?: (path?: string, signal?: any) => Promise<any>
   createDirectory?: (path: string, name: string) => Promise<string>
@@ -49,16 +56,59 @@ interface BetterFlowProps {
 }
 
 /**
- * The add-workspace picking interaction: native directory pick, then a
- * small parent-group popup, then create + rename with the chosen prefix.
- * Works as a directoryFlow occupant (owner conversation props) and as the
- * browser's directly composed flow (same props, owner state lives above).
+ * Crash insurance for the shipped occupant rendered by this flow.
+ *
+ * The slot renderer wraps every entry in its own boundary; rendering an
+ * occupant COMPONENT directly (the only route left to this seat, see
+ * {@link BetterFlowProps.readOfficialFlow}) bypasses that, so a throw inside
+ * the host's component would escape into this plugin's region boundary and
+ * blank the whole sidebar instead of the one dialog. The occupant is the
+ * host's own shipped code and this path is expected to stay cold; the cost is
+ * one class, and a failure closes the flow rather than leaving it open with
+ * nothing to click.
+ */
+let FlowBoundary: any = null
+const flowBoundaryOf = (): any => {
+  if (FlowBoundary === null) {
+    FlowBoundary = class FlowBoundary extends (React.Component as any) {
+      state: any
+      props: any
+      constructor(props: any) {
+        super(props)
+        this.state = { failed: false }
+      }
+      static getDerivedStateFromError() { return { failed: true } }
+      componentDidCatch(error: unknown, info: unknown) {
+        console.error('[dsh-workspace-plus] shipped directory flow failed to render', error, info)
+        try {
+          if (typeof this.props.onFail === 'function') this.props.onFail()
+        } catch { /* the boundary itself must never throw */ }
+      }
+      render() { return this.state.failed ? null : this.props.children }
+    }
+  }
+  return FlowBoundary
+}
+
+/**
+ * The add-workspace picking interaction: the host's own directory surface,
+ * then a small parent-group popup, then create + rename with the chosen
+ * prefix.
+ *
+ * Picking is deliberately delegated. The sidebar replaced the shipped
+ * browser, so the host's directory-flow hole is still owned by that browser
+ * and this seat cannot render it — but the occupant is on the slot ledger and
+ * is rendered here through {@link BetterFlowProps.readOfficialFlow}: the OS
+ * chooser on a native host, the shipped in-app dialog on a browse host, both
+ * driven by the host's own code. Only a composition with no such occupant
+ * falls back to {@link BetterFlowProps.pickDirectory} and, for a browse-only
+ * refusal, the plugin's small in-app browser.
  */
 export function BetterFlow(props: BetterFlowProps) {
-  const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, t } = props
+  const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, t, readOfficialFlow } = props
   const initialParent = props.initialParent || ''
   const actions = props.actions
-  const [phase, setPhase] = React.useState('idle') // idle | picking | browsing | picked | submitting
+  const [phase, setPhase] = React.useState('idle') // idle | flow | picking | browsing | picked | submitting
   const [pickedPath, setPickedPath] = React.useState('')
   const [parentInput, setParentInput] = React.useState('')
   // Destination state. The 分区 (section) is CLICKED out of the store's
@@ -77,6 +127,11 @@ export function BetterFlow(props: BetterFlowProps) {
   // Anchors the fixed dropdown panels are positioned against.
   const sectionTriggerRef = React.useRef(null)
   const pathAnchorRef = React.useRef(null)
+  // The ledger reader rides a ref: the open effect must see the occupant that
+  // is live NOW (an HMR reload replaces it) without re-arming on every parent
+  // render — a re-run there would launch a second chooser.
+  const officialRef = React.useRef(readOfficialFlow)
+  officialRef.current = readOfficialFlow
   // All hooks run before any early return: the flow unmounts its dialog
   // while closed, but its hook sequence must stay stable.
   const snapshotItems = typeof useWorkspaces === 'function' ? useWorkspaces(s => s.items) : []
@@ -91,6 +146,15 @@ export function BetterFlow(props: BetterFlowProps) {
   // seat (a host that mounts this flow alone) the field is hidden rather
   // than shown dead.
   const canAssignSection = !!(actions && typeof actions.assignWorkspaceGroup === 'function')
+  // The shipped occupant, read during render so a ledger change swaps the
+  // host's surface in place. Only meaningful while the flow waits on it.
+  const officialFlow = phase === 'flow' && typeof readOfficialFlow === 'function' ? readOfficialFlow() : null
+  // An occupant that unloaded mid-interaction (HMR, a host tearing the picker
+  // down) leaves nobody to answer the request: withdraw it, exactly like the
+  // shipped owner does, instead of leaving a modal-less flow stuck open.
+  React.useEffect(() => {
+    if (phase === 'flow' && officialFlow === null) onCancel()
+  }, [phase, officialFlow])
 
   React.useEffect(() => {
     if (!open) {
@@ -105,6 +169,10 @@ export function BetterFlow(props: BetterFlowProps) {
       setPathOpen(false)
       return
     }
+    // A composed host ships the picking surface itself; render that occupant
+    // and let its own answer drive this flow (see readOfficialFlow).
+    const official = typeof officialRef.current === 'function' ? officialRef.current() : null
+    if (official !== null) { setPhase('flow'); return }
     let alive = true
     setPhase('picking')
     Promise.resolve()
@@ -149,6 +217,43 @@ export function BetterFlow(props: BetterFlowProps) {
   }, [open])
 
   if (!open) return null
+  if (phase === 'flow') {
+    // Read above; a null occupant is withdrawn by the effect (render nothing
+    // rather than a dead dialog this frame).
+    if (officialFlow === null) return null
+    // The face FIRST and this flow's conversation after it: the occupant's
+    // own props must never override the owner callbacks driving this dialog.
+    // The boundary keeps a throw inside the shipped component from taking the
+    // whole sidebar down (see flowBoundaryOf).
+    const Boundary = flowBoundaryOf()
+    return E(Boundary, {
+      key: 'bw-official-flow',
+      onFail: () => { setPhase('idle'); onCancel() },
+    }, E(officialFlow.component, {
+      ...officialFlow.face,
+      open: true,
+      busy: busy === true,
+      onPicked: (path: any) => {
+        // A shipped chooser reports a dismissal as an empty answer.
+        if (path === null || path === undefined || path === '') { onCancel(); return }
+        setPickedPath(String(path))
+        setParentInput(initialParent)
+        setPhase('picked')
+      },
+      onCancel,
+      onError: (reason: any) => {
+        // A composed occupant whose pick the Host refuses for the OTHER
+        // capability (a mismatched composition) still has a way forward: this
+        // plugin's own in-app browser over the same browse primitives.
+        if (typeof listDirectory === 'function' && isBrowseOnlyPicker(reason)) {
+          setPhase('browsing')
+          return
+        }
+        setPhase('idle')
+        onError(typeof reason === 'string' ? reason : messageOf(reason))
+      },
+    }))
+  }
   if (phase === 'browsing') {
     if (typeof listDirectory !== 'function') return null
     return E(DirectoryBrowser, {

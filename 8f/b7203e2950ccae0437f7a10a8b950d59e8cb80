@@ -1,0 +1,43 @@
+src/client/browser/actions.ts
+  s_7c62ffb3109331::t_f0d9b67ab0f7f7 9,133-135
+src/client/browser/menu.ts
+  s_7c62ffb3109331::t_1a96613d9436f9 51-54,72-73,80,105-116,214-223
+src/client/browser/tree-view.ts
+  s_222b1e3b0d845f::t_d0c015449849b1 7-9,25-26,55-66,108-113,118,186,220,294,316,340-391,411-422,437-438,457-458,498-500
+src/client/index.ts
+  s_222b1e3b0d845f::t_7bf377ab6625fd 273-279,303-305,557,559-561,565,657-668,672,678,694,713
+src/client/menu-host.ts
+  s_7c62ffb3109331::t_3f6f394b23ec31 52-53,72
+src/client/session-menu.ts
+  s_7c62ffb3109331::t_033023f8608744 20,23,51-53,113-174,247-256
+src/client/styles.ts
+  s_222b1e3b0d845f::t_89251d85995488 12-19,38-43,52,203-205,397-408
+tests/session-menu.test.ts
+  s_7c62ffb3109331::t_6bdcef41df8ab9 13,29,123-141
+tests/tabs.test.ts
+  s_7c62ffb3109331::t_87f6ef566ec683 12,217-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "8fb7203e2950ccae0437f7a10a8b950d59e8cb80",
+  "prompts": {},
+  "sessions": {
+    "s_222b1e3b0d845f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23508-3683-72d3-8d0f-d754eebfe5ca",
+        "model": "group/auto-gpt-6-2-sol"
+      },
+      "human_author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    },
+    "s_7c62ffb3109331": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231e4-49fd-7fb1-85e9-cfa7dbed4ab3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

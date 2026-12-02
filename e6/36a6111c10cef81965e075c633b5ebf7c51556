@@ -1,0 +1,24 @@
+README.md
+  h_87b3838b753bd2 60,250
+README_EN.md
+  h_87b3838b753bd2 60,248
+src/client/styles.ts
+  h_87b3838b753bd2 146-147
+tests/core.search.test.ts
+  h_87b3838b753bd2 19,24,48-49,55-56
+tests/host.git-branch.test.ts
+  h_87b3838b753bd2 21,192-193,199
+tests/ui.search.test.ts
+  h_87b3838b753bd2 194-195,321,323,342
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "e636a6111c10cef81965e075c633b5ebf7c51556",
+  "prompts": {},
+  "humans": {
+    "h_87b3838b753bd2": {
+      "author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

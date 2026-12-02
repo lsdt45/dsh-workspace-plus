@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildSessionMenuActions, registerSessionMenu, SESSION_MENU_ICONS, SESSION_MENU_ID, SESSION_MENU_ORDER } from '../src/client/session-menu.ts'
 import { sessionMenuBridge } from '../src/client/menu-host.ts'
+import { saveTabs, setTabPinned } from '../src/client/tabs.ts'
 import type { SessionMenuHostState } from '../src/client/menu-host.ts'
 
 const t = (key: string): string => key
@@ -25,6 +26,7 @@ const host = (patch: Partial<SessionMenuHostState> = {}): SessionMenuHostState =
   checkDelete: null,
   copyText: () => {},
   openDirectory: () => {},
+  openSession: () => {},
   openDialog: () => {},
   openCustomize: () => {},
   fail: () => {},
@@ -117,4 +119,23 @@ test('registration resolves the host delete probe before offering delete', async
   const actions = await contributions[0].resolve({ sessionId: 's1', displayTitle: '' })
   assert.equal(probes, 1)
   assert.equal(actions.find((action: any) => action.id === 'delete')?.disabled, false)
+})
+
+test('the menu offers tab actions while the session has an open tab', () => {
+  saveTabs(['s1', 's2'])
+  try {
+    const open = buildSessionMenuActions(host(), { sessionId: 's1', displayTitle: 'web/title' }, true)
+    const tabs: any = open.find(action => action.id === 'tabs')
+    assert.ok(tabs, 'an open tab must expose the tab actions')
+    assert.deepEqual(tabs.children.map((action: any) => action.id), ['tabs:pin', 'tabs:close', 'tabs:close-others', 'tabs:close-history'])
+    // A pinned tab: closing is disabled, unpinning is offered instead.
+    setTabPinned('s1', true)
+    const pinned: any = buildSessionMenuActions(host(), { sessionId: 's1', displayTitle: 'web/title' }, true)
+      .find(action => action.id === 'tabs')
+    assert.equal(pinned.children.find((action: any) => action.id === 'tabs:close').disabled, true)
+    assert.equal(pinned.children.find((action: any) => action.id === 'tabs:pin').label, 'tabs.unpin')
+  } finally {
+    setTabPinned('s1', false)
+    saveTabs([])
+  }
 })

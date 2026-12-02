@@ -132,6 +132,25 @@ export const statusPendingKindOf = (status: unknown): string | undefined => {
 }
 
 /**
+ * Whether a session's last turn ended in a failure the host still offers as a
+ * manual continuation.
+ *
+ * The status store carries only running / pending-interaction / unread, so the
+ * failure fact has to come from the host's own session projection:
+ * `conversationContinuation` is the seq of the latest failed `turn/end` while
+ * no new turn has started, and null otherwise. List summaries carry it for
+ * attached and cold sessions alike (it is not a summary-excluded key), so one
+ * list snapshot answers this for the whole sidebar. Only the failure codes the
+ * host deems continuable set it (rate limit, server, timeout, transport, empty
+ * response, closed stream); a user abort or a tool error does not.
+ */
+export const failedTurnOf = (summary: unknown): boolean => {
+  const values = (summary as { projectionValues?: { conversationContinuation?: unknown } } | null | undefined)
+    ?.projectionValues
+  return typeof (values && values.conversationContinuation) === 'number'
+}
+
+/**
  * The Session the main view is showing, in the shell's own terms.
  *
  * The sessions list snapshot carries no `current` field: the shell records the

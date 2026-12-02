@@ -6,6 +6,7 @@ import { messageOf, writeClipboardText } from '../host.ts'
 import type { DeleteSessionResult } from '../host.ts'
 import { normPath, splitTitleSegs } from '../core/text.ts'
 import { ui } from '../platform.ts'
+import { forgetTab, saveTabs } from '../tabs.ts'
 import type { Translate } from '../core/time.ts'
 import type { BrowserSessionList, BrowserSessionRow, BrowserTreeNode, BrowserWorkspaceGroup } from './model.ts'
 
@@ -129,6 +130,9 @@ const submitSessionDelete = async (session: { id: string; blank?: boolean }): Pr
   setDeleting(true)
   try {
     const result = await deleteSession(session.id)
+    // The Session is gone, so its chip could only navigate nowhere: drop it
+    // (and its pin) instead of leaving a dead tab in the strip.
+    saveTabs(forgetTab(session.id).tabs)
     actions.assignSessionSection(session.id, null)
     setDialog(null)
     setNotice(t('session.delete.done'))

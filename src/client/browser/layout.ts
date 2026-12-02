@@ -6,6 +6,8 @@ import { CalendarDaysIcon16, ListIcon16, ListTreeIcon16, icon } from '../icons.t
 import { CustomizeDialog } from '../customize.ts'
 import { E, ui } from '../platform.ts'
 import { cls } from '../core/text.ts'
+import { PULSE_COLORS, STATE_ORDER, countsTotal } from '../rows.ts'
+import type { SessionState, StatusCounts } from '../rows.ts'
 import type { ViewMode } from '../core/view.ts'
 import type { WorkspaceGroup } from '../store.ts'
 import type { CtxItem } from './menu.ts'
@@ -46,6 +48,11 @@ export interface LayoutInput {
   rowKeys?: ReadonlyArray<string>
   /** False while the session list is still settling (no animation that pass). */
   ready?: boolean
+  /** Visible sessions per status state (chip labels). */
+  stateCounts: StatusCounts
+  /** The active status chip, or null for "all". */
+  stateFilter: SessionState | null
+  pickStateFilter: (state: SessionState | null) => void
   sessionSectionOf: any
   setCtx: any
   setCtxSubmenu: any
@@ -78,7 +85,7 @@ export interface LayoutInput {
 
 export function createLayout(input: LayoutInput) {
   const {
-    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, rowKeys, ready, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, rowKeys, ready, pickStateFilter, stateCounts, stateFilter, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
   } = input
 
 /* --------------------------- dialogs --------------------------- */
@@ -115,6 +122,42 @@ export function createLayout(input: LayoutInput) {
     }
     return E('div', { className: 'bw-tree', role: 'tree', 'aria-label': t('title') }, bodyRows)
   }
+  // Status chips: one per state that actually holds a session right now, plus
+  // "all" once something is filtered. Filtering never reorders anything — it
+  // only hides rows, so switching a chip off restores the exact same tree.
+  const statusBar = (() => {
+    // Callers that predate the chips (and tests that render the frame alone)
+    // pass no totals: an empty bar is the correct degenerate answer.
+    const counts = stateCounts || ({} as StatusCounts)
+    const live = STATE_ORDER.filter(state => (counts[state] || 0) > 0)
+    if (live.length === 0 && !stateFilter) return null
+    // The "all" chip is a reset, not a bucket: only the state chips carry a
+    // number, and only for sessions that actually are in that state.
+    const chip = (state: SessionState | null, count: number) => {
+      const active = stateFilter === state
+      const label = state === null ? t('filter.all') : t('state.short.' + state)
+      const text = state === null ? label : label + ' ' + String(count)
+      return E('button', {
+        key: state === null ? 'all' : state,
+        type: 'button',
+        className: cls('bw-filter-chip', active && 'bw-filter-chip-on'),
+        'aria-pressed': active,
+        'aria-label': text,
+        title: text,
+        onClick: () => pickStateFilter(active ? null : state),
+      },
+        state === null
+          ? null
+          : E('span', { className: 'bw-filter-dot', style: { background: PULSE_COLORS[state] } }),
+        E('span', { className: 'bw-filter-label' }, label),
+        state === null ? null : E('span', { className: 'bw-filter-count' }, String(count)),
+      )
+    }
+    return E('div', { className: 'bw-filter-bar', role: 'group', 'aria-label': t('filter.label') },
+      chip(null, countsTotal(counts)),
+      ...live.map(state => chip(state, counts[state] || 0)),
+    )
+  })()
   if (!wide) {
     return E('div', { className: 'bw-rail' },
       StyleNode(),
@@ -289,6 +332,7 @@ export function createLayout(input: LayoutInput) {
       E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': withHint(t('search.label'), 'session.search'), title: withHint(t('search.label'), 'session.search'), onClick: () => openSearch() }, icon('IconSearchOutline16')),
       E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': withHint(t('add'), 'workspace.add'), title: withHint(t('add'), 'workspace.add'), onClick: () => { setFlowParent(''); setFlowOpen(true) } }, icon('IconProjectAddOutline16')),
     ),
+    statusBar,
     treeList(),
     E(BetterFlow, {
       open: flowOpen,

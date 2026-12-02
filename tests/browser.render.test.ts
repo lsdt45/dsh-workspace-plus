@@ -341,12 +341,46 @@ const STATUS_STORE = new Map([
 ])
 
 test('live status comes from the host status store, not the list snapshot', () => {
-  const tree = renderWith({ prefs: {}, items: STATUS_ITEMS, sessions: STATUS_SESSIONS, pinned: [], statuses: STATUS_STORE })
+  // The needs-you overview repeats a waiting row on purpose (its own test
+  // below); this one is about the dot the tree row draws, so it starts with
+  // the overview switched off.
+  const tree = renderWith({ prefs: { pendingOverview: false }, items: STATUS_ITEMS, sessions: STATUS_SESSIONS, pinned: [], statuses: STATUS_STORE })
   assert.equal(findByClass(tree, /bw-state-dot/).filter((el) => el.props.style.background === '#ff9f45').length, 1, 'the running session must draw the orange dot')
   assert.equal(countByClass(tree, /bw-pulse/), 1, 'only the running dot breathes')
   const colors = findByClass(tree, /bw-state-dot/).map((el) => el.props.style.background).sort()
   assert.deepEqual(colors, ['#3fb950', '#d29922', '#ff9f45'], 'unread -> green, pending -> amber, running -> orange')
   assert.deepEqual(findByClass(tree, /bw-state-dot/).map((el) => el.props.style.width), [6, 6, 6], 'every state draws the same diameter')
+})
+
+test('the needs-you overview repeats the waiting session under its own row key', () => {
+  const tree = renderWith({ prefs: {}, items: STATUS_ITEMS, sessions: STATUS_SESSIONS, pinned: [], statuses: STATUS_STORE })
+  assert.equal(findByClass(tree, /bw-pending-section/).length, 1, 'the overview is rendered above the tree')
+  // Waiting is the only state the overview collects here.
+  const amber = findByClass(tree, /bw-state-dot/).filter((el) => el.props.style.background === '#d29922')
+  assert.equal(amber.length, 2, 'the tree row plus its overview copy')
+  const keys = findByClass(tree, /bw-session-row/).map((el) => el.props['data-row-key'])
+  assert.ok(keys.includes('p1'), 'the tree row keeps its own key')
+  assert.ok(keys.includes('p1-pending'), 'the overview copy needs a distinct key for the FLIP tracker')
+})
+
+test('a failed turn draws the red dot and counts as a needs-you row', () => {
+  const sessions = {
+    byId: {
+      f1: { id: 'f1', title: 'failed turn', updatedAt: Date.now(), cwd: '/repos/app', projectionValues: { conversationContinuation: 12 } },
+    },
+    ids: ['f1'],
+    current: undefined,
+  }
+  const items = [{ workspaceId: 'w1', title: 'web/app', path: '/repos/app', sessionIds: ['f1'] }]
+  const tree = renderWith({ prefs: { pendingOverview: false }, items, sessions, pinned: [], statuses: new Map([['f1', {}]]) })
+  const dots = findByClass(tree, /bw-state-dot/)
+  assert.equal(dots.length, 1)
+  assert.equal(dots[0].props.style.background, '#f85149', 'a failed turn is red, not green')
+  // Collapsed, the workspace reports the number behind the glow.
+  const collapsed = renderWith({ prefs: { pendingOverview: false }, items, sessions, pinned: [], statuses: new Map([['f1', {}]]), store: { sessionsExpanded: { w1: false } } })
+  const pill = findByClass(collapsed, /bw-count-pill/)
+  assert.equal(pill.length, 1, 'the collapsed container carries a count pill')
+  assert.equal(pill[0].props.title, '1 state.short.failed')
 })
 
 test('a running subagent keeps its parent row on the running dot', () => {

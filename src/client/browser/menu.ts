@@ -48,6 +48,10 @@ export interface MenuInput {
   items: any
   keyOf: any
   openDirectory: any
+  /** Whether the "needs you" overview lists archived sessions too. */
+  pendingArchived: boolean
+  /** Whether the "needs you" overview is shown at all. */
+  pendingOverview: boolean
   pinnedSet: ReadonlySet<string>
   refreshPage: any
   renameSession: any
@@ -65,13 +69,15 @@ export interface MenuInput {
   t: any
   timeDirection: TimeDirection
   timeSorted: boolean
+  togglePendingArchived: () => void
+  togglePendingOverview: () => void
   unarchiveSession: any
   viewMode: ViewMode
 }
 
 export function createMenu(input: MenuInput) {
   const {
-    actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, toggleSessionPin, unarchiveSession, viewMode
+    actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pendingArchived, pendingOverview, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, togglePendingArchived, togglePendingOverview, toggleSessionPin, unarchiveSession, viewMode
   } = input
 
 /* ------------------------- context menu ------------------------ */
@@ -96,6 +102,18 @@ const ctxItems = (): CtxItem[] => {
     }
     items.push({ sep: true }, { heading: t('view.filter') })
     for (const filter of ARCHIVED_FILTERS) items.push(choice('view-filter-' + filter, 'view.filter.' + filter, archivedFilter === filter))
+    // The overview is a view surface, not a preference buried in settings: the
+    // × that hides it has to leave a way back, and this is it.
+    items.push({ sep: true }, {
+      id: 'view-pending', label: t('view.pending'), role: 'menuitemcheckbox', checked: pendingOverview,
+      leading: pendingOverview ? icon('IconCheckOutline16', 14) : null,
+    })
+    // The needs-you block has its own archive rule: an archived conversation is
+    // one the user already put away, so it stays out until asked for here.
+    items.push({
+      id: 'view-pending-archived', label: t('view.pendingArchived'), role: 'menuitemcheckbox', checked: pendingArchived,
+      leading: pendingArchived ? icon('IconCheckOutline16', 14) : null,
+    })
     return items
   }
   if (ctx.kind === 'folder') {
@@ -193,6 +211,16 @@ const handleCtxPick = (id: string) => {
     return
   }
   setCtxSubmenu(null)
+  if (current.kind === 'view' && id === 'view-pending') {
+    togglePendingOverview()
+    setCtx(null)
+    return
+  }
+  if (current.kind === 'view' && id === 'view-pending-archived') {
+    togglePendingArchived()
+    setCtx(null)
+    return
+  }
   if (current.kind === 'view' && id.startsWith('view-')) {
     const mode = id.slice('view-'.length)
     if ((VIEW_MODES as readonly string[]).includes(mode)) actions.setViewMode(mode)

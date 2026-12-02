@@ -26,12 +26,13 @@ import type { Translate } from './core/time.ts'
 import { currentSessionIdOf, sessionTitleOf } from './core/view.ts'
 import { StyleNode } from './ui/base.ts'
 import { IDLE_DOT, PULSE_COLORS, SessionHoverCard, StatusDot, sessionStateOf } from './rows.ts'
+import { failedTurnOf } from './core/view.ts'
 import { useHoverTip } from './ui/tooltip.ts'
 import { useGitBranch } from './ui/branch.ts'
 import { branchCache } from './git-branch.ts'
 import { useTabReorder } from './browser/dnd.ts'
-import { CheckIcon16, ChevronDownIcon16, PlusIcon16 } from './icons.ts'
-import { closeTab, moveTab, reconcileTabs, reportSyncedSession, saveTabs, scrollDeltaFor, setActiveTab, stripFillWidth, subscribeTabs, tabsActive, tabsSnapshot, takeWorkspaceSwitch } from './tabs.ts'
+import { CheckIcon16, ChevronDownIcon16, PinIcon16, PlusIcon16 } from './icons.ts'
+import { closeTab, isTabPinned, moveTab, pinnedTabsSnapshot, reconcileTabs, reportSyncedSession, saveTabs, scrollDeltaFor, setActiveTab, stripFillWidth, subscribeTabs, tabsActive, tabsSnapshot, takeWorkspaceSwitch } from './tabs.ts'
 
 /**
  * Bridge to the sidebar's session menu.
@@ -69,6 +70,13 @@ function useTabs(): string[] {
   const [tabs, setTabs] = React.useState(() => tabsSnapshot())
   React.useEffect(() => subscribeTabs(() => setTabs(tabsSnapshot())), [])
   return tabs
+}
+
+/** Re-render when a tab is pinned or unpinned (the pin list is module state). */
+function usePinnedTabs(): string[] {
+  const [pinned, setPinned] = React.useState(() => pinnedTabsSnapshot())
+  React.useEffect(() => subscribeTabs(() => setPinned(pinnedTabsSnapshot())), [])
+  return pinned
 }
 
 /** Stable dependency for hosts whose workspace store carries no archive list. */
@@ -596,6 +604,7 @@ export function TabsOverflowMenu(props: TabsOverflowMenuProps) {
         tabs.map((id, index) => {
           const active = id === activeId
           const state = stateOf(id)
+          const pinned = isTabPinned(id)
           return E('div', {
             key: id,
             className: cls('bw-tabs-menu-row', active && 'bw-tabs-menu-row-active', index === activeIndex && 'bw-tabs-menu-row-cursor'),
@@ -614,18 +623,21 @@ export function TabsOverflowMenu(props: TabsOverflowMenuProps) {
             statusDots
               ? (state ? E(StatusDot, { state, label: t('tabs.' + state) }) : E('span', { className: 'bw-tabs-menu-dot', 'aria-hidden': 'true' }))
               : null,
+            pinned ? E('span', { className: 'bw-tab-pin', 'aria-hidden': 'true' }, E(PinIcon16, { size: 10 })) : null,
             E('span', { className: 'bw-tabs-menu-label' }, titleOf(id)),
             active ? E(CheckIcon16, { size: 13, className: 'bw-tabs-menu-check' }) : null,
-            E('button', {
-              type: 'button',
-              className: 'bw-tabs-menu-close',
-              'aria-label': t('tabs.close'),
-              title: t('tabs.close'),
-              onClick: (event: any) => {
-                event.stopPropagation()
-                onCloseTab(event, id)
-              },
-            }, '×'),
+            pinned
+              ? null
+              : E('button', {
+                type: 'button',
+                className: 'bw-tabs-menu-close',
+                'aria-label': t('tabs.close'),
+                title: t('tabs.close'),
+                onClick: (event: any) => {
+                  event.stopPropagation()
+                  onCloseTab(event, id)
+                },
+              }, '×'),
           )
         }),
       ),
@@ -671,6 +683,9 @@ export function TabsStrip(props: TabsStripProps) {
   useTabsSurface(showTabs)
   useChipsAfterNav(showTabs)
   const stored = useTabs()
+  // Subscribes the strip to pin changes; the Set is what the chips read so a
+  // re-render costs one lookup instead of a linear scan per chip.
+  const pinnedIds = new Set(usePinnedTabs())
   // Reordering is dnd.js' job (the same HTML5 drag the sidebar rows use); the
   // strip only commits the move into its own store.
   // Live reordering is its own preview: no drop-target highlight, which used to
@@ -757,20 +772,27 @@ export function TabsStrip(props: TabsStripProps) {
     const cwd = String((summary && summary.cwd) || (workspace && workspace.path) || '').trim()
     return { name, cwd }
   }
+  // The status fields one chip reads, built once for both the dot and the card
+  // so the two can never disagree on a state.
+  const statusFieldsOf = (id: string) => {
+    const status = statuses && typeof statuses.get === 'function' ? statuses.get(id) : undefined
+    const summary = sessions && sessions.byId ? sessions.byId[id] : undefined
+    return {
+      pending: status && status.pendingInteraction ? status.pendingInteraction.kind : undefined,
+      running: status ? status.running === true : !!(summary && summary.running),
+      completed: status ? status.completionUnread === true : !!(summary && summary.completed),
+      failed: failedTurnOf(summary),
+    }
+  }
   // The chip's status line for its hover card: the same state machine the row
   // dots use, worded the way the sidebar card words it.
   const chipStatusOf = (id: string): { label: string; color: string } => {
-    const status = statuses && typeof statuses.get === 'function' ? statuses.get(id) : undefined
-    const summary = sessions && sessions.byId ? sessions.byId[id] : undefined
-    const pending = status && status.pendingInteraction ? status.pendingInteraction.kind : undefined
-    const state = sessionStateOf({
-      running: status ? status.running === true : !!(summary && summary.running),
-      completed: status ? status.completionUnread === true : !!(summary && summary.completed),
-      pending,
-    }, sessionId === id)
+    const fields = statusFieldsOf(id)
+    const state = sessionStateOf(fields, sessionId === id)
     if (state === null) return { label: t('status.idle'), color: IDLE_DOT }
-    if (state === 'warning') return { label: t('status.' + (pending === 'plan-review' ? 'planReview' : (pending || 'approval'))), color: PULSE_COLORS.warning }
+    if (state === 'warning') return { label: t('status.' + (fields.pending === 'plan-review' ? 'planReview' : (fields.pending || 'approval'))), color: PULSE_COLORS.warning }
     if (state === 'ongoing') return { label: t('status.running'), color: PULSE_COLORS.ongoing }
+    if (state === 'failed') return { label: t('status.failed'), color: PULSE_COLORS.failed }
     return { label: t('status.completed'), color: PULSE_COLORS.done }
   }
   // Hover card on the chips: the same card the sidebar rows open (SessionHoverCard),
@@ -808,15 +830,7 @@ export function TabsStrip(props: TabsStripProps) {
     prefer: 'below',
     onShow: () => { if (chipTipState.current.cwd) branchCache.ensure([chipTipState.current.cwd]) },
   })
-  const stateOf = (id: string) => {
-    const status = statuses && typeof statuses.get === 'function' ? statuses.get(id) : undefined
-    const summary = sessions && sessions.byId ? sessions.byId[id] : undefined
-    return sessionStateOf({
-      running: status ? status.running === true : !!(summary && summary.running),
-      completed: status ? status.completionUnread === true : !!(summary && summary.completed),
-      pending: status && status.pendingInteraction ? status.pendingInteraction.kind : undefined,
-    }, sessionId === id)
-  }
+  const stateOf = (id: string) => sessionStateOf(statusFieldsOf(id), sessionId === id)
   const switchTo = (id: string) => {
     setActiveTab(id)
     if (typeof open === 'function' && id !== sessionId) open(id)
@@ -824,6 +838,9 @@ export function TabsStrip(props: TabsStripProps) {
   const closeOne = (event: any, id: string) => {
     event.stopPropagation()
     event.preventDefault()
+    // A pinned tab has no close control and ignores middle-click: the pin is
+    // the user's "keep this page" promise, and only its menu can lift it.
+    if (isTabPinned(id)) return
     const result = closeTab(tabs, id, sessionId)
     saveTabs(result.tabs)
     if (result.next) switchTo(result.next)
@@ -885,6 +902,7 @@ export function TabsStrip(props: TabsStripProps) {
         const active = sessionId === id
         const state = stateOf(id)
         const title = titleOf(id)
+        const chipPinned = pinnedIds.has(id)
         // Inline as well as the class: the shell's stylesheet order is out of our
         // hands, and the active tab must be unmistakable either way.
         // Quiet, native-looking active state: the same 2px underline and brand
@@ -895,7 +913,7 @@ export function TabsStrip(props: TabsStripProps) {
         // repeats the full title plus directory, time, branch and status.
         return E('div', {
           key: id,
-          className: cls('bw-tab', active && 'bw-tab-active', draggingId === id && 'bw-tab-dragging'),
+          className: cls('bw-tab', active && 'bw-tab-active', chipPinned && 'bw-tab-pinned', draggingId === id && 'bw-tab-dragging'),
           'data-bw-active': active ? '1' : '0',
           'data-bw-tab-id': id,
           role: 'tab',
@@ -920,6 +938,8 @@ export function TabsStrip(props: TabsStripProps) {
           },
           onMouseLeave: chipTip.attach.onMouseLeave,
           onClick: () => switchTo(id),
+          // Middle click closes, the way every browser tab strip does.
+          onAuxClick: (event: any) => { if (event.button === 1) closeOne(event, id) },
           onKeyDown: (event: any) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()
@@ -943,15 +963,18 @@ export function TabsStrip(props: TabsStripProps) {
               ? E(StatusDot, { state, label: t('tabs.' + state) })
               : E('span', { className: 'bw-tab-dot', 'aria-hidden': 'true' }))
             : null,
+          chipPinned ? E('span', { className: 'bw-tab-pin', 'aria-hidden': 'true' }, E(PinIcon16, { size: 10 })) : null,
           E('span', { className: 'bw-tab-label', style: active ? { color: 'var(--dsw-alias-brand-primary, #5b8def)', fontWeight: 600 } : undefined }, title),
-          E('button', {
-            type: 'button',
-            className: 'bw-tab-close',
-            draggable: false,
-            'aria-label': t('tabs.close'),
-            title: t('tabs.close'),
-            onClick: (event: any) => closeOne(event, id),
-          }, '×'),
+          chipPinned
+            ? null
+            : E('button', {
+              type: 'button',
+              className: 'bw-tab-close',
+              draggable: false,
+              'aria-label': t('tabs.close'),
+              title: t('tabs.close'),
+              onClick: (event: any) => closeOne(event, id),
+            }, '×'),
         )
       }),
     ),

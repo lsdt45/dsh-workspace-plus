@@ -270,6 +270,13 @@ window.__ModuleLoader__.load({
       // cost the reader the page they had open. Turning it off restores the
       // original replace-in-place gesture; Shift always means the other one.
       const newTabOnClick = prefsMap.newTabOnClick !== false
+      // "Waiting for you" overview: on by default, collapsible, and switchable
+      // off for good (the × hides it, the view menu brings it back).
+      const pendingOverview = prefsMap.pendingOverview !== false
+      const pendingOpen = prefsMap.pendingOpen !== false
+      // Archived means "put away"; the needs-you list leaves those out unless
+      // the user asks for them. Independent from the tree's archive filter.
+      const pendingArchived = prefsMap.pendingArchived === true
       const archivedSet = new Set<string>(archivedSessionIds || [])
       // Same shape as the official row: the status store wins when it reports a
       // running flag, and the list snapshot covers the sessions the store has
@@ -293,6 +300,9 @@ window.__ModuleLoader__.load({
         return segs.length > 0 ? segs[segs.length - 1] : (workspace.leaf || '')
       }
 
+      // The status chip is a transient view of one sitting, not a preference:
+      // it resets on reload instead of hiding half the tree on the next launch.
+      const [stateFilter, setStateFilter] = React.useState(null)
       const [flowOpen, setFlowOpen] = React.useState(false)
       const [flowParent, setFlowParent] = React.useState('') // parent path prefill for the add-workspace flow (context menu entry)
       const [dialog, setDialog] = React.useState(null) // { kind, ... }
@@ -544,14 +554,15 @@ window.__ModuleLoader__.load({
 
       // unchanged, so the rest of this component reads as before.
       const {
-        accounted, workspaceIndexOf, sessionRowOf, ungrouped,
+        accounted, workspaceIndexOf, sessionRowOf, stateOfRow, stateCounts, pendingRows, rowsCounts, ungrouped,
         sectionedSessions, visibleItems, workspaceRecency, recency, projectItems, tree,
-        sessionsOf, nodePulseOf, wsPulseOf, wsAllPulseOf,
-        folderPulseOf, folderExpanded, sessionsOpenOf, sessionGroupOpen,
+        sessionsOf, nodePulseOf, wsPulseOf, wsAllPulseOf, nodeCountsOf, wsAllCountsOf, wsCountsOf,
+        folderPulseOf, folderCountsOf, folderCountsShown, nodeCountsShown,
+        folderExpanded, sessionsOpenOf, sessionGroupOpen,
       } = createBrowserModel({
         items, list, archivedSet, archivedFilter, subCounts, pending, statuses, t,
         sessionSectionOf, drag, sortOrder, viewMode, storeFolders, compactChains,
-        workspaceGroupOf, statusPulse, expandedMap, sessionsExpandedMap, sessionGroupsMap,
+        workspaceGroupOf, statusPulse, stateFilter, pendingArchived, expandedMap, sessionsExpandedMap, sessionGroupsMap,
         userTitleIds: titleSourceRouteUnavailable ? undefined : userTitleIds,
         titleMemory: storedTitles,
       })
@@ -643,16 +654,28 @@ window.__ModuleLoader__.load({
         archivedSet, assignSessionSection, assignWorkspaceGroup, automaticSort, drag, fail, findTreeNode, groupedView, insertSessionBefore, insertWorkspaceBefore, items, pinnedSet, recency, renameByUser, renameWorkspace, sessionsOf, setDrag, tree, viewMode, visibleItems, workspaceGroupOf, workspaceGroups, wsDragArmTimer
       })
 
+      // Two prefs back the overview: whether it exists, and whether it is open.
+      // Both go through the store action so they survive a reload like every
+      // other view preference.
+      const setPref = (key: string, value: unknown) => {
+        if (actions && typeof actions.setPref === 'function') actions.setPref(key, value)
+      }
+      const togglePending = (next: boolean) => setPref('pendingOpen', next)
+      const hidePendingOverview = () => setPref('pendingOverview', false)
+      const togglePendingOverview = () => setPref('pendingOverview', !pendingOverview)
+      const togglePendingArchived = () => setPref('pendingArchived', !pendingArchived)
+      const hidePendingArchived = () => setPref('pendingArchived', false)
+
       const {
         bodyRows, isEmpty, pinnedTray, rowKeys, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf
       } = createTreeView({
-        actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin: hostPinToggle, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
+        actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderCountsShown, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodeCountsShown, nodePulseOf, now, open, openCtx, pendingArchived, hidePendingArchived, pendingOpen, pendingOverview, pendingRows, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, rowsCounts, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePending, hidePendingOverview, togglePin: hostPinToggle, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsAllCountsOf, wsCountsOf, wsDropHalf, wsDropInto, wsPulseOf
       })
 
       const {
         ctxItems, handleCtxPick
       } = createMenu({
-        actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, unarchiveSession, viewMode,
+        actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pendingArchived, pendingOverview, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, togglePendingArchived, togglePendingOverview, unarchiveSession, viewMode,
         // Only the fallback panel (a host without the shared menu registry)
         // draws a pin entry; on the current host the shipped contribution owns
         // the pin. The tray itself reads the host pin either way.
@@ -668,7 +691,7 @@ window.__ModuleLoader__.load({
       })
 
       const { render: renderLayout } = createLayout({
-        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickStateFilter: (state: any) => setStateFilter(state), stateCounts, stateFilter, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
       })
 
       // Publish the facts the plugin's Session-menu contribution reads. The
@@ -687,6 +710,7 @@ window.__ModuleLoader__.load({
           checkDelete: typeof checkDelete === 'function' ? () => Promise.resolve(checkDelete()) : null,
           copyText: (text: string, doneKey: string) => { void copySessionText(text, doneKey) },
           openDirectory: typeof openDirectory === 'function' ? (path: string) => openDirectory(path) : null,
+          openSession: typeof open === 'function' ? (sessionId: string) => open(sessionId) : null,
           openDialog: (dialog: unknown) => { setDialog(dialog) },
           openCustomize: (target: unknown) => { setCustomize(target) },
           fail: (reason: unknown) => { fail(messageOf(reason)) },

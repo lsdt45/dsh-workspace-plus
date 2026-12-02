@@ -8,8 +8,8 @@
  * store, so tabs must not depend on it.
  */
 
-/** How many sessions stay open at once; opening one more drops the oldest. */
-export const MAX_TABS = 12
+/** How many sessions stay open at once; opening one more drops the oldest unpinned one. */
+export const MAX_TABS = 50
 
 /** localStorage key, versioned like the view store. */
 const STORAGE_KEY = 'dsh.betterWorkspace.tabs.v1'
@@ -127,7 +127,25 @@ export function openTab(tabs: unknown, sessionId: unknown): string[] {
   const list = normalizeTabs(tabs)
   if (!id || list.includes(id)) return list
   list.push(id)
-  return list.length > MAX_TABS ? list.slice(list.length - MAX_TABS) : list
+  return trimToCap(list)
+}
+
+/**
+ * Drop the oldest UNPINNED tabs until the list fits the cap.
+ *
+ * A pinned tab is the user's explicit "keep this one"; evicting it because the
+ * strip happened to be full would silently undo that. Only when every tab is
+ * pinned does the oldest one go.
+ */
+function trimToCap(list: string[]): string[] {
+  if (list.length <= MAX_TABS) return list
+  let extra = list.length - MAX_TABS
+  for (let at = 0; at < list.length && extra > 0;) {
+    if (isTabPinned(list[at])) { at += 1; continue }
+    list.splice(at, 1)
+    extra -= 1
+  }
+  return extra > 0 ? list.slice(list.length - MAX_TABS) : list
 }
 
 /**
@@ -144,6 +162,12 @@ export function replaceTab(tabs: unknown, previousId: unknown, nextId: unknown):
   const list = normalizeTabs(tabs)
   if (!next) return list
   if (!list.length) return [next]
+  // A pinned tab is never replaced. Replace gestures (Shift+click, the
+  // "replace in place" preference, a workspace switch, a fork landing) would
+  // otherwise swap the pinned page out of its slot and saveTabs would then
+  // prune the pin — the promise the pin exists for. Open the new session in a
+  // tab of its own instead.
+  if (prev && isTabPinned(prev)) return openTab(list, next)
   const at = prev ? list.indexOf(prev) : -1
   if (at < 0) return list.includes(next) ? list : openTab(list, next)
   if (list.includes(next)) return list.filter((id) => id !== prev)
@@ -356,10 +380,61 @@ export function closeTab(tabs: unknown, sessionId: unknown, activeSessionId?: un
   const id = tabIdOf(sessionId)
   const list = normalizeTabs(tabs)
   const at = list.indexOf(id)
-  if (at < 0) return { tabs: list, next: null }
+  // A pinned tab is closed through its menu, never by a stray x / middle click:
+  // the chip hides the close control, and this guard covers every other caller.
+  if (at < 0 || isTabPinned(id)) return { tabs: list, next: null }
   const rest = list.filter((entry) => entry !== id)
   const wasActive = tabIdOf(activeSessionId) === id
   const next = wasActive ? rest[Math.min(at, rest.length - 1)] || null : null
+  return { tabs: rest, next }
+}
+
+
+/**
+ * Close every tab except one, keeping pinned tabs.
+ *
+ * The pinned set is what makes this different from "close all": a tab the user
+ * pinned survives no matter which tab the menu was opened on.
+ */
+export function closeOtherTabs(tabs: unknown, keepId: unknown): string[] {
+  const keep = tabIdOf(keepId)
+  return normalizeTabs(tabs).filter((id) => id === keep || isTabPinned(id))
+}
+
+/**
+ * Close the tabs opened BEFORE the active one ("history"), keeping pinned tabs
+ * and everything at or after the active tab.
+ */
+export function closeHistoryTabs(tabs: unknown, activeId: unknown): string[] {
+  const list = normalizeTabs(tabs)
+  const at = list.indexOf(tabIdOf(activeId))
+  if (at <= 0) return list
+  return list.filter((id, index) => index >= at || isTabPinned(id))
+}
+
+/**
+ * Drop a tab because its Session is gone (deleted in the host or the plugin).
+ *
+ * Unlike {@link closeTab} this ignores the pin: a pinned tab whose Session no
+ * longer exists could never navigate anywhere. Its pin entry goes with it.
+ */
+export function forgetTab(sessionId: unknown): CloseTabResult {
+  const id = tabIdOf(sessionId)
+  const list = normalizeTabs(tabList)
+  if (!id) return { tabs: list, next: null }
+  if (pinnedList.includes(id)) {
+    pinnedList = pinnedList.filter((entry) => entry !== id)
+    persistPinned()
+  }
+  const at = list.indexOf(id)
+  if (at < 0) return { tabs: list, next: null }
+  const rest = list.filter((entry) => entry !== id)
+  const wasActive = tabIdOf(activeTab) === id
+  const next = wasActive ? rest[Math.min(at, rest.length - 1)] || null : null
+  // The deleted Session cannot stay the active chip: the next sidebar click
+  // would otherwise seed an empty tab list with this dead id (tabsForClick's
+  // "first sync" branch) and write it back to storage as an unreachable tab.
+  if (wasActive) setActiveTab(next)
   return { tabs: rest, next }
 }
 
@@ -376,7 +451,27 @@ function loadTabs(): string[] {
   }
 }
 
+const PINNED_KEY = 'dsh.betterWorkspace.tabs.pinned.v1'
+
+/** Read the persisted pinned ids; a browser without storage starts empty. */
+function loadPinned(): string[] {
+  try {
+    const raw = globalThis.localStorage ? globalThis.localStorage.getItem(PINNED_KEY) : null
+    return raw ? normalizeTabs(JSON.parse(raw)) : []
+  } catch {
+    return []
+  }
+}
+
+function persistPinned(): void {
+  try {
+    if (globalThis.localStorage) globalThis.localStorage.setItem(PINNED_KEY, JSON.stringify(pinnedList))
+  } catch {}
+}
+
 let tabList: string[] = loadTabs()
+/** Pinned tabs: kept by "close others", by cap eviction and by history pruning. */
+let pinnedList: string[] = loadPinned()
 /** The session the shell is showing; written by the sidebar, read by the strip. */
 let activeTab: string | null = null
 const listeners = new Set<() => void>()
@@ -391,15 +486,49 @@ export function tabsActive(): string | null {
   return activeTab
 }
 
+/** Wake every subscriber; a listener that throws must not stop the others. */
+function notify(): void {
+  for (const listener of [...listeners]) {
+    try { listener() } catch {}
+  }
+}
+
 /** Record the session on screen; notifies only on change. */
 export function setActiveTab(value: unknown): string | null {
   const next = tabIdOf(value) || null
   if (next === activeTab) return activeTab
   activeTab = next
-  for (const listener of [...listeners]) {
-    try { listener() } catch {}
-  }
+  notify()
   return activeTab
+}
+
+/** Whether the tab is pinned (pinned tabs survive "close others" and cap eviction). */
+export function isTabPinned(value: unknown): boolean {
+  const id = tabIdOf(value)
+  return id !== '' && pinnedList.includes(id)
+}
+
+/** Pinned tab ids in pin order (a fresh array, safe to render). */
+export function pinnedTabsSnapshot(): string[] {
+  return pinnedList.slice()
+}
+
+/** Pin or unpin one tab; notifies subscribers only when the state changed. */
+export function setTabPinned(value: unknown, pinned: boolean): string[] {
+  const id = tabIdOf(value)
+  if (!id) return pinnedList.slice()
+  if (pinned === pinnedList.includes(id)) return pinnedList.slice()
+  pinnedList = pinned ? [...pinnedList, id] : pinnedList.filter((entry) => entry !== id)
+  persistPinned()
+  notify()
+  return pinnedList.slice()
+}
+
+/** Flip one tab's pin state; returns the new state. */
+export function toggleTabPin(value: unknown): boolean {
+  const next = !isTabPinned(value)
+  setTabPinned(value, next)
+  return next
 }
 
 /** Replace the whole list, persist it and wake every subscriber. */
@@ -411,9 +540,14 @@ export function saveTabs(value: unknown): string[] {
     try {
       if (globalThis.localStorage) globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
     } catch {}
-    for (const listener of [...listeners]) {
-      try { listener() } catch {}
+    // A closed tab cannot stay pinned: prune the pin list with the tab list so
+    // a later reopen does not inherit a pin the user never set again.
+    const alive = new Set(next)
+    if (pinnedList.some((id) => !alive.has(id))) {
+      pinnedList = pinnedList.filter((id) => alive.has(id))
+      persistPinned()
     }
+    notify()
   }
   return tabList.slice()
 }

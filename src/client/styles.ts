@@ -9,6 +9,14 @@ export const CSS_TEXT = [
   '.bw-input{width:100%;box-sizing:border-box;height:26px;background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.1));border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:6px;color:inherit;padding:0 8px;font-size:12px;outline:none;font-family:inherit}',
   '.bw-input:focus{border-color:var(--dsw-alias-brand-primary,#5b8def)}',
   '.bw-input::placeholder{color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
+  // Status chips: a fixed row under the header, one chip per state that holds a
+  // session. Chips only narrow the tree; they never reorder it.
+  '.bw-filter-bar{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 4px}',
+  '.bw-filter-chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,#9a9a9a);font:inherit;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap}',
+  '.bw-filter-chip:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));color:var(--dsw-alias-label-primary,#e6e6e6)}',
+  '.bw-filter-chip-on{background:var(--dsw-specific-sidebar-nav-item-active,rgba(91,141,239,.16));border-color:var(--dsw-alias-brand-primary,#5b8def);color:var(--dsw-alias-label-primary,#e6e6e6)}',
+  '.bw-filter-dot{flex:none;width:6px;height:6px;border-radius:50%}',
+  '.bw-filter-count{font-variant-numeric:tabular-nums;opacity:.8}',
   '.bw-tree{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;min-height:0}',
   '.bw-row{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:13px;color:var(--dsw-alias-label-primary,#e6e6e6);position:relative}',
   // Drop marker, copied from the shipped session rows: a 12px striped chevron
@@ -27,6 +35,12 @@ export const CSS_TEXT = [
   '.bw-chevron-open{transform:rotate(90deg)}',
   '.bw-row-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.bw-row-count{flex:none;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
+  // Collapsed-container state totals ("2 等待 · 1 完成"): the readable form of
+  // the breathing glow. Segments keep the dot colours; the separator is CSS so
+  // the DOM stays one span per state.
+  '.bw-count-pill{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}',
+  '.bw-count-pill .bw-count-seg{overflow:hidden;text-overflow:ellipsis}',
+  '.bw-count-pill .bw-count-seg + .bw-count-seg::before{content:" · ";color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
   '.bw-row-time{flex:none;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
   '.bw-schedule-badge{flex:none;display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary,#9a9a9a);margin:0 6px}',
   '.bw-row-actions{flex:none;display:none;align-items:center;gap:2px}',
@@ -35,7 +49,7 @@ export const CSS_TEXT = [
   '.bw-row-slot{display:inline-flex;align-items:center;gap:2px}',
   '.bw-row-trailing{flex:none;display:inline-flex;align-items:center;gap:2px;margin-left:4px}',
   '.bw-row:hover .bw-row-trailing{display:none}',
-  '.bw-row:hover .bw-row-time,.bw-row:hover .bw-row-count,.bw-row:hover .bw-schedule-badge{display:none}',
+  '.bw-row:hover .bw-row-time,.bw-row:hover .bw-row-count,.bw-row:hover .bw-count-pill,.bw-row:hover .bw-schedule-badge{display:none}',
   // Session-row hover bubble (ui/tooltip.js). Metrics and tokens mirror the
   // host primitives bubble; placement is the bubble's own top-left corner, set
   // beside the row like the Codex hover card — no translate to undo it.
@@ -186,6 +200,9 @@ export const CSS_TEXT = [
   '.bw-tab-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-caption,#8a8a8a);opacity:.55}',
   '.bw-tab-close{flex:none;appearance:none;border:0;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:1px 4px 2px;border-radius:4px;opacity:.45}',
   '.bw-tab:hover .bw-tab-close{opacity:1}',
+  // Pinned chips carry a pin glyph where the close control would be, and never
+  // grow a close control: the pin is the "keep this page" promise.
+  '.bw-tab-pin{flex:none;display:grid;place-items:center;color:var(--dsw-alias-label-tertiary,#9a9a9a)}',
   '.bw-tab-close:hover{background:var(--dsw-alias-bg-layer-3,rgba(127,127,127,.16));color:var(--dsw-alias-label-primary,#e6e6e6)}',
   // "New session" at the end of the row: the same quiet 24px hit target as the
   // overflow chevron, but always present (the chevron only appears on overflow).
@@ -377,6 +394,18 @@ export const CSS_TEXT = [
   '.bw-session-row-pinned{box-shadow:inset 2px 0 0 var(--dsw-alias-brand-primary,#5b8def);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 9%,transparent)}',
   '.bw-session-row-pinned:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 13%,transparent)}',
   '.bw-row-current.bw-session-row-pinned{background:color-mix(in srgb,var(--dsw-specific-sidebar-nav-item-active,rgba(91,141,239,.16)) 55%,var(--dsw-alias-brand-primary,#5b8def) 9%)}',
+  // "Needs you" overview: header + the same session rows as the tree, so the
+  // header carries the count even while collapsed. The × stays out of the way
+  // until the header is hovered.
+  '.bw-pending-section{flex:none;margin:0 0 4px;padding:0 0 4px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.18))}',
+  '.bw-pending-header{display:flex;align-items:center;gap:4px;padding:6px 4px 2px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-quaternary,#8a8a8a);user-select:none;cursor:pointer;border-radius:6px}',
+  '.bw-pending-header:hover{color:var(--dsw-alias-label-secondary,#b8b8b8)}',
+  '.bw-pending-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.bw-pending-flag{flex:none;font:inherit;font-size:10px;line-height:14px;padding:0 5px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:999px;background:transparent;color:var(--dsw-alias-label-quaternary,#8a8a8a);cursor:pointer}',
+  '.bw-pending-flag:hover{color:var(--dsw-alias-label-secondary,#b8b8b8);border-color:var(--dsw-alias-border-l2,rgba(127,127,127,.4))}',
+  '.bw-pending-header .bw-chevron{color:inherit}',
+  '.bw-pending-hide{width:18px;height:18px;opacity:0}',
+  '.bw-pending-header:hover .bw-pending-hide,.bw-pending-hide:focus-visible{opacity:1}',
   '.bw-pinned-section{flex:none;margin:0 6px 4px;padding:0 0 4px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.18))}',
   '.bw-pinned-header{display:flex;align-items:center;gap:5px;padding:8px 4px 3px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-quaternary,#8a8a8a);user-select:none}',
   '.bw-pinned-header .bw-pin-mark{color:var(--dsw-alias-label-quaternary,#8a8a8a)}',

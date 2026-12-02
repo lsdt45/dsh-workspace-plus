@@ -49,6 +49,8 @@ export interface SessionMenuHostState {
   checkDelete: (() => Promise<unknown>) | null
   copyText: ((text: string, doneKey: string) => void) | null
   openDirectory: ((path: string) => unknown) | null
+  /** Switch the main view to a session (tab actions land here after a close). */
+  openSession: ((sessionId: string) => unknown) | null
   openDialog: ((dialog: unknown) => void) | null
   openCustomize: ((target: unknown) => void) | null
   fail: ((reason: unknown) => void) | null
@@ -67,6 +69,7 @@ const emptyHost: SessionMenuHostState = {
   checkDelete: null,
   copyText: null,
   openDirectory: null,
+  openSession: null,
   openDialog: null,
   openCustomize: null,
   fail: null,

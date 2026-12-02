@@ -4,9 +4,9 @@ import { BTN } from '../ui/base.ts'
 import { BUCKET_ORDER, bucketOf } from '../core/time.ts'
 import type { TimeBucket, Translate } from '../core/time.ts'
 import { E } from '../platform.ts'
-import { FolderRow, SessionGroupRow, SessionRow, WorkspaceGroupRow, WorkspaceRow } from '../rows.ts'
-import type { SessionState, SlotRender } from '../rows.ts'
-import { PinIcon16 } from '../icons.ts'
+import { FolderRow, SessionGroupRow, SessionRow, WorkspaceGroupRow, WorkspaceRow, emptyCounts, mergeCounts } from '../rows.ts'
+import type { SessionState, SlotRender, StatusCounts } from '../rows.ts'
+import { PinIcon16, icon } from '../icons.ts'
 import { buildSessionTree, buildWorkspaceList, countSessionTree } from '../core/tree.ts'
 import type { SessionTreeNode, WorkspaceInput, WorkspaceRow as TreeWorkspaceRow } from '../core/tree.ts'
 import { currentSessionIdOf, orderRows } from '../core/view.ts'
@@ -22,6 +22,8 @@ export interface SessionRowOptions {
   workspaceTag?: string
   tagOnHover?: boolean
   tooltip?: boolean
+  /** Row-identity suffix for a second projection of the same session (tray/pending). */
+  keySuffix?: string
 }
 
 /** Everything the tree view renders from: the derived model, drag helpers and row preferences. */
@@ -50,6 +52,18 @@ export interface BrowserTreeViewInput {
   phase: string
   pinnedList: ReadonlyArray<unknown>
   pinnedSet: ReadonlySet<string>
+  /** Sessions waiting for the user (interaction or a failed turn), attention-first. */
+  pendingRows: ReadonlyArray<BrowserSessionRow>
+  /** The overview lists its rows (false keeps only the header). */
+  pendingOpen: boolean
+  /** The overview is currently allowed to include archived sessions. */
+  pendingArchived: boolean
+  /** Turn the archived inclusion off from the header tag. */
+  hidePendingArchived: () => void
+  /** The whole overview is switched off from the view menu. */
+  pendingOverview: boolean
+  togglePending: (open: boolean) => void
+  hidePendingOverview: () => void
   projectItems: ReadonlyArray<WorkspaceInput>
   recency: Map<string, number> | undefined
   rowStyleOf: (key: string) => any
@@ -91,11 +105,17 @@ export interface BrowserTreeViewInput {
   wsDropHalf: (workspaceId: string) => any
   wsDropInto: (path: string) => boolean
   wsPulseOf: (workspace: TreeWorkspaceRow) => SessionState | null
+  /** Collapsed-container state totals (null while the container is open). */
+  wsCountsOf: (workspace: WorkspaceInput) => StatusCounts | null
+  wsAllCountsOf: (workspace: WorkspaceInput) => StatusCounts
+  folderCountsShown: (node: BrowserTreeNode) => StatusCounts | null
+  nodeCountsShown: (key: string, node: SessionTreeNode) => StatusCounts | null
+  rowsCounts: (rows: ReadonlyArray<BrowserSessionRow>) => StatusCounts
 }
 
 export function createTreeView(input: BrowserTreeViewInput) {
   const {
-    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderExpanded, folderPulseOf, groupedView, isUserTitle, items, list, newTabOnClick, nodePulseOf, now, open, openCtx, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsDropHalf, wsDropInto, wsPulseOf
+    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderCountsShown, folderExpanded, folderPulseOf, groupedView, isUserTitle, items, list, newTabOnClick, nodeCountsShown, nodePulseOf, now, open, openCtx, hidePendingArchived, pendingArchived, pendingOpen, pendingOverview, pendingRows, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, rowsCounts, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePending, hidePendingOverview, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsAllCountsOf, wsCountsOf, wsDropHalf, wsDropInto, wsPulseOf
   } = input
 
 /* ---------------------------- rows ----------------------------- */
@@ -163,6 +183,7 @@ const renderSessionNode = (node: SessionTreeNode, workspaceId: string, depth: nu
       depth,
       expanded: open,
       pulse: (statusPulse && !open) ? nodePulseOf(group) : null,
+      counts: nodeCountsShown(key, group),
       count: countSessionTree(group),
       onToggle: () => { actions.setSessionGroupExpanded(key, !open) },
       onContextMenu: (e: any) => openCtx('sgroup', { workspaceId, path: group.path, name: group.name }, e),
@@ -196,7 +217,7 @@ const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId
   const inTray = o.inTray === true
   // One identity for the React key AND the animation tracker: the tray copy of
   // a session must not be confused with its in-workspace sibling.
-  const rowKey = String(session.id) + (inTray ? '-tray' : '')
+  const rowKey = String(session.id) + (o.keySuffix || (inTray ? '-tray' : ''))
   rowKeys.push(rowKey)
   return E(SessionRow, {
     key: rowKey,
@@ -270,6 +291,7 @@ const renderWorkspaceEntry = (entry: { workspace: TreeWorkspaceRow }, depth: num
     custStyle: rowStyleOf('workspace:' + workspace.workspaceId),
     iconMode: (styleEntry('workspace:' + workspace.workspaceId) || {}).icon || 'solid',
     pulse,
+    counts: wsCountsOf(workspace),
     t,
   })]
   rows.push(...renderSessionTree(workspace, depth + 1))
@@ -291,6 +313,7 @@ const renderPlainFolder = (node: BrowserTreeNode, depth: number): any[] => {
     custStyle: rowStyleOf('folder:' + node.path),
     iconMode: (styleEntry('folder:' + node.path) || {}).icon || 'solid',
     pulse: expanded ? null : folderPulseOf(node),
+    counts: folderCountsShown(node),
     t,
   })]
   if (expanded) {
@@ -314,6 +337,58 @@ const renderPinnedSection = (rows: BrowserSessionRow[]) => E('div', { key: 'pinn
   rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || undefined, { pinned: true, inTray: true, workspaceTag: s.workspaceTag, tooltip: true })),
 )
 
+/**
+ * "Waiting for you" overview: the sessions that need a human right now, listed
+ * above the tree so they are not hunted for inside collapsed folders. Rows are
+ * the ordinary session rows (same click, same menu, same hover card) keyed with
+ * a "-pending" suffix — the same session legitimately appears twice, and the
+ * shipped FLIP tracker must see two distinct keys. Collapsing keeps the header
+ * (the count is the point); the × switches the whole section off, and the view
+ * menu turns it back on.
+ */
+const renderPendingSection = (rows: ReadonlyArray<BrowserSessionRow>) => {
+  const open = pendingOpen
+  return E('div', { key: 'pending-section', className: 'bw-pending-section' },
+    E('div', {
+      className: 'bw-pending-header',
+      role: 'button', tabIndex: 0, 'aria-expanded': open,
+      title: t('pending.toggle'),
+      onClick: () => togglePending(!open),
+      onKeyDown: (event: any) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); togglePending(!open) }
+      },
+    },
+      E('span', { className: 'bw-chevron' + (open ? ' bw-chevron-open' : '') }, icon('IconTriangleRightFill14', 14)),
+      E('span', { className: 'bw-pending-title' }, t('pending.header')),
+      // Archived rows only appear when the switch says so; the tag explains
+      // why they are here instead of leaving the user guessing.
+      pendingArchived
+        ? E('button', {
+          type: 'button', className: 'bw-pending-flag', title: t('view.pendingArchived'),
+          onClick: (event: any) => { event.stopPropagation(); hidePendingArchived() },
+        }, t('pending.archivedBadge'))
+        : null,
+      E('span', { className: 'bw-row-count' }, String(rows.length)),
+      E('button', {
+        type: 'button', className: 'bw-icon-btn bw-pending-hide',
+        'aria-label': t('pending.hide'), title: t('pending.hide'),
+        onClick: (event: any) => { event.stopPropagation(); hidePendingOverview() },
+      }, icon('IconCloseOutline16', 12)),
+    ),
+    open
+      ? rows.map((row) => {
+        const workspaceId = workspaceIndexOf.get(row.id)
+        return renderSessionRow(row, 0, workspaceId, {
+          workspaceTag: workspaceId ? workspaceTitleOf(workspaceId) : '',
+          tagOnHover: true,
+          tooltip: true,
+          keySuffix: '-pending',
+        })
+      })
+      : null,
+  )
+}
+
 // Global pinned tray: every pinned session that is visible right now,
 // across workspaces and ungrouped, in pin-recency order (store order).
 // Archived pins stay stored and appear as ordinary archive rows.
@@ -333,6 +408,18 @@ const sectionRowsOf = (groupId: string): BrowserSessionRow[] => orderRows(sectio
 const renderSectionedSession = (row: BrowserSessionRow): any => renderSessionRow(row, 0, workspaceIndexOf.get(row.id), {
   sectioned: true, workspaceTag: workspaceTitleOf(workspaceIndexOf.get(row.id)!), tooltip: true,
 })
+/**
+ * State totals of one workspace group's header: its workspaces (each rolled up
+ * whole, open or not) plus the sessions sectioned directly onto the group.
+ * A group header is always collapsed-looking — it never shows the sessions
+ * themselves — so its pill is unconditional.
+ */
+const groupCountsOf = (groupId: string, members: ReadonlyArray<WorkspaceInput>): StatusCounts => {
+  const counts = emptyCounts()
+  for (const workspace of members) mergeCounts(counts, wsAllCountsOf(workspace))
+  mergeCounts(counts, rowsCounts(sectionRowsOf(groupId)))
+  return counts
+}
 const renderCustomWorkspaceGroups = (): any[] => {
   const rows: any[] = []
   for (const group of workspaceGroups) {
@@ -347,6 +434,8 @@ const renderCustomWorkspaceGroups = (): any[] => {
       onContextMenu: (event: any) => openCtx('wgroup', group, event),
       dropInto: drag !== null && drag.over && drag.over.kind === 'wgroup' && drag.over.target === group.id,
       dragEvents: workspaceGroupDropEvents(group.id),
+      counts: groupCountsOf(group.id, members),
+      t,
     }))
     if (expanded) {
       for (const workspace of groupTree.workspaces) rows.push(...renderWorkspaceEntry({ workspace }, 0, wsPulseOf(workspace)))
@@ -365,6 +454,8 @@ const renderProjectsHeader = (): any[] => {
     onContextMenu: (event: any) => openCtx('wgroup', group, event),
     dropInto: drag !== null && drag.over && drag.over.kind === 'wgroup' && drag.over.target === '',
     dragEvents: workspaceGroupDropEvents(''),
+    counts: groupCountsOf('', projectItems),
+    t,
   })]
 }
 let bodyRows: any[] = []
@@ -404,6 +495,9 @@ if (timeSorted || viewMode === 'flat') {
     for (const s of plainUn) bodyRows.push(renderSessionRow(s, 0, null, { tooltip: true }))
   }
 }
+// The attention list leads the tree: what needs a human outranks what the user
+// merely chose to pin. Collapsed, its header still reports the count.
+if (pendingOverview && pendingRows.length > 0) bodyRows.unshift(renderPendingSection(pendingRows))
 const isEmpty = bodyRows.length === 0
 if (isEmpty) {
   let emptyText = t('empty.sessions')

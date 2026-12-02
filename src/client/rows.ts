@@ -13,8 +13,11 @@ import { useGitBranch } from './ui/branch.ts'
 import { branchCache } from './git-branch.ts'
 
 
-/** The status states a row can show: amber "waiting", orange "running", green "done". */
-export type SessionState = 'warning' | 'ongoing' | 'done'
+/** The status states a row can show: amber "waiting", orange "running", red "failed", green "done". */
+export type SessionState = 'warning' | 'ongoing' | 'failed' | 'done'
+
+/** Display order of the four states (attention first), shared by chips and pills. */
+export const STATE_ORDER: readonly SessionState[] = ['warning', 'ongoing', 'failed', 'done']
 
 /** Per-row appearance overrides (colour, weight, glow shadow) from the appearance dialog. */
 export interface RowStyle {
@@ -73,10 +76,12 @@ export interface FolderRowProps {
   custStyle?: RowStyle | null
   iconMode?: string | null
   pulse?: SessionState | null
+  /** Collapsed-container state totals; null while expanded. */
+  counts?: StatusCounts | null
   t: Translate
 }
 
-export function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, pulse, t }: FolderRowProps) {
+export function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, pulse, counts, t }: FolderRowProps) {
   const total = countWorkspaces(node)
   const iconEl = iconOf(iconMode, expanded)
   // Hidden status dots breathe on the icon; with the icon hidden (mode
@@ -98,6 +103,7 @@ export function FolderRow({ node, depth, expanded, onToggle, onContextMenu, drop
     E('span', { className: 'bw-row-icon' }, iconChild),
     // A row that already carries a custom label glow breathes in sync.
     E('span', { className: cls('bw-row-label', pulse && custStyle && custStyle.textShadow && 'bw-pulse-text') }, node.name),
+    E(StatePill, { counts, t }),
     total > 0 ? E('span', { className: 'bw-row-count' }, String(total)) : null,
   )
 }
@@ -112,9 +118,12 @@ export interface WorkspaceGroupRowProps {
   onContextMenu?: (event: any) => void
   dropInto?: boolean | null
   dragEvents?: RowDragEvents | null
+  /** State totals of every session in the group. */
+  counts?: StatusCounts | null
+  t?: Translate
 }
 
-export function WorkspaceGroupRow({ group, expanded, onToggle, onContextMenu, dropInto, dragEvents }: WorkspaceGroupRowProps) {
+export function WorkspaceGroupRow({ group, expanded, onToggle, onContextMenu, dropInto, dragEvents, counts, t }: WorkspaceGroupRowProps) {
   return E('div', {
     className: cls('bw-workspace-group', dropInto && 'bw-drop-into'),
     'data-bw-context': 'workspace-group',
@@ -126,6 +135,7 @@ export function WorkspaceGroupRow({ group, expanded, onToggle, onContextMenu, dr
     ...(dragEvents || {}),
   },
     E('span', { className: 'bw-row-label' }, group.name),
+    t ? E(StatePill, { counts, t }) : null,
     group.id ? E('span', { className: cls('bw-workspace-group-chevron', expanded && 'bw-workspace-group-chevron-open'), 'aria-hidden': true }, icon('IconChevronRightOutline14', 14)) : null,
   )
 }
@@ -148,12 +158,14 @@ export interface WorkspaceRowProps {
   custStyle?: RowStyle | null
   iconMode?: string | null
   pulse?: SessionState | null
+  /** Collapsed-workspace state totals; null while its sessions are open. */
+  counts?: StatusCounts | null
   /** Pinned sessions inside the workspace. */
   pinCount: number
   t: Translate
 }
 
-export function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, pulse, pinCount, t }: WorkspaceRowProps) {
+export function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, pulse, counts, pinCount, t }: WorkspaceRowProps) {
   const iconEl = iconOf(iconMode, sessionsOpen)
   const iconChild = pulse
     ? E(PulseGlow, { state: pulse }, iconEl || (typeof ui.StateDot === 'function' ? E(ui.StateDot, { state: pulse, size: 10 }) : null))
@@ -172,6 +184,7 @@ export function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, 
     E('span', { className: 'bw-row-icon' }, iconChild),
     E('span', { className: cls('bw-row-label', pulse && custStyle && custStyle.textShadow && 'bw-pulse-text'), title: workspace.title || workspace.leaf }, workspace.leaf),
     pinCount > 0 ? E('span', { className: 'bw-pin-ind', 'aria-label': t('pinned.header'), title: t('pinned.header') }, E(PinIcon16, { size: 10 }), String(pinCount)) : null,
+    E(StatePill, { counts, t }),
     count > 0 ? E('span', { className: 'bw-row-count' }, String(count)) : null,
     E('span', { className: 'bw-row-actions', onClick: (e: any) => e.stopPropagation() },
       E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': t('session.new'), onClick: (e: any) => { e.stopPropagation(); onStart() } }, icon('IconPlusOutline16')),
@@ -186,18 +199,22 @@ export interface SessionStatusFields {
   running?: boolean
   subagents?: number
   completed?: boolean
+  /** Last turn failed and is still offered as a manual continuation. */
+  failed?: boolean
 }
 
-// Official status priority: pending interaction > running > running
-// subagents > completed reminder; idle rows show no dot at all. A session the
-// user is looking at is read by definition: its completion reminder is
-// suppressed, or the row would advertise "unread" for the conversation on
-// screen. `current` is the row's own flag, so every caller that knows which
-// session is on screen (the sidebar row, the collapse relay) passes it down.
+// Status priority: pending interaction > running > failed turn > completed
+// reminder; idle rows show no dot at all. A session the user is looking at is
+// read by definition: its completion reminder is suppressed, or the row would
+// advertise "unread" for the conversation on screen. A failed turn outranks
+// that reminder because it is the one state the user has to act on. `current`
+// is the row's own flag, so every caller that knows which session is on screen
+// (the sidebar row, the collapse relay) passes it down.
 export const sessionStateOf = (row: SessionStatusFields | null | undefined, current?: boolean | null): SessionState | null => {
   if (!row) return null
   if (row.pending === 'approval' || row.pending === 'plan-review' || row.pending === 'question') return 'warning'
   if (row.running || row.subagents! > 0) return 'ongoing'
+  if (row.failed) return 'failed'
   if (row.completed && current !== true) return 'done'
   return null
 }
@@ -215,9 +232,14 @@ export const sessionStateOf = (row: SessionStatusFields | null | undefined, curr
  * "waiting for you" dot it sits next to. The glow always matches the lamp it
  * relays, whichever component draws that lamp.
  */
-export const PULSE_RANK: Record<SessionState, number> = { warning: 3, ongoing: 2, done: 1 }
+export const PULSE_RANK: Record<SessionState, number> = { warning: 4, ongoing: 3, failed: 2, done: 1 }
 
-export const PULSE_COLORS: Record<SessionState, string> = { warning: '#d29922', ongoing: '#ff9f45', done: '#3fb950' }
+export const PULSE_COLORS: Record<SessionState, string> = {
+  warning: '#d29922',
+  ongoing: '#ff9f45',
+  failed: '#f85149',
+  done: '#3fb950',
+}
 
 /** The hover card's idle lamp: gray, because an idle Session has no state to advertise. */
 export const IDLE_DOT = '#8a8a8a'
@@ -285,10 +307,69 @@ export function StatusDot({ state, size = STATUS_DOT_SIZE, label, native }: Stat
 
 // RUNNING deliberately stays on the session row itself (its orange dot
 // breathes there) and does NOT bubble outward — the user found the ongoing
-// relay noisy. Only pending-amber and done-green propagate.
+// relay noisy. Pending-amber, failed-red and done-green all propagate, so a
+// collapsed workspace shows the thing that needs the user loudest.
 export const relayStateOf = (row: SessionStatusFields | null | undefined, current?: boolean | null): SessionState | null => {
   const s = sessionStateOf(row, current)
   return s === 'ongoing' ? null : s
+}
+
+
+/** How many sessions of each state a container (or the whole sidebar) holds. */
+export type StatusCounts = Record<SessionState, number>
+
+export const emptyCounts = (): StatusCounts => ({ warning: 0, ongoing: 0, failed: 0, done: 0 })
+
+/** Tally one row state into an accumulator; an idle row adds nothing. */
+export const tallyState = (counts: StatusCounts, state: SessionState | null | undefined): StatusCounts => {
+  if (state) counts[state] += 1
+  return counts
+}
+
+/** Add `from` into `into`; containers build their total from their children. */
+export const mergeCounts = (into: StatusCounts, from: StatusCounts | null | undefined): StatusCounts => {
+  if (!from) return into
+  for (const state of STATE_ORDER) into[state] += from[state]
+  return into
+}
+
+export const countsTotal = (counts: StatusCounts | null | undefined): number =>
+  counts ? STATE_ORDER.reduce((sum, state) => sum + counts[state], 0) : 0
+
+/** Plain-text form of a count set ("2 等待 · 1 完成"), also used as the pill's label. */
+export const countsText = (counts: StatusCounts | null | undefined, t: Translate): string => {
+  if (!counts) return ''
+  const parts: string[] = []
+  for (const state of STATE_ORDER) {
+    if (counts[state] > 0) parts.push(String(counts[state]) + ' ' + t('state.short.' + state))
+  }
+  return parts.join(' · ')
+}
+
+
+/** Props of {@link StatePill}. */
+export interface StatePillProps {
+  counts: StatusCounts | null | undefined
+  t: Translate
+}
+
+/**
+ * The numbers behind a collapsed container's breathing light. A glow says
+ * "something happened in here"; the pill says what and how many ("2 等待 ·
+ * 1 完成"), which is the read a collapsed row otherwise cannot give. Segments
+ * keep the dot colours so a pill and the dots it summarizes never disagree;
+ * the labels come from the same i18n table as the chips.
+ */
+export function StatePill({ counts, t }: StatePillProps) {
+  const text = countsText(counts, t)
+  if (text === '') return null
+  const segments: any[] = []
+  for (const state of STATE_ORDER) {
+    if (!counts || counts[state] < 1) continue
+    segments.push(E('span', { key: state, className: 'bw-count-seg', style: { color: PULSE_COLORS[state] } },
+      String(counts[state]) + ' ' + t('state.short.' + state)))
+  }
+  return E('span', { className: 'bw-count-pill', title: text, 'aria-label': text }, ...segments)
 }
 
 
@@ -402,7 +483,9 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu
       ? t('status.' + (node.pending === 'plan-review' ? 'planReview' : node.pending!))
       : state === 'ongoing'
         ? (node.running ? t('status.running') : t('status.subagents', { n: node.subagents }))
-        : t('status.completed'),
+        : state === 'failed'
+          ? t('status.failed')
+          : t('status.completed'),
   }
   // Hover card: the shipped card's layout (title / directory / relative time /
   // status lamp) plus what this plugin knows and the shipped card does not: the
@@ -563,6 +646,8 @@ export interface SessionGroupRowProps {
   dragEvents?: RowDragEvents | null
   custStyle?: RowStyle | null
   pulse?: SessionState | null
+  /** Collapsed-group state totals; null while the group is open. */
+  counts?: StatusCounts | null
   statusDots?: boolean
   t: Translate
 }
@@ -572,7 +657,7 @@ export interface SessionGroupRowProps {
  * titles). Deliberately NOT styled like a workspace folder — no folder
  * icon, tertiary color — so a session level never reads as a workspace.
  */
-export function SessionGroupRow({ name, depth, expanded, count, onToggle, onContextMenu, dropInto, dragEvents, custStyle, pulse, statusDots, t }: SessionGroupRowProps) {
+export function SessionGroupRow({ name, depth, expanded, count, onToggle, onContextMenu, dropInto, dragEvents, custStyle, pulse, counts, statusDots, t }: SessionGroupRowProps) {
   return E('div', {
     'data-bw-context': 'session-group',
     className: cls('bw-row', 'bw-sgroup-row', dropInto && 'bw-drop-into'),
@@ -588,6 +673,7 @@ export function SessionGroupRow({ name, depth, expanded, count, onToggle, onCont
     // status relays through the same breathing dot as the rows inside it.
     pulse ? E(PulseGlow, { state: pulse }, E(StatusDot, { state: pulse, native: statusDots === false })) : null,
     E('span', { className: 'bw-row-label' }, name),
+    E(StatePill, { counts, t }),
     count > 0 ? E('span', { className: 'bw-row-count' }, String(count)) : null,
   )
 }

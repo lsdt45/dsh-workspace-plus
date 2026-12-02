@@ -73,6 +73,17 @@
     "status.planReview": "\u7B49\u5F85\u8BA1\u5212\u786E\u8BA4",
     "status.question": "\u7B49\u5F85\u56DE\u7B54",
     "status.subagents": "{n} \u4E2A\u5B50\u4EFB\u52A1\u8FD0\u884C\u4E2D",
+    "status.failed": "\u5931\u8D25\u5F85\u5904\u7406",
+    "state.short.warning": "\u7B49\u5F85",
+    "state.short.ongoing": "\u8FD0\u884C",
+    "state.short.failed": "\u5931\u8D25",
+    "state.short.done": "\u5B8C\u6210",
+    "filter.label": "\u6309\u72B6\u6001\u7B5B\u9009\u4F1A\u8BDD",
+    "filter.all": "\u5168\u90E8",
+    "pending.header": "\u5F85\u5904\u7406",
+    "pending.toggle": "\u5C55\u5F00\u6216\u6536\u8D77\u5F85\u5904\u7406\u4F1A\u8BDD",
+    "pending.hide": "\u4E0D\u518D\u663E\u793A\u5F85\u5904\u7406\u6982\u89C8",
+    "pending.archivedBadge": "\u542B\u5DF2\u5F52\u6863",
     "schedule.active": "\u6709\u6D3B\u52A8\u5B9A\u65F6\u4EFB\u52A1",
     "menu.rename": "\u91CD\u547D\u540D",
     "menu.renameSession": "\u91CD\u547D\u540D\u4F1A\u8BDD",
@@ -109,6 +120,11 @@
     "tabs.menu": "\u5168\u90E8\u6807\u7B7E\u9875",
     "tabs.menuCount": "\u5171 {n} \u4E2A\u6807\u7B7E\u9875",
     "tabs.menuHint": "\u70B9\u51FB\u5207\u6362\uFF0C\u53F3\u952E\u6253\u5F00\u4F1A\u8BDD\u83DC\u5355",
+    "tabs.pin": "\u56FA\u5B9A\u6807\u7B7E\u9875",
+    "tabs.unpin": "\u53D6\u6D88\u56FA\u5B9A",
+    "tabs.closeOthers": "\u5173\u95ED\u5176\u4ED6\u6807\u7B7E\u9875",
+    "tabs.closeHistory": "\u5173\u95ED\u5386\u53F2\u6807\u7B7E\u9875",
+    "tabs.manage": "\u6807\u7B7E\u9875",
     "menu.newSubfolder": "\u65B0\u589E\u5B50\u5206\u7EC4",
     "menu.newSubWorkspace": "\u65B0\u589E\u5B50\u5DE5\u4F5C\u533A",
     "menu.renameFolder": "\u91CD\u547D\u540D\u5206\u7EC4",
@@ -129,6 +145,8 @@
     "view.filter.hide": "\u9690\u85CF\u5DF2\u5F52\u6863",
     "view.filter.show": "\u5168\u90E8\u5BF9\u8BDD\uFF08\u663E\u793A\u5DF2\u5F52\u6863\uFF09",
     "view.filter.only": "\u4EC5\u663E\u793A\u5DF2\u5F52\u6863",
+    "view.pending": "\u5F85\u5904\u7406\u6982\u89C8",
+    "view.pendingArchived": "\u5F85\u5904\u7406\u542B\u5DF2\u5F52\u6863\u4F1A\u8BDD",
     "view.time.direction": "\u65F6\u95F4\u65B9\u5411",
     "view.time.hint": "\u65F6\u95F4\u89C6\u56FE\u6309\u66F4\u65B0\u65F6\u95F4\u5206\u6876\uFF0C\u4E0D\u80FD\u624B\u52A8\u91CD\u6392\u3002",
     "view.flat.hint": "\u5355\u5217\u8868\u7684\u624B\u52A8\u987A\u5E8F\u6CBF\u7528\u5DE5\u4F5C\u533A\u53CA\u5176\u4F1A\u8BDD\u987A\u5E8F\uFF1B\u8BF7\u5728\u5DE5\u4F5C\u533A\u89C6\u56FE\u4E2D\u62D6\u62FD\u8C03\u6574\u3002",
@@ -284,6 +302,17 @@
     "status.planReview": "Waiting for plan review",
     "status.question": "Waiting for answer",
     "status.subagents": "{n} subagent(s) running",
+    "status.failed": "Failed \u2014 action needed",
+    "state.short.warning": "waiting",
+    "state.short.ongoing": "running",
+    "state.short.failed": "failed",
+    "state.short.done": "done",
+    "filter.label": "Filter sessions by status",
+    "filter.all": "All",
+    "pending.header": "Needs you",
+    "pending.toggle": "Expand or collapse the sessions that need you",
+    "pending.hide": "Hide the needs-you overview",
+    "pending.archivedBadge": "archived included",
     "schedule.active": "Has active scheduled task",
     "menu.rename": "Rename",
     "menu.renameSession": "Rename session",
@@ -320,6 +349,11 @@
     "tabs.menu": "All tabs",
     "tabs.menuCount": "{n} open tabs",
     "tabs.menuHint": "Click to switch, right-click for the session menu",
+    "tabs.pin": "Pin tab",
+    "tabs.unpin": "Unpin tab",
+    "tabs.closeOthers": "Close other tabs",
+    "tabs.closeHistory": "Close older tabs",
+    "tabs.manage": "Tabs",
     "menu.newSubfolder": "New subfolder",
     "menu.newSubWorkspace": "New workspace here",
     "menu.renameFolder": "Rename folder",
@@ -340,6 +374,8 @@
     "view.filter.hide": "Hide archived",
     "view.filter.show": "All conversations (including archived)",
     "view.filter.only": "Archived only",
+    "view.pending": "Needs-you overview",
+    "view.pendingArchived": "Include archived sessions in the needs-you list",
     "view.time.direction": "Time direction",
     "view.time.hint": "The time view uses update-time buckets and cannot be manually reordered.",
     "view.flat.hint": "Manual list order follows workspace and session order. Drag in a workspace view to reorder.",
@@ -577,6 +613,10 @@
   var statusPendingKindOf = (status) => {
     const p = status;
     return pendingKind(p && p.pendingInteraction);
+  };
+  var failedTurnOf = (summary) => {
+    const values = summary?.projectionValues;
+    return typeof (values && values.conversationContinuation) === "number";
   };
   var currentSessionIdOf = (list) => {
     const byId = list && list.byId;
@@ -1262,6 +1302,14 @@
     ".bw-input{width:100%;box-sizing:border-box;height:26px;background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.1));border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:6px;color:inherit;padding:0 8px;font-size:12px;outline:none;font-family:inherit}",
     ".bw-input:focus{border-color:var(--dsw-alias-brand-primary,#5b8def)}",
     ".bw-input::placeholder{color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    // Status chips: a fixed row under the header, one chip per state that holds a
+    // session. Chips only narrow the tree; they never reorder it.
+    ".bw-filter-bar{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 4px}",
+    ".bw-filter-chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,#9a9a9a);font:inherit;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap}",
+    ".bw-filter-chip:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));color:var(--dsw-alias-label-primary,#e6e6e6)}",
+    ".bw-filter-chip-on{background:var(--dsw-specific-sidebar-nav-item-active,rgba(91,141,239,.16));border-color:var(--dsw-alias-brand-primary,#5b8def);color:var(--dsw-alias-label-primary,#e6e6e6)}",
+    ".bw-filter-dot{flex:none;width:6px;height:6px;border-radius:50%}",
+    ".bw-filter-count{font-variant-numeric:tabular-nums;opacity:.8}",
     ".bw-tree{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;min-height:0}",
     ".bw-row{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:13px;color:var(--dsw-alias-label-primary,#e6e6e6);position:relative}",
     // Drop marker, copied from the shipped session rows: a 12px striped chevron
@@ -1280,6 +1328,12 @@
     ".bw-chevron-open{transform:rotate(90deg)}",
     ".bw-row-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".bw-row-count{flex:none;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    // Collapsed-container state totals ("2 等待 · 1 完成"): the readable form of
+    // the breathing glow. Segments keep the dot colours; the separator is CSS so
+    // the DOM stays one span per state.
+    ".bw-count-pill{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}",
+    ".bw-count-pill .bw-count-seg{overflow:hidden;text-overflow:ellipsis}",
+    '.bw-count-pill .bw-count-seg + .bw-count-seg::before{content:" \xB7 ";color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
     ".bw-row-time{flex:none;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
     ".bw-schedule-badge{flex:none;display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary,#9a9a9a);margin:0 6px}",
     ".bw-row-actions{flex:none;display:none;align-items:center;gap:2px}",
@@ -1288,7 +1342,7 @@
     ".bw-row-slot{display:inline-flex;align-items:center;gap:2px}",
     ".bw-row-trailing{flex:none;display:inline-flex;align-items:center;gap:2px;margin-left:4px}",
     ".bw-row:hover .bw-row-trailing{display:none}",
-    ".bw-row:hover .bw-row-time,.bw-row:hover .bw-row-count,.bw-row:hover .bw-schedule-badge{display:none}",
+    ".bw-row:hover .bw-row-time,.bw-row:hover .bw-row-count,.bw-row:hover .bw-count-pill,.bw-row:hover .bw-schedule-badge{display:none}",
     // Session-row hover bubble (ui/tooltip.js). Metrics and tokens mirror the
     // host primitives bubble; placement is the bubble's own top-left corner, set
     // beside the row like the Codex hover card — no translate to undo it.
@@ -1439,6 +1493,9 @@
     ".bw-tab-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-caption,#8a8a8a);opacity:.55}",
     ".bw-tab-close{flex:none;appearance:none;border:0;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:1px 4px 2px;border-radius:4px;opacity:.45}",
     ".bw-tab:hover .bw-tab-close{opacity:1}",
+    // Pinned chips carry a pin glyph where the close control would be, and never
+    // grow a close control: the pin is the "keep this page" promise.
+    ".bw-tab-pin{flex:none;display:grid;place-items:center;color:var(--dsw-alias-label-tertiary,#9a9a9a)}",
     ".bw-tab-close:hover{background:var(--dsw-alias-bg-layer-3,rgba(127,127,127,.16));color:var(--dsw-alias-label-primary,#e6e6e6)}",
     // "New session" at the end of the row: the same quiet 24px hit target as the
     // overflow chevron, but always present (the chevron only appears on overflow).
@@ -1630,6 +1687,18 @@
     ".bw-session-row-pinned{box-shadow:inset 2px 0 0 var(--dsw-alias-brand-primary,#5b8def);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 9%,transparent)}",
     ".bw-session-row-pinned:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 13%,transparent)}",
     ".bw-row-current.bw-session-row-pinned{background:color-mix(in srgb,var(--dsw-specific-sidebar-nav-item-active,rgba(91,141,239,.16)) 55%,var(--dsw-alias-brand-primary,#5b8def) 9%)}",
+    // "Needs you" overview: header + the same session rows as the tree, so the
+    // header carries the count even while collapsed. The × stays out of the way
+    // until the header is hovered.
+    ".bw-pending-section{flex:none;margin:0 0 4px;padding:0 0 4px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.18))}",
+    ".bw-pending-header{display:flex;align-items:center;gap:4px;padding:6px 4px 2px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-quaternary,#8a8a8a);user-select:none;cursor:pointer;border-radius:6px}",
+    ".bw-pending-header:hover{color:var(--dsw-alias-label-secondary,#b8b8b8)}",
+    ".bw-pending-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".bw-pending-flag{flex:none;font:inherit;font-size:10px;line-height:14px;padding:0 5px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:999px;background:transparent;color:var(--dsw-alias-label-quaternary,#8a8a8a);cursor:pointer}",
+    ".bw-pending-flag:hover{color:var(--dsw-alias-label-secondary,#b8b8b8);border-color:var(--dsw-alias-border-l2,rgba(127,127,127,.4))}",
+    ".bw-pending-header .bw-chevron{color:inherit}",
+    ".bw-pending-hide{width:18px;height:18px;opacity:0}",
+    ".bw-pending-header:hover .bw-pending-hide,.bw-pending-hide:focus-visible{opacity:1}",
     ".bw-pinned-section{flex:none;margin:0 6px 4px;padding:0 0 4px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.18))}",
     ".bw-pinned-header{display:flex;align-items:center;gap:5px;padding:8px 4px 3px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-quaternary,#8a8a8a);user-select:none}",
     ".bw-pinned-header .bw-pin-mark{color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
@@ -2285,6 +2354,7 @@
     checkDelete: null,
     copyText: null,
     openDirectory: null,
+    openSession: null,
     openDialog: null,
     openCustomize: null,
     fail: null,
@@ -2299,6 +2369,252 @@
     }
   };
 
+  // src/client/tabs.ts
+  var MAX_TABS = 50;
+  var STORAGE_KEY = "dsh.betterWorkspace.tabs.v1";
+  var tabIdOf = (value) => value === void 0 || value === null ? "" : String(value);
+  function normalizeTabs(value) {
+    const list = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const entry of Array.isArray(value) ? value : []) {
+      const id = tabIdOf(entry);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      list.push(id);
+      if (list.length >= MAX_TABS) break;
+    }
+    return list;
+  }
+  var SWITCH_INTENT_TTL_MS = 1e4;
+  var switchIntentAt = 0;
+  function markWorkspaceSwitch() {
+    switchIntentAt = Date.now();
+  }
+  function takeWorkspaceSwitch() {
+    const at = switchIntentAt;
+    if (at === 0) return false;
+    switchIntentAt = 0;
+    return Date.now() - at <= SWITCH_INTENT_TTL_MS;
+  }
+  function clearWorkspaceSwitch() {
+    switchIntentAt = 0;
+  }
+  var syncedSession = null;
+  function reportSyncedSession(value) {
+    const previous = syncedSession;
+    const next = tabIdOf(value) || null;
+    if (next !== null) syncedSession = next;
+    return previous;
+  }
+  function openTab(tabs, sessionId) {
+    const id = tabIdOf(sessionId);
+    const list = normalizeTabs(tabs);
+    if (!id || list.includes(id)) return list;
+    list.push(id);
+    return trimToCap(list);
+  }
+  function trimToCap(list) {
+    if (list.length <= MAX_TABS) return list;
+    let extra = list.length - MAX_TABS;
+    for (let at = 0; at < list.length && extra > 0; ) {
+      if (isTabPinned(list[at])) {
+        at += 1;
+        continue;
+      }
+      list.splice(at, 1);
+      extra -= 1;
+    }
+    return extra > 0 ? list.slice(list.length - MAX_TABS) : list;
+  }
+  function replaceTab(tabs, previousId, nextId) {
+    const prev = tabIdOf(previousId);
+    const next = tabIdOf(nextId);
+    const list = normalizeTabs(tabs);
+    if (!next) return list;
+    if (!list.length) return [next];
+    if (prev && isTabPinned(prev)) return openTab(list, next);
+    const at = prev ? list.indexOf(prev) : -1;
+    if (at < 0) return list.includes(next) ? list : openTab(list, next);
+    if (list.includes(next)) return list.filter((id) => id !== prev);
+    const copy = list.slice();
+    copy[at] = next;
+    return copy;
+  }
+  function tabsForClick(tabs, activeId, clickedId, options = {}) {
+    const opensTab = options.newTabOnClick !== false !== (options.shift === true);
+    if (!opensTab) return replaceTab(tabs, activeId, clickedId);
+    const list = normalizeTabs(tabs);
+    const active = tabIdOf(activeId);
+    return openTab(list.length === 0 && active ? [active] : list, clickedId);
+  }
+  function reconcileTabs(tabs, currentId, previousId, options = {}) {
+    const current = tabIdOf(currentId);
+    if (!current) return normalizeTabs(tabs);
+    const isBlank = typeof options.isBlank === "function" ? options.isBlank : () => false;
+    const isArchived = typeof options.isArchived === "function" ? options.isArchived : () => false;
+    const kept = normalizeTabs(tabs).filter((id) => !isArchived(id));
+    if (kept.includes(current)) return kept;
+    const previous = tabIdOf(previousId);
+    if (options.workspaceSwitch === true) return replaceTab(kept, previous, current);
+    if (isBlank(current) || previous !== "" && isBlank(previous)) return openTab(kept, current);
+    return replaceTab(kept, previous, current);
+  }
+  function moveTab(tabs, fromId, toId) {
+    const from = tabIdOf(fromId);
+    const to = tabIdOf(toId);
+    const list = normalizeTabs(tabs);
+    const at = list.indexOf(from);
+    const target = list.indexOf(to);
+    if (at < 0 || target < 0 || at === target) return list;
+    const copy = list.slice();
+    const [moved] = copy.splice(at, 1);
+    copy.splice(Math.min(target, copy.length), 0, moved);
+    return copy;
+  }
+  function scrollDeltaFor(container, item, pad = 6) {
+    const left = Number(container.left);
+    const right = Number(container.right);
+    const itemLeft = Number(item.left);
+    const itemRight = Number(item.right);
+    if (!Number.isFinite(left) || !Number.isFinite(right) || !Number.isFinite(itemLeft) || !Number.isFinite(itemRight)) return 0;
+    if (itemLeft < left + pad) return itemLeft - left - pad;
+    if (itemRight > right - pad) return itemRight - right + pad;
+    return 0;
+  }
+  function stripFillWidth(limitLeft, barLeft, headerWidth, minimum = 220, reserve = 40) {
+    const limit = Number(limitLeft);
+    const left = Number(barLeft);
+    const header = Number(headerWidth);
+    if (!Number.isFinite(limit) || !Number.isFinite(left) || limit <= left) return 0;
+    const cap = Number.isFinite(header) && header > 0 ? header - Math.max(40, reserve) : limit - left;
+    const width = Math.round(Math.min(limit - left - 12, cap));
+    return width >= minimum ? width : 0;
+  }
+  function closeTab(tabs, sessionId, activeSessionId) {
+    const id = tabIdOf(sessionId);
+    const list = normalizeTabs(tabs);
+    const at = list.indexOf(id);
+    if (at < 0 || isTabPinned(id)) return { tabs: list, next: null };
+    const rest = list.filter((entry) => entry !== id);
+    const wasActive = tabIdOf(activeSessionId) === id;
+    const next = wasActive ? rest[Math.min(at, rest.length - 1)] || null : null;
+    return { tabs: rest, next };
+  }
+  function closeOtherTabs(tabs, keepId) {
+    const keep = tabIdOf(keepId);
+    return normalizeTabs(tabs).filter((id) => id === keep || isTabPinned(id));
+  }
+  function closeHistoryTabs(tabs, activeId) {
+    const list = normalizeTabs(tabs);
+    const at = list.indexOf(tabIdOf(activeId));
+    if (at <= 0) return list;
+    return list.filter((id, index) => index >= at || isTabPinned(id));
+  }
+  function forgetTab(sessionId) {
+    const id = tabIdOf(sessionId);
+    const list = normalizeTabs(tabList);
+    if (!id) return { tabs: list, next: null };
+    if (pinnedList.includes(id)) {
+      pinnedList = pinnedList.filter((entry) => entry !== id);
+      persistPinned();
+    }
+    const at = list.indexOf(id);
+    if (at < 0) return { tabs: list, next: null };
+    const rest = list.filter((entry) => entry !== id);
+    const wasActive = tabIdOf(activeTab) === id;
+    const next = wasActive ? rest[Math.min(at, rest.length - 1)] || null : null;
+    if (wasActive) setActiveTab(next);
+    return { tabs: rest, next };
+  }
+  function loadTabs() {
+    try {
+      const raw = globalThis.localStorage ? globalThis.localStorage.getItem(STORAGE_KEY) : null;
+      return raw ? normalizeTabs(JSON.parse(raw)) : [];
+    } catch {
+      return [];
+    }
+  }
+  var PINNED_KEY = "dsh.betterWorkspace.tabs.pinned.v1";
+  function loadPinned() {
+    try {
+      const raw = globalThis.localStorage ? globalThis.localStorage.getItem(PINNED_KEY) : null;
+      return raw ? normalizeTabs(JSON.parse(raw)) : [];
+    } catch {
+      return [];
+    }
+  }
+  function persistPinned() {
+    try {
+      if (globalThis.localStorage) globalThis.localStorage.setItem(PINNED_KEY, JSON.stringify(pinnedList));
+    } catch {
+    }
+  }
+  var tabList = loadTabs();
+  var pinnedList = loadPinned();
+  var activeTab = null;
+  var listeners2 = /* @__PURE__ */ new Set();
+  function tabsSnapshot() {
+    return tabList.slice();
+  }
+  function tabsActive() {
+    return activeTab;
+  }
+  function notify() {
+    for (const listener of [...listeners2]) {
+      try {
+        listener();
+      } catch {
+      }
+    }
+  }
+  function setActiveTab(value) {
+    const next = tabIdOf(value) || null;
+    if (next === activeTab) return activeTab;
+    activeTab = next;
+    notify();
+    return activeTab;
+  }
+  function isTabPinned(value) {
+    const id = tabIdOf(value);
+    return id !== "" && pinnedList.includes(id);
+  }
+  function pinnedTabsSnapshot() {
+    return pinnedList.slice();
+  }
+  function setTabPinned(value, pinned) {
+    const id = tabIdOf(value);
+    if (!id) return pinnedList.slice();
+    if (pinned === pinnedList.includes(id)) return pinnedList.slice();
+    pinnedList = pinned ? [...pinnedList, id] : pinnedList.filter((entry) => entry !== id);
+    persistPinned();
+    notify();
+    return pinnedList.slice();
+  }
+  function saveTabs(value) {
+    const next = normalizeTabs(value);
+    const same = next.length === tabList.length && next.every((id, index) => id === tabList[index]);
+    tabList = next;
+    if (!same) {
+      try {
+        if (globalThis.localStorage) globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+      }
+      const alive = new Set(next);
+      if (pinnedList.some((id) => !alive.has(id))) {
+        pinnedList = pinnedList.filter((id) => alive.has(id));
+        persistPinned();
+      }
+      notify();
+    }
+    return tabList.slice();
+  }
+  function subscribeTabs(listener) {
+    listeners2.add(listener);
+    return () => {
+      listeners2.delete(listener);
+    };
+  }
+
   // src/client/session-menu.ts
   var SESSION_MENU_ORDER = 700;
   var SESSION_MENU_ID = "workspace-plus.session";
@@ -2311,7 +2627,10 @@
     { key: "bw-menu.copy", render: () => icon("IconCopyOutline16", 14) },
     { key: "bw-menu.style", render: () => icon("IconPersonalizationOutline16", 14) },
     { key: "bw-menu.refresh", render: () => icon("IconRefreshOutline16", 14) },
-    { key: "bw-menu.plus", render: () => icon("IconPlusOutline16", 14) }
+    { key: "bw-menu.plus", render: () => icon("IconPlusOutline16", 14) },
+    { key: "bw-menu.pin", render: () => PinIcon16({ size: 14 }) },
+    { key: "bw-menu.tabs", render: () => icon("IconPanelLeftOutline16", 14) },
+    { key: "bw-menu.close", render: () => icon("IconCloseOutline16", 14) }
   ];
   var checkIcon = (on) => ({ key: on ? "bw-menu.check" : "bw-menu.blank" });
   function sectionActions(host, sessionId) {
@@ -2356,6 +2675,62 @@
       }
     });
     return actions;
+  }
+  function tabActions(host, sessionId) {
+    const t = host.t;
+    if (t === null || host.openSession === null) return null;
+    const open = tabsSnapshot();
+    if (!open.includes(sessionId)) return null;
+    const pinned = isTabPinned(sessionId);
+    const land = (next) => {
+      if (next === null || next === "" || host.openSession === null) return;
+      try {
+        host.openSession(next);
+      } catch (error) {
+        if (host.fail !== null) host.fail(error);
+      }
+    };
+    const others = closeOtherTabs(open, sessionId);
+    const history = closeHistoryTabs(open, tabsActive());
+    return [
+      {
+        id: "tabs:pin",
+        label: pinned ? t("tabs.unpin") : t("tabs.pin"),
+        icon: { key: "bw-menu.pin" },
+        run: () => {
+          setTabPinned(sessionId, !pinned);
+        }
+      },
+      {
+        id: "tabs:close",
+        label: t("tabs.close"),
+        icon: { key: "bw-menu.close" },
+        disabled: pinned,
+        run: () => {
+          const result = closeTab(tabsSnapshot(), sessionId, tabsActive());
+          saveTabs(result.tabs);
+          land(result.next);
+        }
+      },
+      {
+        id: "tabs:close-others",
+        label: t("tabs.closeOthers"),
+        disabled: others.length === open.length,
+        run: () => {
+          const active = tabsActive();
+          saveTabs(closeOtherTabs(tabsSnapshot(), sessionId));
+          if (active !== sessionId && (active === null || !others.includes(active))) land(sessionId);
+        }
+      },
+      {
+        id: "tabs:close-history",
+        label: t("tabs.closeHistory"),
+        disabled: history.length === open.length,
+        run: () => {
+          saveTabs(closeHistoryTabs(tabsSnapshot(), tabsActive()));
+        }
+      }
+    ];
   }
   function buildSessionMenuActions(host, target, deleteAvailable) {
     const t = host.t;
@@ -2422,6 +2797,16 @@
         if (host.refreshPage !== null) host.refreshPage();
       }
     });
+    const tabs = tabActions(host, target.sessionId);
+    if (tabs !== null) {
+      actions.push({
+        id: "tabs",
+        label: t("tabs.manage"),
+        icon: { key: "bw-menu.tabs" },
+        separatorBefore: true,
+        children: tabs
+      });
+    }
     return actions;
   }
   function registerSessionMenu(ctx, slots) {
@@ -2713,7 +3098,7 @@
     let flushScheduled = false;
     let disabled = false;
     let cooldownUntil = 0;
-    const notify = () => {
+    const notify2 = () => {
       for (const listener of Array.from(listeners3)) listener();
     };
     const applyBatch = (batch, branches) => {
@@ -2723,7 +3108,7 @@
         entries.set(path, { branch, at });
       }
       cooldownUntil = 0;
-      notify();
+      notify2();
     };
     const flush = () => {
       flushScheduled = false;
@@ -2797,6 +3182,7 @@
   }
 
   // src/client/rows.ts
+  var STATE_ORDER = ["warning", "ongoing", "failed", "done"];
   var iconOf = (mode, expanded) => {
     if (!mode || mode === "none") return null;
     if (mode === "solid") return icon(expanded ? "IconFolderOpen16" : "IconFolderClose16");
@@ -2811,7 +3197,7 @@
     return [v >> 16 & 255, v >> 8 & 255, v & 255];
   };
   var rgbToHex = (r, g, b) => "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
-  function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, pulse, t }) {
+  function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, pulse, counts, t }) {
     const total = countWorkspaces(node);
     const iconEl = iconOf(iconMode, expanded);
     const iconChild = pulse ? E(PulseGlow, { state: pulse }, iconEl || (typeof ui.StateDot === "function" ? E(ui.StateDot, { state: pulse, size: 10 }) : null)) : iconEl;
@@ -2831,10 +3217,11 @@
       E("span", { className: "bw-row-icon" }, iconChild),
       // A row that already carries a custom label glow breathes in sync.
       E("span", { className: cls("bw-row-label", pulse && custStyle && custStyle.textShadow && "bw-pulse-text") }, node.name),
+      E(StatePill, { counts, t }),
       total > 0 ? E("span", { className: "bw-row-count" }, String(total)) : null
     );
   }
-  function WorkspaceGroupRow({ group, expanded, onToggle, onContextMenu, dropInto, dragEvents }) {
+  function WorkspaceGroupRow({ group, expanded, onToggle, onContextMenu, dropInto, dragEvents, counts, t }) {
     return E(
       "div",
       {
@@ -2854,10 +3241,11 @@
         ...dragEvents || {}
       },
       E("span", { className: "bw-row-label" }, group.name),
+      t ? E(StatePill, { counts, t }) : null,
       group.id ? E("span", { className: cls("bw-workspace-group-chevron", expanded && "bw-workspace-group-chevron-open"), "aria-hidden": true }, icon("IconChevronRightOutline14", 14)) : null
     );
   }
-  function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, pulse, pinCount, t }) {
+  function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, pulse, counts, pinCount, t }) {
     const iconEl = iconOf(iconMode, sessionsOpen);
     const iconChild = pulse ? E(PulseGlow, { state: pulse }, iconEl || (typeof ui.StateDot === "function" ? E(ui.StateDot, { state: pulse, size: 10 }) : null)) : iconEl;
     return E(
@@ -2876,6 +3264,7 @@
       E("span", { className: "bw-row-icon" }, iconChild),
       E("span", { className: cls("bw-row-label", pulse && custStyle && custStyle.textShadow && "bw-pulse-text"), title: workspace.title || workspace.leaf }, workspace.leaf),
       pinCount > 0 ? E("span", { className: "bw-pin-ind", "aria-label": t("pinned.header"), title: t("pinned.header") }, E(PinIcon16, { size: 10 }), String(pinCount)) : null,
+      E(StatePill, { counts, t }),
       count > 0 ? E("span", { className: "bw-row-count" }, String(count)) : null,
       E(
         "span",
@@ -2891,11 +3280,17 @@
     if (!row) return null;
     if (row.pending === "approval" || row.pending === "plan-review" || row.pending === "question") return "warning";
     if (row.running || row.subagents > 0) return "ongoing";
+    if (row.failed) return "failed";
     if (row.completed && current !== true) return "done";
     return null;
   };
-  var PULSE_RANK = { warning: 3, ongoing: 2, done: 1 };
-  var PULSE_COLORS = { warning: "#d29922", ongoing: "#ff9f45", done: "#3fb950" };
+  var PULSE_RANK = { warning: 4, ongoing: 3, failed: 2, done: 1 };
+  var PULSE_COLORS = {
+    warning: "#d29922",
+    ongoing: "#ff9f45",
+    failed: "#f85149",
+    done: "#3fb950"
+  };
   var IDLE_DOT = "#8a8a8a";
   var pulseRank = (state2) => state2 ? PULSE_RANK[state2] || 0 : 0;
   function PulseGlow({ state: state2, children }) {
@@ -2920,6 +3315,39 @@
     const s = sessionStateOf(row, current);
     return s === "ongoing" ? null : s;
   };
+  var emptyCounts = () => ({ warning: 0, ongoing: 0, failed: 0, done: 0 });
+  var tallyState = (counts, state2) => {
+    if (state2) counts[state2] += 1;
+    return counts;
+  };
+  var mergeCounts = (into, from) => {
+    if (!from) return into;
+    for (const state2 of STATE_ORDER) into[state2] += from[state2];
+    return into;
+  };
+  var countsTotal = (counts) => counts ? STATE_ORDER.reduce((sum, state2) => sum + counts[state2], 0) : 0;
+  var countsText = (counts, t) => {
+    if (!counts) return "";
+    const parts = [];
+    for (const state2 of STATE_ORDER) {
+      if (counts[state2] > 0) parts.push(String(counts[state2]) + " " + t("state.short." + state2));
+    }
+    return parts.join(" \xB7 ");
+  };
+  function StatePill({ counts, t }) {
+    const text = countsText(counts, t);
+    if (text === "") return null;
+    const segments = [];
+    for (const state2 of STATE_ORDER) {
+      if (!counts || counts[state2] < 1) continue;
+      segments.push(E(
+        "span",
+        { key: state2, className: "bw-count-seg", style: { color: PULSE_COLORS[state2] } },
+        String(counts[state2]) + " " + t("state.short." + state2)
+      ));
+    }
+    return E("span", { className: "bw-count-pill", title: text, "aria-label": text }, ...segments);
+  }
   function SessionHoverCard({ title, path, ago, absolute, branch, statusLabel, dotColor, tag, archived, t }) {
     return E(
       "div",
@@ -2950,7 +3378,7 @@
     const state2 = sessionStateOf(node, current);
     const status = state2 === null ? null : {
       state: state2,
-      title: state2 === "warning" ? t("status." + (node.pending === "plan-review" ? "planReview" : node.pending)) : state2 === "ongoing" ? node.running ? t("status.running") : t("status.subagents", { n: node.subagents }) : t("status.completed")
+      title: state2 === "warning" ? t("status." + (node.pending === "plan-review" ? "planReview" : node.pending)) : state2 === "ongoing" ? node.running ? t("status.running") : t("status.subagents", { n: node.subagents }) : state2 === "failed" ? t("status.failed") : t("status.completed")
     };
     const hasHoverLabel = tooltip === true && node.blank !== true;
     const cwd = hasHoverLabel && typeof node.cwd === "string" ? node.cwd.trim() : "";
@@ -3069,7 +3497,7 @@
     );
     return row;
   }
-  function SessionGroupRow({ name, depth, expanded, count, onToggle, onContextMenu, dropInto, dragEvents, custStyle, pulse, statusDots, t }) {
+  function SessionGroupRow({ name, depth, expanded, count, onToggle, onContextMenu, dropInto, dragEvents, custStyle, pulse, counts, statusDots, t }) {
     return E(
       "div",
       {
@@ -3087,6 +3515,7 @@
       // status relays through the same breathing dot as the rows inside it.
       pulse ? E(PulseGlow, { state: pulse }, E(StatusDot, { state: pulse, native: statusDots === false })) : null,
       E("span", { className: "bw-row-label" }, name),
+      E(StatePill, { counts, t }),
       count > 0 ? E("span", { className: "bw-row-count" }, String(count)) : null
     );
   }
@@ -3114,7 +3543,9 @@
       sessionsExpandedMap,
       sessionGroupsMap,
       userTitleIds,
-      titleMemory
+      titleMemory,
+      stateFilter,
+      pendingArchived
     } = input;
     const currentSessionId = currentSessionIdOf(list);
     const accounted = /* @__PURE__ */ new Set();
@@ -3124,9 +3555,7 @@
       workspaceIndexOf.set(id, workspace.workspaceId);
     }
     const statusOf = (id) => statuses && typeof statuses.get === "function" ? statuses.get(id) : void 0;
-    const sessionRowOf = (id) => {
-      const summary = list && list.byId ? list.byId[id] : void 0;
-      if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, archivedFilter)) return null;
+    const buildRow = (id, summary) => {
       const status = statusOf(id);
       const workspace = (items || []).find((item) => item.workspaceId === workspaceIndexOf.get(id));
       const listed = sessionTitleOf(summary, t);
@@ -3143,11 +3572,40 @@
         // older fields (and no live running flag at all).
         running: status && status.running !== void 0 ? status.running === true : !!summary.running,
         completed: status ? status.completionUnread === true : summary.completed === true,
+        // The host exposes no failure flag on the status store; the list summary's
+        // own continuation projection is the one durable "this turn failed" fact.
+        failed: failedTurnOf(summary),
         hasActiveSchedule: hasActiveScheduleOf(summary),
         subagents: subCounts.get(id) || 0,
         updatedAt: summary.updatedAt || 0,
         pending: pendingKindOf(pending, id) || statusPendingKindOf(status)
       };
+    };
+    const rowOf = (id) => {
+      const summary = list && list.byId ? list.byId[id] : void 0;
+      if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, archivedFilter)) return null;
+      return buildRow(id, summary);
+    };
+    const pendingRowOf = (id) => {
+      const summary = list && list.byId ? list.byId[id] : void 0;
+      if (!summary || summary.origin === "subagent" || summary.blank) return null;
+      const row = buildRow(id, summary);
+      if (row.archived && !pendingArchived) return null;
+      return row;
+    };
+    const stateOfRow = (row) => row ? sessionStateOf(row, currentSessionId !== null && currentSessionId === String(row.id)) : null;
+    const stateCounts = emptyCounts();
+    if (list && Array.isArray(list.ids)) {
+      for (const id of list.ids) {
+        const row = rowOf(id);
+        if (row) tallyState(stateCounts, stateOfRow(row));
+      }
+    }
+    const sessionRowOf = (id) => {
+      const row = rowOf(id);
+      if (row === null) return null;
+      if (stateFilter && stateOfRow(row) !== stateFilter) return null;
+      return row;
     };
     const ungrouped = [];
     if (list && Array.isArray(list.ids)) {
@@ -3164,6 +3622,7 @@
     const visibleItems = (items || []).filter((workspace) => {
       const rows = (workspace.sessionIds || []).filter((id) => sessionSectionOf(id) === null).map(sessionRowOf).filter(Boolean);
       workspaceRecency.set(workspace.workspaceId, rows.reduce((latest, row) => Math.max(latest, row.updatedAt), 0));
+      if (stateFilter && rows.length === 0) return false;
       return archivedFilter !== "only" || rows.length > 0;
     });
     const recency = sortOrder === "latest" ? workspaceRecency : void 0;
@@ -3212,6 +3671,43 @@
       }
       return best;
     };
+    const rowsCounts = (rows) => {
+      const counts = emptyCounts();
+      for (const row of rows) tallyState(counts, stateOfRow(row));
+      return counts;
+    };
+    const nodeCountsOf = (sessionNode) => {
+      const counts = emptyCounts();
+      for (const group of sessionNode.groups || []) mergeCounts(counts, nodeCountsOf(group));
+      for (const row of sessionNode.sessions || []) tallyState(counts, stateOfRow(row));
+      return counts;
+    };
+    const wsAllCountsOf = (workspace) => nodeCountsOf(buildSessionTree(sessionsOf(workspace)));
+    const wsCountsOf = (workspace) => sessionsOpenOf(workspace.workspaceId) ? null : wsAllCountsOf(workspace);
+    const folderCountsOf = (node) => {
+      if (node.kind === "ws") return wsAllCountsOf(node.workspace);
+      const counts = emptyCounts();
+      for (const child of node.folders) mergeCounts(counts, folderCountsOf(child));
+      for (const workspace of node.workspaces) mergeCounts(counts, wsAllCountsOf(workspace));
+      return counts;
+    };
+    const folderCountsShown = (node) => folderExpanded(node.path) ? null : folderCountsOf(node);
+    const nodeCountsShown = (key, node) => sessionGroupOpen(key) ? null : nodeCountsOf(node);
+    const pendingRows = [];
+    if (list && Array.isArray(list.ids)) {
+      for (const id of list.ids) {
+        const row = pendingRowOf(id);
+        if (!row) continue;
+        const state2 = stateOfRow(row);
+        if (state2 !== "warning" && state2 !== "failed") continue;
+        if (stateFilter && state2 !== stateFilter) continue;
+        pendingRows.push(row);
+      }
+      pendingRows.sort((a, b) => {
+        const rank = (row) => stateOfRow(row) === "warning" ? 0 : 1;
+        return rank(a) - rank(b) || b.updatedAt - a.updatedAt;
+      });
+    }
     const folderExpanded = (path) => expandedMap ? expandedMap[path] !== false : true;
     const sessionsOpenOf = (workspaceId) => sessionsExpandedMap ? sessionsExpandedMap[workspaceId] !== false : true;
     const sessionGroupOpen = (key) => sessionGroupsMap ? sessionGroupsMap[key] !== false : true;
@@ -3219,6 +3715,10 @@
       accounted,
       workspaceIndexOf,
       sessionRowOf,
+      stateOfRow,
+      stateCounts,
+      pendingRows,
+      rowsCounts,
       isUserTitle,
       ungrouped,
       sectionedSessions,
@@ -3231,7 +3731,13 @@
       nodePulseOf,
       wsPulseOf,
       wsAllPulseOf,
+      nodeCountsOf,
+      wsAllCountsOf,
+      wsCountsOf,
       folderPulseOf,
+      folderCountsOf,
+      folderCountsShown,
+      nodeCountsShown,
       folderExpanded,
       sessionsOpenOf,
       sessionGroupOpen
@@ -3593,7 +4099,7 @@
       fail,
       items,
       list,
-      pinnedList,
+      pinnedList: pinnedList2,
       refreshSessions,
       renameByUser,
       renameWorkspace,
@@ -3679,6 +4185,7 @@
       setDeleting(true);
       try {
         const result = await deleteSession(session.id);
+        saveTabs(forgetTab(session.id).tabs);
         actions.assignSessionSection(session.id, null);
         setDialog(null);
         setNotice(t("session.delete.done"));
@@ -3798,177 +4305,6 @@
     return { assignSessionSection, assignWorkspaceGroup, copySessionText, findTreeNode, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename };
   }
 
-  // src/client/tabs.ts
-  var MAX_TABS = 12;
-  var STORAGE_KEY = "dsh.betterWorkspace.tabs.v1";
-  var tabIdOf = (value) => value === void 0 || value === null ? "" : String(value);
-  function normalizeTabs(value) {
-    const list = [];
-    const seen = /* @__PURE__ */ new Set();
-    for (const entry of Array.isArray(value) ? value : []) {
-      const id = tabIdOf(entry);
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      list.push(id);
-      if (list.length >= MAX_TABS) break;
-    }
-    return list;
-  }
-  var SWITCH_INTENT_TTL_MS = 1e4;
-  var switchIntentAt = 0;
-  function markWorkspaceSwitch() {
-    switchIntentAt = Date.now();
-  }
-  function takeWorkspaceSwitch() {
-    const at = switchIntentAt;
-    if (at === 0) return false;
-    switchIntentAt = 0;
-    return Date.now() - at <= SWITCH_INTENT_TTL_MS;
-  }
-  function clearWorkspaceSwitch() {
-    switchIntentAt = 0;
-  }
-  var syncedSession = null;
-  function reportSyncedSession(value) {
-    const previous = syncedSession;
-    const next = tabIdOf(value) || null;
-    if (next !== null) syncedSession = next;
-    return previous;
-  }
-  function openTab(tabs, sessionId) {
-    const id = tabIdOf(sessionId);
-    const list = normalizeTabs(tabs);
-    if (!id || list.includes(id)) return list;
-    list.push(id);
-    return list.length > MAX_TABS ? list.slice(list.length - MAX_TABS) : list;
-  }
-  function replaceTab(tabs, previousId, nextId) {
-    const prev = tabIdOf(previousId);
-    const next = tabIdOf(nextId);
-    const list = normalizeTabs(tabs);
-    if (!next) return list;
-    if (!list.length) return [next];
-    const at = prev ? list.indexOf(prev) : -1;
-    if (at < 0) return list.includes(next) ? list : openTab(list, next);
-    if (list.includes(next)) return list.filter((id) => id !== prev);
-    const copy = list.slice();
-    copy[at] = next;
-    return copy;
-  }
-  function tabsForClick(tabs, activeId, clickedId, options = {}) {
-    const opensTab = options.newTabOnClick !== false !== (options.shift === true);
-    if (!opensTab) return replaceTab(tabs, activeId, clickedId);
-    const list = normalizeTabs(tabs);
-    const active = tabIdOf(activeId);
-    return openTab(list.length === 0 && active ? [active] : list, clickedId);
-  }
-  function reconcileTabs(tabs, currentId, previousId, options = {}) {
-    const current = tabIdOf(currentId);
-    if (!current) return normalizeTabs(tabs);
-    const isBlank = typeof options.isBlank === "function" ? options.isBlank : () => false;
-    const isArchived = typeof options.isArchived === "function" ? options.isArchived : () => false;
-    const kept = normalizeTabs(tabs).filter((id) => !isArchived(id));
-    if (kept.includes(current)) return kept;
-    const previous = tabIdOf(previousId);
-    if (options.workspaceSwitch === true) return replaceTab(kept, previous, current);
-    if (isBlank(current) || previous !== "" && isBlank(previous)) return openTab(kept, current);
-    return replaceTab(kept, previous, current);
-  }
-  function moveTab(tabs, fromId, toId) {
-    const from = tabIdOf(fromId);
-    const to = tabIdOf(toId);
-    const list = normalizeTabs(tabs);
-    const at = list.indexOf(from);
-    const target = list.indexOf(to);
-    if (at < 0 || target < 0 || at === target) return list;
-    const copy = list.slice();
-    const [moved] = copy.splice(at, 1);
-    copy.splice(Math.min(target, copy.length), 0, moved);
-    return copy;
-  }
-  function scrollDeltaFor(container, item, pad = 6) {
-    const left = Number(container.left);
-    const right = Number(container.right);
-    const itemLeft = Number(item.left);
-    const itemRight = Number(item.right);
-    if (!Number.isFinite(left) || !Number.isFinite(right) || !Number.isFinite(itemLeft) || !Number.isFinite(itemRight)) return 0;
-    if (itemLeft < left + pad) return itemLeft - left - pad;
-    if (itemRight > right - pad) return itemRight - right + pad;
-    return 0;
-  }
-  function stripFillWidth(limitLeft, barLeft, headerWidth, minimum = 220, reserve = 40) {
-    const limit = Number(limitLeft);
-    const left = Number(barLeft);
-    const header = Number(headerWidth);
-    if (!Number.isFinite(limit) || !Number.isFinite(left) || limit <= left) return 0;
-    const cap = Number.isFinite(header) && header > 0 ? header - Math.max(40, reserve) : limit - left;
-    const width = Math.round(Math.min(limit - left - 12, cap));
-    return width >= minimum ? width : 0;
-  }
-  function closeTab(tabs, sessionId, activeSessionId) {
-    const id = tabIdOf(sessionId);
-    const list = normalizeTabs(tabs);
-    const at = list.indexOf(id);
-    if (at < 0) return { tabs: list, next: null };
-    const rest = list.filter((entry) => entry !== id);
-    const wasActive = tabIdOf(activeSessionId) === id;
-    const next = wasActive ? rest[Math.min(at, rest.length - 1)] || null : null;
-    return { tabs: rest, next };
-  }
-  function loadTabs() {
-    try {
-      const raw = globalThis.localStorage ? globalThis.localStorage.getItem(STORAGE_KEY) : null;
-      return raw ? normalizeTabs(JSON.parse(raw)) : [];
-    } catch {
-      return [];
-    }
-  }
-  var tabList = loadTabs();
-  var activeTab = null;
-  var listeners2 = /* @__PURE__ */ new Set();
-  function tabsSnapshot() {
-    return tabList.slice();
-  }
-  function tabsActive() {
-    return activeTab;
-  }
-  function setActiveTab(value) {
-    const next = tabIdOf(value) || null;
-    if (next === activeTab) return activeTab;
-    activeTab = next;
-    for (const listener of [...listeners2]) {
-      try {
-        listener();
-      } catch {
-      }
-    }
-    return activeTab;
-  }
-  function saveTabs(value) {
-    const next = normalizeTabs(value);
-    const same = next.length === tabList.length && next.every((id, index) => id === tabList[index]);
-    tabList = next;
-    if (!same) {
-      try {
-        if (globalThis.localStorage) globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-      }
-      for (const listener of [...listeners2]) {
-        try {
-          listener();
-        } catch {
-        }
-      }
-    }
-    return tabList.slice();
-  }
-  function subscribeTabs(listener) {
-    listeners2.add(listener);
-    return () => {
-      listeners2.delete(listener);
-    };
-  }
-
   // src/client/browser/tree-view.ts
   function createTreeView(input) {
     const {
@@ -3980,6 +4316,7 @@
       expandedMap,
       fail,
       folderDropEvents,
+      folderCountsShown,
       folderExpanded,
       folderPulseOf,
       groupedView,
@@ -3987,17 +4324,24 @@
       items,
       list,
       newTabOnClick,
+      nodeCountsShown,
       nodePulseOf,
       now,
       open,
       openCtx,
+      hidePendingArchived,
+      pendingArchived,
+      pendingOpen,
+      pendingOverview,
+      pendingRows,
       phase,
-      pinnedList,
+      pinnedList: pinnedList2,
       pinnedSet,
       projectItems,
       recency,
       renderSlot,
       rowStyleOf,
+      rowsCounts,
       sectionedSessions,
       sessDropHalf,
       sessionDragEvents,
@@ -4018,6 +4362,8 @@
       t,
       timeDirection,
       timeSorted,
+      togglePending,
+      hidePendingOverview,
       togglePin,
       tree,
       unarchiveSession,
@@ -4030,6 +4376,8 @@
       workspaceGroups,
       workspaceIndexOf,
       workspaceTitleOf,
+      wsAllCountsOf,
+      wsCountsOf,
       wsDropHalf,
       wsDropInto,
       wsPulseOf
@@ -4072,6 +4420,7 @@
           depth,
           expanded: open2,
           pulse: statusPulse && !open2 ? nodePulseOf(group) : null,
+          counts: nodeCountsShown(key, group),
           count: countSessionTree(group),
           onToggle: () => {
             actions.setSessionGroupExpanded(key, !open2);
@@ -4096,7 +4445,7 @@
       const o = opts || {};
       const pinned = o.pinned === true || pinnedSet.has(session.id);
       const inTray = o.inTray === true;
-      const rowKey = String(session.id) + (inTray ? "-tray" : "");
+      const rowKey = String(session.id) + (o.keySuffix || (inTray ? "-tray" : ""));
       rowKeys.push(rowKey);
       return E(SessionRow, {
         key: rowKey,
@@ -4167,6 +4516,7 @@
         custStyle: rowStyleOf("workspace:" + workspace.workspaceId),
         iconMode: (styleEntry("workspace:" + workspace.workspaceId) || {}).icon || "solid",
         pulse,
+        counts: wsCountsOf(workspace),
         t
       })];
       rows.push(...renderSessionTree(workspace, depth + 1));
@@ -4189,6 +4539,7 @@
         custStyle: rowStyleOf("folder:" + node.path),
         iconMode: (styleEntry("folder:" + node.path) || {}).icon || "solid",
         pulse: expanded ? null : folderPulseOf(node),
+        counts: folderCountsShown(node),
         t
       })];
       if (expanded) {
@@ -4209,9 +4560,66 @@
       ),
       rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || void 0, { pinned: true, inTray: true, workspaceTag: s.workspaceTag, tooltip: true }))
     );
+    const renderPendingSection = (rows) => {
+      const open2 = pendingOpen;
+      return E(
+        "div",
+        { key: "pending-section", className: "bw-pending-section" },
+        E(
+          "div",
+          {
+            className: "bw-pending-header",
+            role: "button",
+            tabIndex: 0,
+            "aria-expanded": open2,
+            title: t("pending.toggle"),
+            onClick: () => togglePending(!open2),
+            onKeyDown: (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                togglePending(!open2);
+              }
+            }
+          },
+          E("span", { className: "bw-chevron" + (open2 ? " bw-chevron-open" : "") }, icon("IconTriangleRightFill14", 14)),
+          E("span", { className: "bw-pending-title" }, t("pending.header")),
+          // Archived rows only appear when the switch says so; the tag explains
+          // why they are here instead of leaving the user guessing.
+          pendingArchived ? E("button", {
+            type: "button",
+            className: "bw-pending-flag",
+            title: t("view.pendingArchived"),
+            onClick: (event) => {
+              event.stopPropagation();
+              hidePendingArchived();
+            }
+          }, t("pending.archivedBadge")) : null,
+          E("span", { className: "bw-row-count" }, String(rows.length)),
+          E("button", {
+            type: "button",
+            className: "bw-icon-btn bw-pending-hide",
+            "aria-label": t("pending.hide"),
+            title: t("pending.hide"),
+            onClick: (event) => {
+              event.stopPropagation();
+              hidePendingOverview();
+            }
+          }, icon("IconCloseOutline16", 12))
+        ),
+        open2 ? rows.map((row) => {
+          const workspaceId = workspaceIndexOf.get(row.id);
+          return renderSessionRow(row, 0, workspaceId, {
+            workspaceTag: workspaceId ? workspaceTitleOf(workspaceId) : "",
+            tagOnHover: true,
+            tooltip: true,
+            keySuffix: "-pending"
+          });
+        }) : null
+      );
+    };
     const pinnedTray = [];
-    if (Array.isArray(pinnedList) && pinnedList.length > 0 && list) {
-      for (const rawId of pinnedList) {
+    if (Array.isArray(pinnedList2) && pinnedList2.length > 0 && list) {
+      for (const rawId of pinnedList2) {
         const id = String(rawId);
         const row = sessionRowOf(id);
         if (!row || row.archived) continue;
@@ -4226,6 +4634,12 @@
       workspaceTag: workspaceTitleOf(workspaceIndexOf.get(row.id)),
       tooltip: true
     });
+    const groupCountsOf = (groupId, members) => {
+      const counts = emptyCounts();
+      for (const workspace of members) mergeCounts(counts, wsAllCountsOf(workspace));
+      mergeCounts(counts, rowsCounts(sectionRowsOf(groupId)));
+      return counts;
+    };
     const renderCustomWorkspaceGroups = () => {
       const rows = [];
       for (const group of workspaceGroups) {
@@ -4243,7 +4657,9 @@
           },
           onContextMenu: (event) => openCtx("wgroup", group, event),
           dropInto: drag !== null && drag.over && drag.over.kind === "wgroup" && drag.over.target === group.id,
-          dragEvents: workspaceGroupDropEvents(group.id)
+          dragEvents: workspaceGroupDropEvents(group.id),
+          counts: groupCountsOf(group.id, members),
+          t
         }));
         if (expanded) {
           for (const workspace of groupTree.workspaces) rows.push(...renderWorkspaceEntry({ workspace }, 0, wsPulseOf(workspace)));
@@ -4262,7 +4678,9 @@
         group,
         onContextMenu: (event) => openCtx("wgroup", group, event),
         dropInto: drag !== null && drag.over && drag.over.kind === "wgroup" && drag.over.target === "",
-        dragEvents: workspaceGroupDropEvents("")
+        dragEvents: workspaceGroupDropEvents(""),
+        counts: groupCountsOf("", projectItems),
+        t
       })];
     };
     let bodyRows = [];
@@ -4300,6 +4718,7 @@
         for (const s of plainUn) bodyRows.push(renderSessionRow(s, 0, null, { tooltip: true }));
       }
     }
+    if (pendingOverview && pendingRows.length > 0) bodyRows.unshift(renderPendingSection(pendingRows));
     const isEmpty = bodyRows.length === 0;
     if (isEmpty) {
       let emptyText = t("empty.sessions");
@@ -4334,6 +4753,11 @@
     const [tabs, setTabs] = React.useState(() => tabsSnapshot());
     React.useEffect(() => subscribeTabs(() => setTabs(tabsSnapshot())), []);
     return tabs;
+  }
+  function usePinnedTabs() {
+    const [pinned, setPinned] = React.useState(() => pinnedTabsSnapshot());
+    React.useEffect(() => subscribeTabs(() => setPinned(pinnedTabsSnapshot())), []);
+    return pinned;
   }
   var NO_ARCHIVED = [];
   function useTabSync(sessions, useWorkspaces) {
@@ -4687,6 +5111,7 @@
           tabs.map((id, index) => {
             const active = id === activeId;
             const state2 = stateOf(id);
+            const pinned = isTabPinned(id);
             return E(
               "div",
               {
@@ -4705,9 +5130,10 @@
                 }
               },
               statusDots ? state2 ? E(StatusDot, { state: state2, label: t("tabs." + state2) }) : E("span", { className: "bw-tabs-menu-dot", "aria-hidden": "true" }) : null,
+              pinned ? E("span", { className: "bw-tab-pin", "aria-hidden": "true" }, E(PinIcon16, { size: 10 })) : null,
               E("span", { className: "bw-tabs-menu-label" }, titleOf(id)),
               active ? E(CheckIcon16, { size: 13, className: "bw-tabs-menu-check" }) : null,
-              E("button", {
+              pinned ? null : E("button", {
                 type: "button",
                 className: "bw-tabs-menu-close",
                 "aria-label": t("tabs.close"),
@@ -4733,6 +5159,7 @@
     useTabsSurface(showTabs);
     useChipsAfterNav(showTabs);
     const stored = useTabs();
+    const pinnedIds = new Set(usePinnedTabs());
     const { draggingId, eventsFor } = useTabReorder({
       onReorder: (fromId, toId) => {
         saveTabs(moveTab(tabsSnapshot(), fromId, toId));
@@ -4788,18 +5215,23 @@
       const cwd = String(summary && summary.cwd || workspace && workspace.path || "").trim();
       return { name, cwd };
     };
-    const chipStatusOf = (id) => {
+    const statusFieldsOf = (id) => {
       const status = statuses && typeof statuses.get === "function" ? statuses.get(id) : void 0;
       const summary = sessions && sessions.byId ? sessions.byId[id] : void 0;
-      const pending = status && status.pendingInteraction ? status.pendingInteraction.kind : void 0;
-      const state2 = sessionStateOf({
+      return {
+        pending: status && status.pendingInteraction ? status.pendingInteraction.kind : void 0,
         running: status ? status.running === true : !!(summary && summary.running),
         completed: status ? status.completionUnread === true : !!(summary && summary.completed),
-        pending
-      }, sessionId === id);
+        failed: failedTurnOf(summary)
+      };
+    };
+    const chipStatusOf = (id) => {
+      const fields = statusFieldsOf(id);
+      const state2 = sessionStateOf(fields, sessionId === id);
       if (state2 === null) return { label: t("status.idle"), color: IDLE_DOT };
-      if (state2 === "warning") return { label: t("status." + (pending === "plan-review" ? "planReview" : pending || "approval")), color: PULSE_COLORS.warning };
+      if (state2 === "warning") return { label: t("status." + (fields.pending === "plan-review" ? "planReview" : fields.pending || "approval")), color: PULSE_COLORS.warning };
       if (state2 === "ongoing") return { label: t("status.running"), color: PULSE_COLORS.ongoing };
+      if (state2 === "failed") return { label: t("status.failed"), color: PULSE_COLORS.failed };
       return { label: t("status.completed"), color: PULSE_COLORS.done };
     };
     const chipTipState = React.useRef({ id: "", cwd: "" });
@@ -4834,15 +5266,7 @@
         if (chipTipState.current.cwd) branchCache.ensure([chipTipState.current.cwd]);
       }
     });
-    const stateOf = (id) => {
-      const status = statuses && typeof statuses.get === "function" ? statuses.get(id) : void 0;
-      const summary = sessions && sessions.byId ? sessions.byId[id] : void 0;
-      return sessionStateOf({
-        running: status ? status.running === true : !!(summary && summary.running),
-        completed: status ? status.completionUnread === true : !!(summary && summary.completed),
-        pending: status && status.pendingInteraction ? status.pendingInteraction.kind : void 0
-      }, sessionId === id);
-    };
+    const stateOf = (id) => sessionStateOf(statusFieldsOf(id), sessionId === id);
     const switchTo = (id) => {
       setActiveTab(id);
       if (typeof open === "function" && id !== sessionId) open(id);
@@ -4850,6 +5274,7 @@
     const closeOne = (event, id) => {
       event.stopPropagation();
       event.preventDefault();
+      if (isTabPinned(id)) return;
       const result = closeTab(tabs, id, sessionId);
       saveTabs(result.tabs);
       if (result.next) switchTo(result.next);
@@ -4909,12 +5334,13 @@
           const active = sessionId === id;
           const state2 = stateOf(id);
           const title = titleOf(id);
+          const chipPinned = pinnedIds.has(id);
           const activeStyle = active ? { boxShadow: "inset 0 -2px 0 var(--dsw-alias-brand-primary, #5b8def)" } : void 0;
           return E(
             "div",
             {
               key: id,
-              className: cls("bw-tab", active && "bw-tab-active", draggingId === id && "bw-tab-dragging"),
+              className: cls("bw-tab", active && "bw-tab-active", chipPinned && "bw-tab-pinned", draggingId === id && "bw-tab-dragging"),
               "data-bw-active": active ? "1" : "0",
               "data-bw-tab-id": id,
               role: "tab",
@@ -4935,6 +5361,10 @@
               },
               onMouseLeave: chipTip.attach.onMouseLeave,
               onClick: () => switchTo(id),
+              // Middle click closes, the way every browser tab strip does.
+              onAuxClick: (event) => {
+                if (event.button === 1) closeOne(event, id);
+              },
               onKeyDown: (event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
@@ -4954,8 +5384,9 @@
               ...eventsFor(id)
             },
             statusDots ? state2 ? E(StatusDot, { state: state2, label: t("tabs." + state2) }) : E("span", { className: "bw-tab-dot", "aria-hidden": "true" }) : null,
+            chipPinned ? E("span", { className: "bw-tab-pin", "aria-hidden": "true" }, E(PinIcon16, { size: 10 })) : null,
             E("span", { className: "bw-tab-label", style: active ? { color: "var(--dsw-alias-brand-primary, #5b8def)", fontWeight: 600 } : void 0 }, title),
-            E("button", {
+            chipPinned ? null : E("button", {
               type: "button",
               className: "bw-tab-close",
               draggable: false,
@@ -5081,6 +5512,8 @@
       items,
       keyOf,
       openDirectory,
+      pendingArchived,
+      pendingOverview,
       pinnedSet,
       refreshPage,
       renameSession,
@@ -5096,6 +5529,8 @@
       t,
       timeDirection,
       timeSorted,
+      togglePendingArchived,
+      togglePendingOverview,
       toggleSessionPin,
       unarchiveSession,
       viewMode
@@ -5122,6 +5557,20 @@
         }
         items2.push({ sep: true }, { heading: t("view.filter") });
         for (const filter of ARCHIVED_FILTERS) items2.push(choice("view-filter-" + filter, "view.filter." + filter, archivedFilter === filter));
+        items2.push({ sep: true }, {
+          id: "view-pending",
+          label: t("view.pending"),
+          role: "menuitemcheckbox",
+          checked: pendingOverview,
+          leading: pendingOverview ? icon("IconCheckOutline16", 14) : null
+        });
+        items2.push({
+          id: "view-pending-archived",
+          label: t("view.pendingArchived"),
+          role: "menuitemcheckbox",
+          checked: pendingArchived,
+          leading: pendingArchived ? icon("IconCheckOutline16", 14) : null
+        });
         return items2;
       }
       if (ctx.kind === "folder") {
@@ -5220,6 +5669,16 @@
         return;
       }
       setCtxSubmenu(null);
+      if (current.kind === "view" && id === "view-pending") {
+        togglePendingOverview();
+        setCtx(null);
+        return;
+      }
+      if (current.kind === "view" && id === "view-pending-archived") {
+        togglePendingArchived();
+        setCtx(null);
+        return;
+      }
       if (current.kind === "view" && id.startsWith("view-")) {
         const mode = id.slice("view-".length);
         if (VIEW_MODES.includes(mode)) actions.setViewMode(mode);
@@ -6257,6 +6716,9 @@
       renameWorkspace,
       rowKeys,
       ready,
+      pickStateFilter,
+      stateCounts,
+      stateFilter,
       sessionSectionOf,
       setCtx,
       setCtxSubmenu,
@@ -6303,6 +6765,37 @@
         }
         return E("div", { className: "bw-tree", role: "tree", "aria-label": t("title") }, bodyRows);
       };
+      const statusBar = (() => {
+        const counts = stateCounts || {};
+        const live = STATE_ORDER.filter((state2) => (counts[state2] || 0) > 0);
+        if (live.length === 0 && !stateFilter) return null;
+        const chip = (state2, count) => {
+          const active = stateFilter === state2;
+          const label = state2 === null ? t("filter.all") : t("state.short." + state2);
+          const text = state2 === null ? label : label + " " + String(count);
+          return E(
+            "button",
+            {
+              key: state2 === null ? "all" : state2,
+              type: "button",
+              className: cls("bw-filter-chip", active && "bw-filter-chip-on"),
+              "aria-pressed": active,
+              "aria-label": text,
+              title: text,
+              onClick: () => pickStateFilter(active ? null : state2)
+            },
+            state2 === null ? null : E("span", { className: "bw-filter-dot", style: { background: PULSE_COLORS[state2] } }),
+            E("span", { className: "bw-filter-label" }, label),
+            state2 === null ? null : E("span", { className: "bw-filter-count" }, String(count))
+          );
+        };
+        return E(
+          "div",
+          { className: "bw-filter-bar", role: "group", "aria-label": t("filter.label") },
+          chip(null, countsTotal(counts)),
+          ...live.map((state2) => chip(state2, counts[state2] || 0))
+        );
+      })();
       if (!wide) {
         return E(
           "div",
@@ -6535,6 +7028,7 @@
             setFlowOpen(true);
           } }, icon("IconProjectAddOutline16"))
         ),
+        statusBar,
         treeList(),
         E(BetterFlow, {
           open: flowOpen,
@@ -6784,7 +7278,7 @@
         const groupedView = viewMode === "projects" || viewMode === "workspaces";
         const hostPinnedIds = useWorkspaces ? useWorkspaces((s) => s.pinnedSessionIds) || [] : [];
         const legacyPinnedIds = useStore ? useStore((s) => s.pinned) || [] : [];
-        const pinnedList = React.useMemo(() => {
+        const pinnedList2 = React.useMemo(() => {
           const merged = [];
           const seen = /* @__PURE__ */ new Set();
           for (const source of [hostPinnedIds, legacyPinnedIds]) {
@@ -6800,6 +7294,9 @@
         const statusPulse = prefsMap.statusPulse !== false;
         const statusDots = prefsMap.statusDots !== false;
         const newTabOnClick = prefsMap.newTabOnClick !== false;
+        const pendingOverview = prefsMap.pendingOverview !== false;
+        const pendingOpen = prefsMap.pendingOpen !== false;
+        const pendingArchived = prefsMap.pendingArchived === true;
         const archivedSet = new Set(archivedSessionIds || []);
         const runningOf = (id) => {
           const status = statuses && typeof statuses.get === "function" ? statuses.get(id) : void 0;
@@ -6811,13 +7308,14 @@
           () => subagentRunningCounts(list ? list.byId : {}, statuses ? runningOf : null),
           [list ? list.byId : null, statuses]
         );
-        const pinnedSet = new Set(pinnedList.map(String).filter((id) => !archivedSet.has(id)));
+        const pinnedSet = new Set(pinnedList2.map(String).filter((id) => !archivedSet.has(id)));
         const workspaceTitleOf = (workspaceId) => {
           const workspace = (items || []).find((w) => w.workspaceId === workspaceId);
           if (!workspace) return "";
           const segs = splitTitleSegs(workspace.title);
           return segs.length > 0 ? segs[segs.length - 1] : workspace.leaf || "";
         };
+        const [stateFilter, setStateFilter] = React.useState(null);
         const [flowOpen, setFlowOpen] = React.useState(false);
         const [flowParent, setFlowParent] = React.useState("");
         const [dialog, setDialog] = React.useState(null);
@@ -7033,6 +7531,10 @@
           accounted,
           workspaceIndexOf,
           sessionRowOf,
+          stateOfRow,
+          stateCounts,
+          pendingRows,
+          rowsCounts,
           ungrouped,
           sectionedSessions,
           visibleItems,
@@ -7044,7 +7546,13 @@
           nodePulseOf,
           wsPulseOf,
           wsAllPulseOf,
+          nodeCountsOf,
+          wsAllCountsOf,
+          wsCountsOf,
           folderPulseOf,
+          folderCountsOf,
+          folderCountsShown,
+          nodeCountsShown,
           folderExpanded,
           sessionsOpenOf,
           sessionGroupOpen
@@ -7065,6 +7573,8 @@
           compactChains,
           workspaceGroupOf,
           statusPulse,
+          stateFilter,
+          pendingArchived,
           expandedMap,
           sessionsExpandedMap,
           sessionGroupsMap,
@@ -7144,7 +7654,7 @@
           fail,
           items,
           list,
-          pinnedList,
+          pinnedList: pinnedList2,
           refreshSessions,
           renameByUser,
           renameWorkspace,
@@ -7208,6 +7718,14 @@
           workspaceGroups,
           wsDragArmTimer
         });
+        const setPref = (key, value) => {
+          if (actions && typeof actions.setPref === "function") actions.setPref(key, value);
+        };
+        const togglePending = (next) => setPref("pendingOpen", next);
+        const hidePendingOverview = () => setPref("pendingOverview", false);
+        const togglePendingOverview = () => setPref("pendingOverview", !pendingOverview);
+        const togglePendingArchived = () => setPref("pendingArchived", !pendingArchived);
+        const hidePendingArchived = () => setPref("pendingArchived", false);
         const {
           bodyRows,
           isEmpty,
@@ -7234,23 +7752,31 @@
           expandedMap,
           fail,
           folderDropEvents,
+          folderCountsShown,
           folderExpanded,
           folderPulseOf,
           groupedView,
           items,
           list,
           newTabOnClick,
+          nodeCountsShown,
           nodePulseOf,
           now,
           open,
           openCtx,
+          pendingArchived,
+          hidePendingArchived,
+          pendingOpen,
+          pendingOverview,
+          pendingRows,
           phase,
-          pinnedList,
+          pinnedList: pinnedList2,
           pinnedSet,
           projectItems,
           recency,
           renderSlot,
           rowStyleOf,
+          rowsCounts,
           sectionedSessions,
           sessDropHalf,
           sessionDragEvents,
@@ -7271,6 +7797,8 @@
           t,
           timeDirection,
           timeSorted,
+          togglePending,
+          hidePendingOverview,
           togglePin: hostPinToggle,
           tree,
           unarchiveSession,
@@ -7283,6 +7811,8 @@
           workspaceGroups,
           workspaceIndexOf,
           workspaceTitleOf,
+          wsAllCountsOf,
+          wsCountsOf,
           wsDropHalf,
           wsDropInto,
           wsPulseOf
@@ -7306,6 +7836,8 @@
           items,
           keyOf,
           openDirectory,
+          pendingArchived,
+          pendingOverview,
           pinnedSet,
           refreshPage,
           renameSession,
@@ -7321,6 +7853,8 @@
           t,
           timeDirection,
           timeSorted,
+          togglePendingArchived,
+          togglePendingOverview,
           unarchiveSession,
           viewMode,
           // Only the fallback panel (a host without the shared menu registry)
@@ -7356,6 +7890,9 @@
           ownMenuRoot,
           rowKeys,
           ready: phase === "ready",
+          pickStateFilter: (state2) => setStateFilter(state2),
+          stateCounts,
+          stateFilter,
           pickDirectory,
           listDirectory,
           createDirectory,
@@ -7406,6 +7943,7 @@
               void copySessionText(text, doneKey);
             },
             openDirectory: typeof openDirectory === "function" ? (path) => openDirectory(path) : null,
+            openSession: typeof open === "function" ? (sessionId) => open(sessionId) : null,
             openDialog: (dialog2) => {
               setDialog(dialog2);
             },

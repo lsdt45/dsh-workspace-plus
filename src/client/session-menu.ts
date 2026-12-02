@@ -17,9 +17,10 @@
  * this module also occupies.
  */
 
-import { CheckIcon16, icon } from './icons.ts'
+import { CheckIcon16, PinIcon16, icon } from './icons.ts'
 import { sessionMenuBridge } from './menu-host.ts'
 import type { SessionMenuHostState } from './menu-host.ts'
+import { closeHistoryTabs, closeOtherTabs, closeTab, isTabPinned, saveTabs, setTabPinned, tabsActive, tabsSnapshot } from './tabs.ts'
 
 /**
  * Order inside the Session menu: after the shipped copy/open-with entries
@@ -47,6 +48,9 @@ export const SESSION_MENU_ICONS: ReadonlyArray<MenuIconEntry> = [
   { key: 'bw-menu.style', render: () => icon('IconPersonalizationOutline16', 14) },
   { key: 'bw-menu.refresh', render: () => icon('IconRefreshOutline16', 14) },
   { key: 'bw-menu.plus', render: () => icon('IconPlusOutline16', 14) },
+  { key: 'bw-menu.pin', render: () => PinIcon16({ size: 14 }) },
+  { key: 'bw-menu.tabs', render: () => icon('IconPanelLeftOutline16', 14) },
+  { key: 'bw-menu.close', render: () => icon('IconCloseOutline16', 14) },
 ]
 
 /** A menu action as the shared registry accepts it (callbacks stay local). */
@@ -104,6 +108,68 @@ function sectionActions(host: SessionMenuHostState, sessionId: string): MenuActi
     run: () => { if (host.openDialog !== null) host.openDialog({ kind: 'wgroup-new', sessionId }) },
   })
   return actions
+}
+
+/**
+ * Tab actions for the Session menu: the same chip list the strip draws.
+ *
+ * They live in the shared Session menu (not a private panel) so a chip and a
+ * sidebar row reach them the same way, and the pinned / open state decides what
+ * is offered: an unpinned tab can be closed, the tab on screen cannot be
+ * "closed others"-ed away from itself.
+ * @param host - sidebar facts (openSession lands the view after a close).
+ * @param sessionId - target Session.
+ * @returns the submenu entries, or null when the Session has no open tab.
+ */
+function tabActions(host: SessionMenuHostState, sessionId: string): MenuAction[] | null {
+  const t = host.t
+  if (t === null || host.openSession === null) return null
+  const open = tabsSnapshot()
+  if (!open.includes(sessionId)) return null
+  const pinned = isTabPinned(sessionId)
+  const land = (next: string | null): void => {
+    if (next === null || next === '' || host.openSession === null) return
+    try { host.openSession(next) } catch (error) { if (host.fail !== null) host.fail(error) }
+  }
+  const others = closeOtherTabs(open, sessionId)
+  const history = closeHistoryTabs(open, tabsActive())
+  return [
+    {
+      id: 'tabs:pin',
+      label: pinned ? t('tabs.unpin') : t('tabs.pin'),
+      icon: { key: 'bw-menu.pin' },
+      run: () => { setTabPinned(sessionId, !pinned) },
+    },
+    {
+      id: 'tabs:close',
+      label: t('tabs.close'),
+      icon: { key: 'bw-menu.close' },
+      disabled: pinned,
+      run: () => {
+        const result = closeTab(tabsSnapshot(), sessionId, tabsActive())
+        saveTabs(result.tabs)
+        land(result.next)
+      },
+    },
+    {
+      id: 'tabs:close-others',
+      label: t('tabs.closeOthers'),
+      disabled: others.length === open.length,
+      run: () => {
+        const active = tabsActive()
+        saveTabs(closeOtherTabs(tabsSnapshot(), sessionId))
+        // The page on screen may have been one of the closed tabs: land it on
+        // the tab the menu was opened for, unless it already IS that page.
+        if (active !== sessionId && (active === null || !others.includes(active))) land(sessionId)
+      },
+    },
+    {
+      id: 'tabs:close-history',
+      label: t('tabs.closeHistory'),
+      disabled: history.length === open.length,
+      run: () => { saveTabs(closeHistoryTabs(tabsSnapshot(), tabsActive())) },
+    },
+  ]
 }
 
 /**
@@ -178,6 +244,16 @@ export function buildSessionMenuActions(
     disabled: host.refreshPage === null,
     run: () => { if (host.refreshPage !== null) host.refreshPage() },
   })
+  const tabs = tabActions(host, target.sessionId)
+  if (tabs !== null) {
+    actions.push({
+      id: 'tabs',
+      label: t('tabs.manage'),
+      icon: { key: 'bw-menu.tabs' },
+      separatorBefore: true,
+      children: tabs,
+    })
+  }
   return actions
 }
 

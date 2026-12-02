@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { MAX_TABS, closeTab, markWorkspaceSwitch, moveTab, normalizeTabs, openTab, reconcileTabs, replaceTab, reportSyncedSession, saveTabs, scrollDeltaFor, stripFillWidth, subscribeTabs, tabsForClick, tabsSnapshot, takeWorkspaceSwitch } from '../src/client/tabs.ts'
+import { MAX_TABS, closeHistoryTabs, closeOtherTabs, closeTab, forgetTab, isTabPinned, markWorkspaceSwitch, moveTab, normalizeTabs, openTab, reconcileTabs, replaceTab, reportSyncedSession, saveTabs, scrollDeltaFor, setActiveTab, setTabPinned, stripFillWidth, subscribeTabs, tabsActive, tabsForClick, tabsSnapshot, takeWorkspaceSwitch } from '../src/client/tabs.ts'
 
 test('normalizeTabs keeps unique string ids and drops junk', () => {
   assert.deepEqual(normalizeTabs(undefined), [])
@@ -214,3 +214,90 @@ test('the previous page survives a strip remount, so a switch takes over a tab',
   assert.equal(reportSyncedSession('page-c'), 'page-b')
 })
 
+
+/* ------------------------------- pins ---------------------------------- */
+
+test('a pinned tab survives cap eviction and refuses to close', () => {
+  const pinned = 'pin-keep-me'
+  setTabPinned(pinned, true)
+  try {
+    const list = [pinned, ...Array.from({ length: MAX_TABS - 1 }, (_, i) => 'cap' + i)]
+    const next = openTab(list, 'cap-new')
+    assert.equal(next.length, MAX_TABS, 'the strip stays bounded')
+    assert.ok(next.includes(pinned), 'the pinned tab was evicted instead of the oldest unpinned one')
+    assert.ok(!next.includes('cap0'), 'the oldest unpinned tab is the one that goes')
+    // Closing is refused for a pinned tab: no stray x / middle click can drop it.
+    assert.deepEqual(closeTab([pinned, 'a'], pinned, pinned), { tabs: [pinned, 'a'], next: null })
+  } finally {
+    setTabPinned(pinned, false)
+  }
+})
+
+test('close others keeps the requested tab and every pinned one', () => {
+  setTabPinned('co-pin', true)
+  try {
+    assert.deepEqual(closeOtherTabs(['a', 'co-pin', 'b', 'c'], 'b'), ['co-pin', 'b'])
+    // Nothing to close: the tab on screen plus its pinned neighbour only.
+    assert.deepEqual(closeOtherTabs(['co-pin', 'b'], 'b'), ['co-pin', 'b'])
+  } finally {
+    setTabPinned('co-pin', false)
+  }
+})
+
+test('close history drops only the tabs opened before the active one', () => {
+  setTabPinned('ch-pin', true)
+  try {
+    assert.deepEqual(closeHistoryTabs(['a', 'b', 'c'], 'c'), ['c'])
+    assert.deepEqual(closeHistoryTabs(['a', 'ch-pin', 'c', 'd'], 'c'), ['ch-pin', 'c', 'd'])
+    // Already at the head (or no active tab): nothing is "history".
+    assert.deepEqual(closeHistoryTabs(['a', 'b'], 'a'), ['a', 'b'])
+    assert.deepEqual(closeHistoryTabs(['a', 'b'], null), ['a', 'b'])
+  } finally {
+    setTabPinned('ch-pin', false)
+  }
+})
+
+test('a pinned tab is never replaced by a replace gesture', () => {
+  saveTabs(['p', 'x'])
+  setTabPinned('p', true)
+  try {
+    // Shift+click / the "replace in place" preference: opens a tab instead.
+    assert.deepEqual(replaceTab(['p', 'x'], 'p', 'b'), ['p', 'x', 'b'])
+    assert.equal(isTabPinned('p'), true, 'the pin survives the gesture')
+    // Navigation the plugin does not own (workspace switch) takes the same path.
+    assert.deepEqual(reconcileTabs(['p', 'x'], 'b', 'p', { workspaceSwitch: true }), ['p', 'x', 'b'])
+    assert.deepEqual(tabsForClick(['p', 'x'], 'p', 'c', { shift: true }), ['p', 'x', 'c'])
+    // A pinned id that is already open is not duplicated either.
+    assert.deepEqual(replaceTab(['p', 'x'], 'p', 'x'), ['p', 'x'])
+  } finally {
+    setTabPinned('p', false)
+    saveTabs([])
+  }
+})
+
+test('forgetting the active tab clears the active id instead of keeping it stale', () => {
+  saveTabs(['A'])
+  setActiveTab('A')
+  try {
+    const result = forgetTab('A')
+    saveTabs(result.tabs)
+    assert.deepEqual(result.tabs, [])
+    assert.equal(tabsActive(), null, 'the deleted session must not stay active')
+    // The next sidebar click seeds from the (now empty) active id: no dead tab.
+    assert.deepEqual(tabsForClick(tabsSnapshot(), tabsActive(), 'B'), ['B'])
+    saveTabs(tabsForClick(tabsSnapshot(), tabsActive(), 'B'))
+    assert.deepEqual(tabsSnapshot(), ['B'])
+  } finally {
+    saveTabs([])
+    setActiveTab(null)
+  }
+})
+
+test('forgetTab drops a deleted session even when it was pinned', () => {
+  saveTabs(['forget-a', 'forget-b'])
+  setTabPinned('forget-a', true)
+  const result = forgetTab('forget-a')
+  assert.deepEqual(result.tabs, ['forget-b'])
+  assert.equal(isTabPinned('forget-a'), false, 'the pin goes with the session')
+  saveTabs([])
+})

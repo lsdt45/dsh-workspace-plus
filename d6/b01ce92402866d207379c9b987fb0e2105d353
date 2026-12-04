@@ -1,0 +1,16 @@
+dsh.plugin.json
+  h_87b3838b753bd2 3
+package.json
+  h_87b3838b753bd2 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d6b01ce92402866d207379c9b987fb0e2105d353",
+  "prompts": {},
+  "humans": {
+    "h_87b3838b753bd2": {
+      "author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

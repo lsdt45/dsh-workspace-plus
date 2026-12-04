@@ -92,6 +92,7 @@ const reactFacade = {
   useRef: (value: any) => activeRuntime!.useRef(value),
   useEffect: (fn: () => any, deps?: any[]) => activeRuntime!.useEffect(fn, deps),
   useLayoutEffect: (fn: () => any, deps?: any[]) => activeRuntime!.useEffect(fn, deps),
+  useCallback: (fn: any) => fn,
 }
 
 const uiStub = {

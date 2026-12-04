@@ -123,16 +123,18 @@ The sidebar search button (header icon, or the magnifier in the collapsed rail) 
 </table>
 
 - **Title matches (instant)**: sessions whose title or workspace label contains the query, newest first;
-- **Content matches (plugin-owned index)**: after a short debounce the panel also searches message history; sessions that only matched message text are appended with their snippet on a second line;
+- **Content matches (plugin-owned index)**: after a short debounce the panel searches message bodies. The index answers **per message**, and the panel layers the results as **session → question → paragraph**: under each session title the matching user messages come first (tagged "Q"), and the assistant answers that follow are indented (tagged "A"), with the matched words highlighted in the snippet. Up to three passages per session and 20 session groups in total;
+- **Settings and quick actions**: the same panel also matches the plugin's own settings and verbs (row density, view / sort / archive filter, badges, auto-colour, add workspace, new session, refresh). They rank after session results so Enter never runs a setting by accident;
+- **Jump to the hit**: clicking a content hit opens the session and tries to scroll to the passage, flashing a highlight ring for about two seconds. The host exposes no message-anchor API, so this is text matching over the rendered transcript; when the message is not mounted or does not match, the session still opens and the panel reports that the passage could not be located instead of pretending it jumped;
 - **Content switch**: the "Content" switch in the field row controls whether message history is searched; off keeps title matching and stops searches. The choice persists in the current browser;
-- **Keyboard**: ↑/↓ to move, Enter to open, Esc to close, ⌃/⌘ + 1–9 to open one of the first nine results; hovering and clicking work too;
+- **Keyboard**: ↑/↓ to move, Enter to open the active result (or run the matched setting/action), Esc to close, ⌃/⌘ + 1–9 to open one of the first nine results; hovering and clicking work too;
 - Opening lists **recent sessions** first; when the content index is unavailable the panel degrades to title-only matching and says why.
 
-> **The first search that reaches message bodies is slow — once.** The "Content" switch is **on by default**, so from the second character onward the plugin builds a local index for `~/.dsh/sessions` in the background; the panel says "Building the content index (slow the first time)…". A large corpus (tens of thousands of messages) takes **tens of seconds**, but the panel never blocks — **title matching and the recent list keep working**. Once built, the index lives at `~/.dsh/storages/workspace-plus-search.db` and refreshes **incrementally** by file mtime/size, so normal searches answer in milliseconds. Deleting that file only costs one more slow first search.
+> **The first search that reaches message bodies is slow — once.** The "Content" switch is **on by default**, so from the second character onward the plugin builds a local index for `~/.dsh/sessions` in the background; the panel says "Building the content index (slow the first time)…". A large corpus (tens of thousands of messages) takes **tens of seconds**, but the panel never blocks — **title matching and the recent list keep working**. Once built, the index lives at `~/.dsh/storages/workspace-plus-search.db` and refreshes **incrementally** by file mtime/size, so normal searches answer in milliseconds. Deleting that file only costs one more slow first search. Upgrading from an older version rebuilds it once as well (the table gained a message-role column); delete the .db before downgrading.
 
 > This replaces the old inline filter row. The panel rides the shell's `shell.overlay` seat, so the sidebar width never clips it.
 
-**Performance and resilience**: title matching is per-keystroke and instant; content search is debounced (180 ms), skipped below two code points and during IME composition, cached per open (so backspacing never repeats a search), and capped at 20 results.
+**Performance and resilience**: title matching is per-keystroke and instant; content search is debounced (180 ms), skipped below two code points and during IME composition, cached per open (so backspacing never repeats a search), and capped at 20 session groups (at most three passages each).
 
 The index is owned by the plugin: it reads the stored logs under `~/.dsh/sessions` directly, and **skips an unreadable or legacy log per session** instead of failing the whole pass (the Host's strict index aborts on such logs, which is why the panel does not use it). See the notice above for build and incremental-refresh behaviour.
 
@@ -181,6 +183,8 @@ The index is owned by the plugin: it reads the stored logs under `~/.dsh/session
 - **Time**: global date buckets with latest-first or oldest-first ordering across buckets.
 - **Sorting**: manual or recently updated, independent of grouping. Recency sorts workspaces, folders and sessions by visible session activity without changing host order; manual mode restores that order. Automatic sorting, flat and time views disable drag reordering. The pinned tray keeps pin-recency order.
 - **Archive filter**: hide archived (default), all conversations, or archived only; shared by every view and the floating search panel. Archived-only mode omits empty workspaces and folders, with a show-all action for empty results. Archived rows have a badge and hover/context-menu restore actions; unarchive before opening. Restore is disabled when an older host lacks the action.
+- **Per-workspace archive override**: right-click a workspace → Filter sessions → follow global / hide archived / all conversations / archived only. The override applies only to that workspace's rows, counts and search candidates; "follow global" clears it. Overrides persist by workspace id in the current browser.
+- **Sessions per workspace**: 5 by default; the plugin settings page offers 5 / 10 / 20 / all. The rest collapse into a "More sessions (N)" footer at the bottom of the list — scroll to it or click it to load the next tier. Each workspace remembers its own tier, and collapsing the workspace never resets it. An active status chip turns paging off, so "running 1" really shows that row.
 - Preferences persist per browser; legacy projects/time and sorting preferences remain compatible.
 
 ### Plugin settings page
@@ -191,7 +195,8 @@ The index is owned by the plugin: it reads the stored logs under `~/.dsh/session
 <td valign="top" width="48%">
   <b>Settings → Plugins → Better Workspaces</b><br/>
   The plugin owns a configuration page in Settings (the plugin version sits next to its name), so nothing has to be hunted down in a sidebar menu:<br/><br/>
-  <b>Display</b>: five switches — <b>Show session tabs</b> (off restores the shell's native header layout completely), <b>Open sidebar clicks in a new tab</b> (on by default; off restores replace-in-place and makes Shift+click open a new tab), <b>Enable status dots</b> (off hands the sidebar back to the host's native status lights and hides the dots in the tab strip), single-chain collapsing, and the status breathing light.<br/><br/>
+  <b>Display</b>: seven switches — <b>Show session tabs</b> (off restores the shell's native header layout completely), <b>Open sidebar clicks in a new tab</b> (on by default; off restores replace-in-place and makes Shift+click open a new tab), <b>Enable status dots</b> (off hands the sidebar back to the host's native status lights and hides the dots in the tab strip), single-chain collapsing, the status breathing light, <b>row badges</b> (archive / pin / schedule marks) and <b>auto-colour new items</b> (a stable palette colour by name for each new workspace or folder).<br/><br/>
+  <b>Row density</b>: comfortable / compact / dense — session-row height and type size only, leaving the tree, tabs and menus alone. <b>Sessions per workspace</b>: 5 / 10 / 20 / all, with the "More sessions" progressive footer.<br/><br/>
   <b>View</b>: grouping (workspace / workspace tree / flat list / time), sorting (manual / recently updated), time direction (latest / oldest first, only in the time view), and archive filter (hide archived / all conversations / archived only).<br/><br/>
   It reads and writes the same preferences as the sidebar's view menu — a change on either side applies immediately and persists in the current browser.
 </td>
@@ -207,7 +212,8 @@ The index is owned by the plugin: it reads the stored logs under `~/.dsh/session
   <b>Global Pinned Tray</b><br/>
   Right-click → Pin / Unpin, or click the pin button on row hover, for any session including ungrouped ones.<br/><br/>
   The <b>global Pinned section</b> stays at the very top: cross-workspace aggregation, most-recent pin first, each row tagged with its workspace name, click opens it directly (switching workspaces); a pinned session is <b>hidden inside its workspace / the ungrouped area</b> (tray-only — unpinning restores it), and a collapsed workspace row keeps a pin-count badge.<br/><br/>
-  Pinned rows carry a small brand-colored pin glyph, subtle tint and a left accent bar, stacking cleanly with the current-session highlight. Pure display-layer projection (never alters titles or host order), persists across restarts, auto-unpins hard-deleted sessions, and keeps archived pins out of the tray. When archives are shown, they appear as ordinary rows; unarchiving restores their saved pin.
+  Pinned rows carry a small brand-colored pin glyph, subtle tint and a left accent bar, stacking cleanly with the current-session highlight. Pure display-layer projection (never alters titles or host order), persists across restarts, auto-unpins hard-deleted sessions, and keeps archived pins out of the tray. When archives are shown, they appear as ordinary rows; unarchiving restores their saved pin.<br/><br/>
+  <b>Workspaces pin too</b>: right-click a workspace → Pin workspace (or the pin button on hover). A pinned workspace leaves the folder tree and moves into a "Pinned workspaces" block at the top of the sidebar, most recent first. Inside the block it still expands its sessions, starts a new one, accepts session drops, and can be renamed or unpinned from its own menu; only its position changes.
 </td>
 </tr>
 </table>
@@ -235,7 +241,7 @@ The index is owned by the plugin: it reads the stored logs under `~/.dsh/session
 <table>
 <tr>
 <td align="center" width="58%"><img src="docs/screenshots/3-appearance-dialog.png" alt="Appearance dialog with live preview"/></td>
-<td valign="top"><b>Appearance customization</b><br/>Right-click any row (workspace folder / workspace / session / session group) → Customize: color (9 swatches + native picker + RGB input), glow strength (0–14 slider, text glow only), font weight (regular/medium/semibold/bold), font shadow toggle, an icon grid (71 icons: solid / outline / hidden — three folder icon styles — plus 68 dsh primitives icons; icons apply to workspace &amp; workspace-folder rows only), with a live preview at the bottom. Reset returns to default in one click.</td>
+<td valign="top"><b>Appearance customization</b><br/>Right-click any row (workspace folder / workspace / session / session group) → Customize: color (9 swatches + native picker + RGB input), glow strength (0–14 slider, text glow only), font weight (regular/medium/semibold/bold), font shadow toggle, <b>text outline</b> (a thin stroke around the glyphs, useful over bright wallpapers), an icon grid (71 icons: solid / outline / hidden — three folder icon styles — plus 68 dsh primitives icons; icons apply to workspace &amp; workspace-folder rows only) and <b>emoji icons</b> (22 emoji that replace the folder glyph), with a live preview at the bottom. Reset returns to default in one click. The global "auto-colour new items" preference gives a new workspace or folder a palette colour immediately; the dialog can still change or clear it.</td>
 </tr>
 <tr>
 <td align="center" width="58%"><img src="docs/screenshots/2-customized-tree.png" alt="Custom appearance result"/></td>

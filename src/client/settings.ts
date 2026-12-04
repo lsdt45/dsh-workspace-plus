@@ -2,7 +2,7 @@
 
 import { E } from './platform.ts'
 import { cls } from './core/text.ts'
-import { VIEW_MODES, ARCHIVED_FILTERS, viewStateOf } from './core/view.ts'
+import { VIEW_MODES, ARCHIVED_FILTERS, DENSITY_MODES, SESSION_LIMIT_CHOICES, viewStateOf, densityOf } from './core/view.ts'
 import { StyleNode } from './ui/base.ts'
 import type { ViewPrefs } from './core/view.ts'
 import type { Translate } from './core/time.ts'
@@ -18,6 +18,8 @@ export interface SettingsActions {
   setSortOrder: (order: string) => void
   setTimeDirection: (dir: string) => void
   setArchivedFilter: (filter: string) => void
+  /** Store action that also clears per-workspace growth; older stores lack it. */
+  setSessionLimitPref?: (limit: number) => void
 }
 
 /** Props of the settings page body (store handle, actions, translator). */
@@ -35,6 +37,8 @@ export function BetterWorkspaceSettings({ useStore, actions, t }: BetterWorkspac
   const compactChains = prefs.compactChains !== false
   const statusPulse = prefs.statusPulse !== false
   const { mode: viewMode, dir: timeDirection, sortOrder, archivedFilter } = viewStateOf(prefs)
+  const density = densityOf(prefs)
+  const sessionLimit = Number.isFinite(Number(prefs.sessionLimit)) ? Math.trunc(Number(prefs.sessionLimit)) : 5
   const choices = (label: string, options: ReadonlyArray<readonly string[]>, selected: string, onPick: (value: string) => void, disabled = false) => E('div', { className: 'bw-setting-row', style: { marginTop: 10 } },
     E('div', { className: 'bw-setting-label' }, t(label)),
     E('div', { className: 'bw-seg', role: 'radiogroup', 'aria-label': t(label) },
@@ -57,6 +61,10 @@ export function BetterWorkspaceSettings({ useStore, actions, t }: BetterWorkspac
     ['statusDots', prefs.statusDots !== false],
     ['compactChains', compactChains],
     ['statusPulse', statusPulse],
+    // B10: the corner marks are decoration; a quiet sidebar can drop them.
+    ['badges', prefs.badges !== false],
+    // B10: newly created workspaces / folders get a stable palette colour.
+    ['autoColor', prefs.autoColor === true],
   ]
   const switchRow = ([key, value]: [string, boolean], index: number) => [
     E('div', { className: 'bw-setting-row', key: 'row-' + key, style: index === 0 ? undefined : { marginTop: 10 } },
@@ -75,6 +83,15 @@ export function BetterWorkspaceSettings({ useStore, actions, t }: BetterWorkspac
   return E('div', { className: 'bw-settings' },
     StyleNode(),
     ...switches.flatMap(switchRow),
+    // B10: row density. Three tiers, applied as one class on the sidebar root.
+    choices('settings.density', DENSITY_MODES.map(mode => [mode, 'settings.density.' + mode]), density, mode => actions.setPref('density', mode)),
+    E('div', { className: 'bw-hint' }, t('settings.density.hint')),
+    // B11: sessions per workspace before the "load more" footer (0 = all).
+    choices('settings.sessionLimit', SESSION_LIMIT_CHOICES.map(limit => [String(limit), limit === 0 ? 'settings.sessionLimit.all' : 'settings.sessionLimit.' + limit]), String(sessionLimit), limit => {
+      if (typeof actions.setSessionLimitPref === 'function') actions.setSessionLimitPref(Number(limit))
+      else actions.setPref('sessionLimit', Number(limit))
+    }),
+    E('div', { className: 'bw-hint' }, t('settings.sessionLimit.hint')),
     choices('view.grouping', VIEW_MODES.map(mode => [mode, 'view.' + mode]), viewMode, mode => actions.setViewMode(mode)),
     choices('view.sort', [['manual', 'view.sort.manual'], ['latest', 'view.sort.latest']], viewMode === 'time' ? 'latest' : sortOrder, order => actions.setSortOrder(order), viewMode === 'time'),
     viewMode === 'time'

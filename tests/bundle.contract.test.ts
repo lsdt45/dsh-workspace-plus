@@ -34,6 +34,7 @@ const react = {
   useEffect: () => {},
   useLayoutEffect: () => {},
   useMemo: (factory: () => any) => factory(),
+  useCallback: (fn: any) => fn,
 }
 const storeKit = {
   defineStore: (definition: any) => {

@@ -19,8 +19,12 @@ export interface StoredStyling {
   color?: string
   glow?: number
   weight?: string
-  shadow?: string
+  shadow?: boolean
+  /** Outline the label glyphs (a thin dark stroke) instead of only filling them. */
+  stroke?: boolean
   icon?: string
+  /** One emoji drawn in place of the folder glyph. */
+  emoji?: string
   [key: string]: unknown
 }
 
@@ -34,6 +38,17 @@ export interface ViewPrefs {
   timeDirection?: TimeDirection | string
   sortOrder?: SortOrder | string
   archivedFilter?: ArchivedFilter | string
+  /** Row density: comfortable (default) / compact / dense. */
+  density?: string
+  /** Draw the small corner marks (archive / pin count / schedule / tray pin). */
+  badges?: boolean
+  /** Give every newly created workspace or folder a stable colour. */
+  autoColor?: boolean
+  /**
+   * Sessions shown per workspace before the "load more" footer; 0 loads all.
+   * Defaults to 5.
+   */
+  sessionLimit?: number
   [key: string]: unknown
 }
 
@@ -49,6 +64,12 @@ export interface ViewState {
   prefs?: ViewPrefs
   styling?: Record<string, StoredStyling | string | null>
   pinned?: string[]
+  /** Workspace pins, most recent first: these rows lead the tree. */
+  pinnedWorkspaces?: string[]
+  /** Per-workspace archive-filter override; a missing key follows the global filter. */
+  workspaceArchived?: Record<string, ArchivedFilter | string>
+  /** Per-workspace session budget the user grew by loading more. */
+  sessionLimits?: Record<string, number>
   /** Last real title per Session: a cold list can omit titles after a restart. */
   titles?: Record<string, string>
   /**
@@ -65,7 +86,7 @@ export interface ViewStore {
 }
 
 export const createViewStore = (): ViewStore => storeKit.defineStore({
-  init: (): ViewState => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: 'projects', timeDirection: 'latest', sortOrder: 'manual', archivedFilter: 'hide' }, styling: {}, pinned: [], titles: {}, userTitles: {} }),
+  init: (): ViewState => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: 'projects', timeDirection: 'latest', sortOrder: 'manual', archivedFilter: 'hide', density: 'comfortable', badges: true, autoColor: false, sessionLimit: 5 }, styling: {}, pinned: [], pinnedWorkspaces: [], workspaceArchived: {}, sessionLimits: {}, titles: {}, userTitles: {} }),
   // NOTE: hydration REPLACES the state with the persisted whole value —
   // init defaults never merge. Every action must tolerate a missing key
   // (states persisted by older plugin versions lack sessionGroups), and
@@ -159,6 +180,47 @@ export const createViewStore = (): ViewStore => storeKit.defineStore({
       const key = String(id)
       if (d.pinned.includes(key)) d.pinned = d.pinned.filter(p => p !== key)
       else d.pinned = [key].concat(d.pinned)
+    },
+    // Workspace pins: same ordering rule as session pins (newest first).
+    // The pinned rows leave the folder tree and render in their own section.
+    toggleWorkspacePin: (d: ViewState, id: string) => {
+      if (!Array.isArray(d.pinnedWorkspaces)) d.pinnedWorkspaces = []
+      const key = String(id)
+      if (d.pinnedWorkspaces.includes(key)) d.pinnedWorkspaces = d.pinnedWorkspaces.filter(p => p !== key)
+      else d.pinnedWorkspaces = [key].concat(d.pinnedWorkspaces)
+    },
+    // One workspace's archive-filter override; null clears it back to the
+    // global filter. Values outside the vocabulary are ignored.
+    setWorkspaceArchived: (d: ViewState, workspaceId: string, filter: ArchivedFilter | string | null) => {
+      if (!d.workspaceArchived) d.workspaceArchived = {}
+      if (filter === null || !(ARCHIVED_FILTERS as readonly string[]).includes(filter)) delete d.workspaceArchived[workspaceId]
+      else d.workspaceArchived[workspaceId] = filter
+    },
+    // How many sessions this workspace shows before "load more". The stored
+    // number survives collapsing the workspace, which is the point: reopening
+    // a long list must not throw the user back to the first five rows.
+    setSessionLimit: (d: ViewState, workspaceId: string, limit: number) => {
+      if (!d.sessionLimits) d.sessionLimits = {}
+      const value = Math.max(0, Math.trunc(Number(limit) || 0))
+      if (value === 0) delete d.sessionLimits[workspaceId]
+      else d.sessionLimits[workspaceId] = value
+    },
+    // Changing the global tier resets the per-workspace growth: leaving stale
+    // budgets behind would make the settings value disagree with what rows
+    // actually show (a workspace grown to 20 would ignore a switch back to 5).
+    setSessionLimitPref: (d: ViewState, limit: number) => {
+      if (!d.prefs) d.prefs = {}
+      const value = Math.max(0, Math.trunc(Number(limit) || 0))
+      d.prefs.sessionLimit = value
+      d.sessionLimits = {}
+    },
+    // Drop every per-workspace entry for a workspace that no longer exists:
+    // the three maps are keyed by id and would otherwise grow forever.
+    forgetWorkspace: (d: ViewState, workspaceId: string) => {
+      const id = String(workspaceId)
+      if (Array.isArray(d.pinnedWorkspaces)) d.pinnedWorkspaces = d.pinnedWorkspaces.filter(pin => pin !== id)
+      if (d.workspaceArchived) delete d.workspaceArchived[id]
+      if (d.sessionLimits) delete d.sessionLimits[id]
     },
     addFolder: (d: ViewState, path: string) => {
       if (!Array.isArray(d.folders)) d.folders = []

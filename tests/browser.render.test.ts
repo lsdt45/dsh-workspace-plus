@@ -24,6 +24,7 @@ const React = {
   useEffect: () => {},
   useLayoutEffect: () => {},
   useMemo: (factory: () => any) => factory(),
+  useCallback: (fn: any) => fn,
 }
 function defineStore(definition: any) {
   const state = definition.init()
@@ -104,15 +105,20 @@ interface RenderOptions {
   sessions?: any
   pinned?: string[]
   statuses?: Map<string, any>
+  /** Archived session ids the workspace snapshot reports. */
+  archived?: string[]
+  /** Replace or record individual store actions. */
+  actionOverrides?: Record<string, (...args: any[]) => any>
 }
 
-function renderWith({ prefs, store: storeOverrides, items, sessions, pinned, statuses }: RenderOptions = {}) {
+function renderWith({ prefs, store: storeOverrides, items, sessions, pinned, statuses, archived, actionOverrides }: RenderOptions = {}) {
   const state = makeStoreState(prefs, storeOverrides, pinned)
-  const actions: Record<string, () => void> = {}
-  for (const name of ['setExpanded', 'setSessionsExpanded', 'setSessionGroupExpanded', 'setPref', 'setStyling', 'togglePin', 'addFolder', 'removeFolder', 'renameFolder', 'assignWorkspaceGroup', 'assignSessionSection', 'createWorkspaceGroup', 'renameWorkspaceGroup', 'deleteWorkspaceGroup']) {
+  const actions: Record<string, (...args: any[]) => any> = {}
+  for (const name of ['setExpanded', 'setSessionsExpanded', 'setSessionGroupExpanded', 'setPref', 'setStyling', 'togglePin', 'addFolder', 'removeFolder', 'renameFolder', 'assignWorkspaceGroup', 'assignSessionSection', 'createWorkspaceGroup', 'renameWorkspaceGroup', 'deleteWorkspaceGroup', 'toggleWorkspacePin', 'setWorkspaceArchived', 'setSessionLimit']) {
     actions[name] = () => {}
   }
-  const workspacesState = { items: items || [], phase: 'ready', archivedSessionIds: [] }
+  Object.assign(actions, actionOverrides || {})
+  const workspacesState = { items: items || [], phase: 'ready', archivedSessionIds: archived || [] }
   const sessionsState = sessions || { byId: {}, ids: [], current: undefined }
   const props = {
     wide: true,
@@ -174,6 +180,14 @@ function countByClass(element: any, pattern: RegExp): number {
   }
   walk(deepRender(element))
   return total
+}
+
+/** All text inside one rendered element (used to read button labels). */
+function textOf(node: any): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  return textOf(node.children)
 }
 
 /** Every rendered element whose className matches a pattern. */
@@ -562,14 +576,32 @@ test('the plugin settings page exposes the native-fallback switches', () => {
   const calls: Array<[string, unknown]> = []
   const tree = renderSettings({}, calls)
   const switches = findByClass(tree, /^bw-switch(?:$|\s)/)
-  assert.equal(switches.length, 5, 'five toggles: tabs, new-tab clicks, dots, chains, breathing light')
-  assert.deepEqual(switches.map((node) => node.props['aria-checked']), [true, true, true, true, true], 'all default to on')
+  assert.equal(switches.length, 7, 'seven toggles: tabs, new-tab clicks, dots, chains, breathing light, badges, auto colour')
+  assert.deepEqual(switches.map((node) => node.props['aria-checked']), [true, true, true, true, true, true, false], 'only the new-item colour starts off')
   switches[0].props.onClick()
   switches[2].props.onClick()
   assert.deepEqual(calls, [['showTabs', false], ['statusDots', false]], 'the new switches write their prefs')
   // The click gesture is a real preference: turning it off restores replace-in-place.
   const replaced = renderSettings({ newTabOnClick: false }, [])
   assert.equal(findByClass(replaced, /^bw-switch(?:$|\s)/)[1].props['aria-checked'], false, 'stored off state reaches the switch')
+})
+
+test('the plugin settings page offers density tiers and a session budget', () => {
+  const calls: Array<[string, unknown]> = []
+  const tree = renderSettings({}, calls)
+  // Density: three tiers in one segmented control.
+  const densityLabels = ['settings.density.comfortable', 'settings.density.compact', 'settings.density.dense']
+  const densityButtons = findByClass(tree, /^bw-seg-btn(?:$|\s)/).filter((node) => densityLabels.includes(textOf(node)))
+  assert.equal(densityButtons.length, 3, 'three density tiers')
+  densityButtons[1].props.onClick()
+  assert.deepEqual(calls, [['density', 'compact']], 'picking a tier writes the preference')
+  // Session budget: 5 / 10 / 20 / all, defaulting to the five-row tier.
+  const limitLabels = ['settings.sessionLimit.5', 'settings.sessionLimit.10', 'settings.sessionLimit.20', 'settings.sessionLimit.all']
+  const limitButtons = findByClass(tree, /^bw-seg-btn(?:$|\s)/).filter((node) => limitLabels.includes(textOf(node)))
+  assert.equal(limitButtons.length, 4, 'four session-budget choices')
+  assert.equal(limitButtons[0].props['aria-checked'], true, 'the five-row tier is the default')
+  limitButtons[2].props.onClick()
+  assert.deepEqual(calls, [['density', 'compact'], ['sessionLimit', 20]], 'picking a budget stores the number')
 })
 
 // ------------------------------------------------- sidebar click gesture
@@ -654,5 +686,124 @@ test('header overrides only apply while tabs are shown', () => {
   const scoped = (CSS_TEXT.match(/html:not\(\[data-bw-tabs-off\]\) header\[data-window-drag\]/g) || []).length
   assert.equal(occurrences, 7, 'seven header overrides exist')
   assert.equal(scoped, occurrences, 'every header override is scoped to tabs-on')
+})
+
+// ------------------------------------------------------ B10: appearance
+test('density tiers put one class on the root and leave comfortable bare', () => {
+  const rootOf = (tree: any): string => {
+    const root = findByClass(tree, /^bw-root(?:$|\s)/)[0]
+    assert.ok(root, 'the sidebar root is missing')
+    return String(root.props.className)
+  }
+  const comfortable = rootOf(renderWith({ prefs: {}, items: ITEMS, sessions: SESSIONS, pinned: [] }))
+  assert.doesNotMatch(comfortable, /bw-density-/, 'the default tier adds no class')
+  assert.match(rootOf(renderWith({ prefs: { density: 'compact' }, items: ITEMS, sessions: SESSIONS, pinned: [] })), /bw-density-compact/)
+  assert.match(rootOf(renderWith({ prefs: { density: 'dense' }, items: ITEMS, sessions: SESSIONS, pinned: [] })), /bw-density-dense/)
+})
+
+test('the corner badges switch removes the archive and pin marks', () => {
+  const options = { prefs: { archivedFilter: 'show' }, archived: ['s2'], items: ITEMS, sessions: SESSIONS, pinned: [] }
+  const on = renderWith(options)
+  assert.equal(countByClass(on, /bw-archive-mark/), 1, 'an archived row marks itself')
+  const off = renderWith({ ...options, prefs: { archivedFilter: 'show', badges: false } })
+  assert.equal(countByClass(off, /bw-archive-mark/), 0, 'badges off: no archive mark')
+  assert.equal(countByClass(off, /bw-session-row/), countByClass(on, /bw-session-row/), 'the rows themselves stay')
+})
+
+test('an emoji in the stored style replaces the workspace glyph', () => {
+  const tree = renderWith({
+    store: { styling: { 'workspace:w1': { emoji: '🚀' } } },
+    items: ITEMS,
+    sessions: SESSIONS,
+    pinned: [],
+  })
+  const emoji = findByClass(tree, /^bw-emoji$/)
+  assert.equal(emoji.length, 1, 'the emoji glyph rendered for the styled workspace')
+  assert.equal(textOf(emoji[0]), '🚀')
+})
+
+test('a workspace with its own archive filter is marked', () => {
+  const tree = renderWith({
+    store: { workspaceArchived: { w1: 'show' } },
+    items: ITEMS,
+    sessions: SESSIONS,
+    pinned: [],
+  })
+  const marks = findByClass(tree, /^bw-filter-mark$/)
+  assert.equal(marks.length, 1, 'only the overriding workspace is marked')
+  assert.equal(textOf(marks[0]), 'wsFilter.badge')
+  const plain = renderWith({ items: ITEMS, sessions: SESSIONS, pinned: [] })
+  assert.equal(countByClass(plain, /bw-filter-mark/), 0, 'following the global filter shows no mark')
+})
+
+test('a pinned workspace leaves the tree and leads the panel', () => {
+  const pinned: string[] = []
+  // Both workspaces hold a session, so neither is hidden by the archive filter
+  // and the tree still has one row once the pinned one leaves it.
+  const items = [ITEMS[0], { ...ITEMS[1], sessionIds: ['s3'] }]
+  const tree = renderWith({
+    store: { pinnedWorkspaces: ['w1'] },
+    actionOverrides: { toggleWorkspacePin: (id: string) => pinned.push(id) },
+    items,
+    sessions: SESSIONS,
+    pinned: [],
+  })
+  assert.equal(countByClass(tree, /bw-pinned-ws-section/), 1, 'the pinned-workspace section rendered')
+  // Two workspaces: w1 in the pinned section, w2 still under the tree.
+  assert.equal(countByClass(tree, /bw-workspace-pinned/), 1, 'exactly one row carries the pinned mark')
+  const rows = findByClass(tree, /^bw-row(?:$|\s)/).filter((el) => el.props && el.props['data-bw-context'] === 'workspace')
+  assert.equal(rows.length, 2, 'the pinned workspace is not duplicated in the tree')
+  const unpin = findByClass(tree, /^bw-icon-btn(?:$|\s)/).filter((node) => node.props['aria-label'] === 'menu.unpinWorkspace')
+  assert.equal(unpin.length, 1, 'the pinned row offers its unpin control')
+  unpin[0].props.onClick({ stopPropagation: () => {} })
+  assert.deepEqual(pinned, ['w1'])
+})
+
+test('the session budget hides rows behind a load-more footer', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  const byId: Record<string, any> = {}
+  for (const id of ids) byId[id] = { id, title: 'chat ' + id, updatedAt: 1000 }
+  const calls: Array<[string, number]> = []
+  const tree = renderWith({
+    prefs: { sessionLimit: 5 },
+    items: [{ workspaceId: 'w1', title: 'w1', path: '/tmp/w1', sessionIds: ids }],
+    sessions: { byId, ids },
+    pinned: [],
+    actionOverrides: { setSessionLimit: (id: string, limit: number) => calls.push([id, limit]) },
+  })
+  assert.equal(countByClass(tree, /bw-session-row/), 5, 'only the first tier renders')
+  const more = findByClass(tree, /^bw-more(?:$|\s)/)[0]
+  assert.ok(more, 'the load-more footer is missing')
+  assert.equal(textOf(more), 'sessions.more2', 'the footer reports the hidden rows')
+  more.props.onClick()
+  assert.deepEqual(calls, [['w1', 10]], 'loading grows the budget by one tier')
+})
+
+test('the load-more count ignores sessions inside a collapsed group', () => {
+  const ids: string[] = []
+  const byId: Record<string, any> = {}
+  for (let index = 1; index <= 5; index += 1) {
+    const id = 'g' + index
+    ids.push(id)
+    byId[id] = { id, title: 'group/' + id, updatedAt: 1000 }
+  }
+  for (let index = 1; index <= 10; index += 1) {
+    const id = 'top' + index
+    ids.push(id)
+    byId[id] = { id, title: 'top' + index, updatedAt: 1000 }
+  }
+  const tree = renderWith({
+    prefs: { sessionLimit: 5 },
+    store: { sessionGroups: { 'w1|group': false } },
+    items: [{ workspaceId: 'w1', title: 'w1', path: '/tmp/w1', sessionIds: ids }],
+    sessions: { byId, ids },
+    pinned: [],
+  })
+  // Five top-level rows render; the five sessions inside the collapsed "group"
+  // are revealed by expanding it, not by the budget.
+  assert.equal(countByClass(tree, /bw-session-row/), 5, 'only the top-level tier renders')
+  const more = findByClass(tree, /^bw-more(?:$|\s)/)[0]
+  assert.ok(more, 'the footer is missing')
+  assert.equal(textOf(more), 'sessions.more5', 'the footer counts only the budget-hidden rows')
 })
 

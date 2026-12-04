@@ -2,6 +2,7 @@
 
 import { React, E, ui } from '../platform.ts'
 import { cls, basename, splitTitleSegs, normPath } from '../core/text.ts'
+import { autoColorFor } from '../core/appearance.ts'
 import { isBrowseOnlyPicker } from '../core/picker.ts'
 import { messageOf } from '../host.ts'
 import { zh } from '../i18n/zh.ts'
@@ -52,6 +53,8 @@ interface BetterFlowProps {
   createDirectory?: (path: string, name: string) => Promise<string>
   useWorkspaces?: (selector: (state: any) => any) => any
   useStore?: (selector: (state: any) => any) => any
+  /** Give the newly created workspace / parent folder a stable colour. */
+  autoColor?: boolean
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
@@ -105,7 +108,7 @@ const flowBoundaryOf = (): any => {
  * refusal, the plugin's small in-app browser.
  */
 export function BetterFlow(props: BetterFlowProps) {
-  const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, t, readOfficialFlow } = props
+  const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, autoColor, t, readOfficialFlow } = props
   const initialParent = props.initialParent || ''
   const actions = props.actions
   const [phase, setPhase] = React.useState('idle') // idle | flow | picking | browsing | picked | submitting
@@ -379,7 +382,18 @@ export function BetterFlow(props: BetterFlowProps) {
           return
         }
         try {
-          if (prefix !== '' && actions && typeof actions.addFolder === 'function') actions.addFolder(prefix)
+          // New-item auto colour (the "新增项自动配色" preference): the
+          // workspace and any folder the path created get a stable swatch, so
+          // a fresh row is visible in the tree without opening its dialog.
+          if (autoColor && actions && typeof actions.setStyling === 'function') {
+            try { actions.setStyling('workspace:' + workspace.workspaceId, { color: autoColorFor('workspace:' + workspace.workspaceId) }) } catch { /* decoration */ }
+          }
+          if (prefix !== '' && actions && typeof actions.addFolder === 'function') {
+            actions.addFolder(prefix)
+            if (autoColor && typeof actions.setStyling === 'function') {
+              try { actions.setStyling('folder:' + prefix, { color: autoColorFor('folder:' + prefix) }) } catch { /* decoration */ }
+            }
+          }
           // The section write lands after the host workspace exists; the
           // tree places the row by section id, so this IS the "add to
           // section" the dialog offers.

@@ -9,12 +9,12 @@
  */
 
 import { React } from '../platform.ts'
-import type { SearchCandidate } from '../core/search.ts'
+import type { SearchCandidate, SearchCommand, SearchContentItem, SearchHit } from '../core/search.ts'
 import type { Translate } from '../core/time.ts'
 
 /** One Host content-search page the overlay understands. */
 export interface SearchHostPage {
-  items: Array<{ sessionId: string; snippet?: string }>
+  items: SearchContentItem[]
   hasMore?: boolean
 }
 
@@ -29,6 +29,10 @@ export interface SearchHostState {
   /** Persist the content switch; null when the store has no setPref action. */
   setContentEnabled: ((next: boolean) => void) | null
   openSession: ((sessionId: string) => void) | null
+  /** Settings / quick actions the panel offers alongside session hits. */
+  commands: ReadonlyArray<SearchCommand>
+  /** Open a session at one matched passage (best effort; see ui/search-jump). */
+  onJump: ((sessionId: string, hit: SearchHit, query: string) => void) | null
   t: Translate | null
 }
 
@@ -40,6 +44,8 @@ const initial: SearchHostState = {
   contentEnabled: true,
   setContentEnabled: null,
   openSession: null,
+  commands: [],
+  onJump: null,
   t: null,
 }
 let state: SearchHostState = initial

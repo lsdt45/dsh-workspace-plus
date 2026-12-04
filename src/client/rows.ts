@@ -1,6 +1,6 @@
 /** Tree row components (workspace folder / workspace / session / session group) and their status helpers. */
 
-import { E, ui } from './platform.ts'
+import { E, React, ui } from './platform.ts'
 import { abbreviateHome, cls } from './core/text.ts'
 import { agoLabel, timeLabel } from './core/time.ts'
 import type { Translate } from './core/time.ts'
@@ -19,11 +19,14 @@ export type SessionState = 'warning' | 'ongoing' | 'failed' | 'done'
 /** Display order of the four states (attention first), shared by chips and pills. */
 export const STATE_ORDER: readonly SessionState[] = ['warning', 'ongoing', 'failed', 'done']
 
-/** Per-row appearance overrides (colour, weight, glow shadow) from the appearance dialog. */
+/** Per-row appearance overrides (colour, weight, glow shadow, glyph stroke) from the appearance dialog. */
 export interface RowStyle {
   color?: string
   fontWeight?: number
   textShadow?: string
+  /** Outline the glyphs (WebkitTextStroke) — the appearance dialog's "描边". */
+  WebkitTextStroke?: string
+  paintOrder?: string
 }
 
 /** Drag-event props a row spreads onto its element (the dnd helpers own the shape). */
@@ -75,15 +78,17 @@ export interface FolderRowProps {
   dragEvents?: RowDragEvents | null
   custStyle?: RowStyle | null
   iconMode?: string | null
+  /** Emoji glyph chosen for this row; wins over `iconMode`. */
+  emoji?: string | null
   pulse?: SessionState | null
   /** Collapsed-container state totals; null while expanded. */
   counts?: StatusCounts | null
   t: Translate
 }
 
-export function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, pulse, counts, t }: FolderRowProps) {
+export function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, emoji, pulse, counts, t }: FolderRowProps) {
   const total = countWorkspaces(node)
-  const iconEl = iconOf(iconMode, expanded)
+  const iconEl = emoji ? E('span', { className: 'bw-emoji', 'aria-hidden': true }, emoji) : iconOf(iconMode, expanded)
   // Hidden status dots breathe on the icon; with the icon hidden (mode
   // "none" or a missing primitive) the official StateDot stands in.
   const iconChild = pulse
@@ -157,21 +162,32 @@ export interface WorkspaceRowProps {
   dragEvents?: RowDragEvents | null
   custStyle?: RowStyle | null
   iconMode?: string | null
+  /** Emoji glyph chosen for this row; wins over `iconMode`. */
+  emoji?: string | null
   pulse?: SessionState | null
   /** Collapsed-workspace state totals; null while its sessions are open. */
   counts?: StatusCounts | null
   /** Pinned sessions inside the workspace. */
   pinCount: number
+  /** Whether the WORKSPACE itself is pinned (leads the tree in its own section). */
+  pinned?: boolean
+  /** This workspace's archive-filter override, when it does not follow the global filter. */
+  archivedOverride?: string | null
+  /** Pin toggle for the workspace row; absent on a host without the store action. */
+  onTogglePin?: () => void
+  /** Draw the corner marks (pin count, schedule). */
+  badges?: boolean
   t: Translate
 }
 
-export function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, pulse, counts, pinCount, t }: WorkspaceRowProps) {
-  const iconEl = iconOf(iconMode, sessionsOpen)
+export function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, emoji, pulse, counts, pinCount, pinned, archivedOverride, onTogglePin, badges, t }: WorkspaceRowProps) {
+  const iconEl = emoji ? E('span', { className: 'bw-emoji', 'aria-hidden': true }, emoji) : iconOf(iconMode, sessionsOpen)
+  const showBadges = badges !== false
   const iconChild = pulse
     ? E(PulseGlow, { state: pulse }, iconEl || (typeof ui.StateDot === 'function' ? E(ui.StateDot, { state: pulse, size: 10 }) : null))
     : iconEl
   return E('div', {
-    className: cls('bw-row', currentInside && 'bw-row-current', dropHalf === 'before' && 'bw-drop-before', dropHalf === 'after' && 'bw-drop-after'),
+    className: cls('bw-row', currentInside && 'bw-row-current', pinned && 'bw-workspace-pinned', dropHalf === 'before' && 'bw-drop-before', dropHalf === 'after' && 'bw-drop-after'),
     'data-bw-context': 'workspace',
     style: { paddingLeft: 6 + depth * 12, ...(custStyle || {}), ...(pulse ? { '--bw-pulse-color': PULSE_COLORS[pulse] || PULSE_COLORS.ongoing } : null) },
     onClick: onToggle,
@@ -183,10 +199,23 @@ export function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, 
     E('span', { className: cls('bw-chevron', sessionsOpen && 'bw-chevron-open') }, icon('IconTriangleRightFill14', 14)),
     E('span', { className: 'bw-row-icon' }, iconChild),
     E('span', { className: cls('bw-row-label', pulse && custStyle && custStyle.textShadow && 'bw-pulse-text'), title: workspace.title || workspace.leaf }, workspace.leaf),
-    pinCount > 0 ? E('span', { className: 'bw-pin-ind', 'aria-label': t('pinned.header'), title: t('pinned.header') }, E(PinIcon16, { size: 10 }), String(pinCount)) : null,
+    showBadges && pinCount > 0 ? E('span', { className: 'bw-pin-ind', 'aria-label': t('pinned.header'), title: t('pinned.header') }, E(PinIcon16, { size: 10 }), String(pinCount)) : null,
+    // A workspace that overrides the global archive filter says so: otherwise
+    // a user-set 'only' looks like the workspace simply lost its sessions.
+    archivedOverride
+      ? E('span', { className: 'bw-filter-mark', title: t('wsFilter.badge'), 'aria-label': t('wsFilter.badge') }, t('wsFilter.badge'))
+      : null,
     E(StatePill, { counts, t }),
     count > 0 ? E('span', { className: 'bw-row-count' }, String(count)) : null,
     E('span', { className: 'bw-row-actions', onClick: (e: any) => e.stopPropagation() },
+      typeof onTogglePin === 'function'
+        ? E('button', {
+          type: 'button', className: 'bw-icon-btn', 'aria-pressed': pinned ? 'true' : 'false',
+          'aria-label': pinned ? t('menu.unpinWorkspace') : t('menu.pinWorkspace'),
+          title: pinned ? t('menu.unpinWorkspace') : t('menu.pinWorkspace'),
+          onClick: (e: any) => { e.stopPropagation(); onTogglePin() },
+        }, E(PinIcon16, null))
+        : null,
       E('button', { type: 'button', className: 'bw-icon-btn', 'aria-label': t('session.new'), onClick: (e: any) => { e.stopPropagation(); onStart() } }, icon('IconPlusOutline16')),
     ),
   )
@@ -472,10 +501,13 @@ export interface SessionRowProps {
   rowKey?: string
   /** Opens this row's menu from the hover ⋯ button (right-click passes the same opener). */
   onMenu?: (event: any) => void
+  /** Draw the small corner marks (pin, archive, schedule); off hides them. */
+  badges?: boolean
   t: Translate
 }
 
-export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, rowKey, t }: SessionRowProps) {
+export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, rowKey, badges, t }: SessionRowProps) {
+  const showBadges = badges !== false
   const state = sessionStateOf(node, current)
   const status = state === null ? null : {
     state,
@@ -600,7 +632,7 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu
     'aria-current': current || undefined,
     ...(dragEvents || {}),
   },
-    pinned ? E('span', { className: 'bw-pin-mark' }, E(PinIcon16, null)) : null,
+    showBadges && pinned ? E('span', { className: 'bw-pin-mark' }, E(PinIcon16, null)) : null,
     leadingSlot !== null
       ? E('span', { className: 'bw-row-icon' }, leadingSlot)
       : E('span', { className: 'bw-row-icon', title: status ? status.title : undefined },
@@ -616,11 +648,11 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu
         : E('span', { className: 'bw-dot' }),
     ),
     E('span', { className: 'bw-row-label' }, node.leaf || node.title),
-    node.archived ? E('span', { className: 'bw-archive-mark', role: 'img', 'aria-label': t('session.archived'), title: t('session.archived') }, icon('IconArchiveOutline20', 14)) : null,
+    showBadges && node.archived ? E('span', { className: 'bw-archive-mark', role: 'img', 'aria-label': t('session.archived'), title: t('session.archived') }, icon('IconArchiveOutline20', 14)) : null,
     workspaceTag ? renderWsTag(workspaceTag, tagOnHover) : null,
     // With no leading seat to carry it, the plugin draws the schedule mark the
     // shipped schedule plugin would have rendered there.
-    !hasSeats && node.hasActiveSchedule
+    showBadges && !hasSeats && node.hasActiveSchedule
       ? E('span', { className: 'bw-schedule-badge', role: 'img', 'aria-label': t('schedule.active'), title: t('schedule.active') }, icon('IconAlarmClockOutline16', 14))
       : null,
     E('span', { className: 'bw-row-time' }, timeLabel(node.updatedAt, now, t, ui.relativeTime)),
@@ -630,6 +662,64 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu
     hasHoverLabel ? tip.bubble : null,
   )
   return row
+}
+
+
+/** Props of {@link MoreRows}. */
+export interface MoreRowsProps {
+  /** Sessions still hidden after the rows already drawn. */
+  remaining: number
+  /** Grow this workspace's budget by one tier. */
+  onMore: () => void
+  t: Translate
+}
+
+/**
+ * The end-of-list footer that keeps a long workspace short by default: the
+ * first N session rows render, then this row says how many are left and grows
+ * the budget when it scrolls into view. Auto-loading on visibility means the
+ * list behaves like a continuous scroller without a scroll listener; the
+ * button keeps it reachable with a keyboard and on hosts without
+ * IntersectionObserver.
+ */
+export function MoreRows({ remaining, onMore, t }: MoreRowsProps) {
+  const nodeRef = React.useRef(null)
+  const moreRef = React.useRef(onMore)
+  const remainingRef = React.useRef(remaining)
+  moreRef.current = onMore
+  remainingRef.current = remaining
+  React.useEffect(() => {
+    if (typeof IntersectionObserver !== 'function' || nodeRef.current === null) return undefined
+    let armed = false
+    const observer = new IntersectionObserver((entries) => {
+      // Only a transition from out-of-view to in-view loads a tier, so the
+      // footer sitting in view does not spin the list when new rows land
+      // below the fold.
+      for (const entry of entries) {
+        if (!entry.isIntersecting) { armed = false; continue }
+        if (armed || remainingRef.current <= 0) continue
+        armed = true
+        moreRef.current()
+      }
+    }, { rootMargin: '0px 0px 120px 0px' })
+    observer.observe(nodeRef.current)
+    return () => { observer.disconnect() }
+  }, [])
+  if (remaining <= 0) return null
+  return E('div', {
+    ref: nodeRef,
+    className: 'bw-more',
+    role: 'button',
+    tabIndex: 0,
+    title: t('sessions.more'),
+    onClick: () => onMore(),
+    onKeyDown: (event: any) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onMore() }
+    },
+  },
+    E('span', { className: 'bw-more-label' }, t('sessions.more')),
+    E('span', { className: 'bw-more-count' }, String(remaining)),
+  )
 }
 
 

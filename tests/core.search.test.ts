@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CONTENT_QUERY_MIN_CODE_POINTS, createSearchPageCache, isContentQueryReady, isContentSearchUnavailable, localSearch, mergeSearchResults, normalizeQuery, recentSearchRows, searchCandidates, searchFailure } from '../src/client/core/search.ts'
+import { CONTENT_QUERY_MIN_CODE_POINTS, createSearchPageCache, groupContentHits, isContentQueryReady, isContentSearchUnavailable, localSearch, matchCommands, mergeSearchResults, normalizeQuery, recentSearchRows, searchCandidates, searchFailure, snippetParts } from '../src/client/core/search.ts'
 
 const list = {
   ids: ['a', 'b', 'c', 'd'],
@@ -176,4 +176,57 @@ test('createSearchPageCache can be disabled and cleared', () => {
   cache.set('git', { items: [], hasMore: false })
   cache.clear()
   assert.equal(cache.size, 0)
+})
+
+// ------------------------------------------- message hits and the panel layers
+test('snippetParts turns FTS markers into highlighted runs', () => {
+  assert.deepEqual(snippetParts('see \u0001plan\u0002 now'), [
+    { text: 'see ' },
+    { text: 'plan', mark: true },
+    { text: ' now' },
+  ])
+  assert.deepEqual(snippetParts('plain text'), [{ text: 'plain text' }])
+  assert.deepEqual(snippetParts(''), [])
+  assert.deepEqual(snippetParts('trailing \u0001open'), [
+    { text: 'trailing ' },
+    { text: 'open', mark: true },
+  ], 'an unterminated mark still renders highlighted')
+})
+
+test('groupContentHits groups passages by session, in rank order, hits by seq', () => {
+  const byId = (id: string) => searchCandidates(list, labelOf).find((row) => row.id === id)
+  const grouped = groupContentHits([
+    { sessionId: 'b', seq: 9, time: 900, role: 'assistant', snippet: 'answer b' },
+    { sessionId: 'a', seq: 4, time: 400, role: 'assistant', snippet: 'answer a' },
+    { sessionId: 'b', seq: 3, time: 300, role: 'user', snippet: 'question b' },
+    { sessionId: 'missing', seq: 1, role: 'user', snippet: 'gone' },
+    { sessionId: 'a', seq: 2, time: 200, role: 'user', snippet: 'question a' },
+  ], byId, 10)
+  assert.deepEqual(grouped.groups.map((group) => group.session.id), ['b', 'a'], 'sessions keep backend rank order and unknown ids are dropped')
+  assert.deepEqual(grouped.groups[0].hits.map((hit) => hit.seq), [3, 9], 'hits inside a session are ordered by seq')
+  assert.equal(grouped.groups[1].hits[0].role, 'user')
+  assert.equal(grouped.hasMore, false)
+})
+
+test('groupContentHits caps the session groups and reports more', () => {
+  const byId = (id: string) => searchCandidates(list, labelOf).find((row) => row.id === id)
+  const grouped = groupContentHits([
+    { sessionId: 'a', seq: 1, role: 'user', snippet: 'a' },
+    { sessionId: 'b', seq: 2, role: 'user', snippet: 'b' },
+    { sessionId: 'd', seq: 3, role: 'user', snippet: 'd' },
+  ], byId, 2)
+  assert.deepEqual(grouped.groups.map((group) => group.session.id), ['a', 'b'])
+  assert.equal(grouped.hasMore, true)
+})
+
+test('matchCommands matches labels and keywords and honours the cap', () => {
+  const commands = [
+    { id: 'dense', label: 'Row density · Dense', keywords: 'appearance 密度', run: () => {} },
+    { id: 'compact', label: 'Row density · Compact', keywords: 'appearance 密度', run: () => {} },
+    { id: 'refresh', label: 'Refresh', run: () => {} },
+  ]
+  assert.deepEqual(matchCommands(commands, '密度', 5).map((command) => command.id), ['dense', 'compact'])
+  assert.deepEqual(matchCommands(commands, 'refr', 5).map((command) => command.id), ['refresh'])
+  assert.deepEqual(matchCommands(commands, '', 5), [], 'an empty query is not a command search')
+  assert.deepEqual(matchCommands(commands, 'density', 1).map((command) => command.id), ['dense'], 'the cap keeps the first matches')
 })

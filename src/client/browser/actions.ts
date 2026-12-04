@@ -5,6 +5,7 @@ import type { WorkspaceInput } from '../core/tree.ts'
 import { messageOf, writeClipboardText } from '../host.ts'
 import type { DeleteSessionResult } from '../host.ts'
 import { normPath, splitTitleSegs } from '../core/text.ts'
+import { autoColorFor } from '../core/appearance.ts'
 import { ui } from '../platform.ts'
 import { forgetTab, saveTabs } from '../tabs.ts'
 import type { Translate } from '../core/time.ts'
@@ -50,11 +51,13 @@ export interface BrowserActionsInput {
   workspaceGroupOf: (workspaceId: string) => string
   workspaceGroups: ReadonlyArray<BrowserWorkspaceGroup>
   workspaceIndexOf: ReadonlyMap<string, string>
+  /** Give newly created folders a stable colour from the palette. */
+  autoColor?: boolean
 }
 
 export function createActions(input: BrowserActionsInput) {
   const {
-    actions, deleteAvailable, deleteSession, deleteWorkspace, deletingRef, fail, items, list, pinnedList, refreshSessions, renameByUser, renameWorkspace, sessionsOf, setDeleting, setDialog, setErrorText, setNotice, storeFolders, t, tree, workspaceGroupIds, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+    actions, deleteAvailable, deleteSession, deleteWorkspace, deletingRef, fail, items, list, pinnedList, refreshSessions, renameByUser, renameWorkspace, sessionsOf, setDeleting, setDialog, setErrorText, setNotice, storeFolders, t, tree, workspaceGroupIds, workspaceGroupOf, workspaceGroups, workspaceIndexOf, autoColor
   } = input
 
 /* --------------------------- actions --------------------------- */
@@ -112,7 +115,11 @@ const submitWorkspaceRename = (workspace: WorkspaceInput, nextTitle: string): vo
 const submitWorkspaceDelete = (workspace: WorkspaceInput): void => {
   Promise.resolve()
     .then(() => deleteWorkspace!(workspace.workspaceId))
-    .then(() => setDialog(null))
+    .then(() => {
+      // Drop the plugin's per-workspace keys with the workspace itself.
+      if (actions && typeof actions.forgetWorkspace === 'function') actions.forgetWorkspace(workspace.workspaceId)
+      setDialog(null)
+    })
     .catch(fail)
 }
 
@@ -203,6 +210,12 @@ const submitFolderNew = (parentPath: string, rawPath: string): void => {
   }
   if (storeFolders.includes(p) || derived.has(p)) { setErrorText(t('folder.error.exists')); return }
   actions.addFolder(p)
+  // New-item auto colour: only the folders this dialog creates get a colour,
+  // and only while the preference is on. It is an ordinary styling entry, so
+  // the appearance dialog can change or clear it later.
+  if (autoColor) {
+    try { actions.setStyling('folder:' + p, { color: autoColorFor('folder:' + p) }) } catch { /* styling is decoration */ }
+  }
   setDialog(null)
 }
 

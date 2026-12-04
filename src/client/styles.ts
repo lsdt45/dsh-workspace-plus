@@ -16,6 +16,7 @@ export const CSS_TEXT = [
   '.bw-filter-chip:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));color:var(--dsw-alias-label-primary,#e6e6e6)}',
   '.bw-filter-chip-on{background:var(--dsw-specific-sidebar-nav-item-active,rgba(91,141,239,.16));border-color:var(--dsw-alias-brand-primary,#5b8def);color:var(--dsw-alias-label-primary,#e6e6e6)}',
   '.bw-filter-dot{flex:none;width:6px;height:6px;border-radius:50%}',
+  '.bw-filter-mark{flex:none;font-size:9.5px;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3));color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
   '.bw-filter-count{font-variant-numeric:tabular-nums;opacity:.8}',
   '.bw-tree{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;min-height:0}',
   '.bw-row{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:13px;color:var(--dsw-alias-label-primary,#e6e6e6);position:relative}',
@@ -437,4 +438,66 @@ export const CSS_TEXT = [
   // so official tooltips elsewhere are untouched.
   '.bw-tree > span[data-side], .bw-pinned-section > span[data-side]{background:var(--dsw-specific-menu,var(--dsw-alias-bg-overlay,rgba(28,28,32,.88)));color:var(--dsw-alias-label-primary,#e6e6e6);-webkit-backdrop-filter:var(--dsh-any-blur-card-panels,blur(12px) saturate(1.15));backdrop-filter:var(--dsh-any-blur-card-panels,blur(12px) saturate(1.15));box-shadow:0 8px 24px rgba(0,0,0,.4);padding:6px 10px;font-size:12px;line-height:18px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3))}',
   '.bw-seg-btn .bw-pin-mark{color:currentColor}',
+  // ---- row density (B10) ---------------------------------------------------
+  // Three tiers, applied as one class on the sidebar root. Only row metrics
+  // change: the tree, chips and menus keep their sizes, so the density reads as
+  // "more rows fit" without turning the whole panel into small print.
+  '.bw-density-compact .bw-header{padding:8px 10px 2px}',
+  '.bw-density-compact .bw-row{min-height:24px;font-size:12.5px}',
+  '.bw-density-compact .bw-session-row{min-height:22px;font-size:12px}',
+  '.bw-density-compact .bw-sgroup-row{min-height:21px}',
+  '.bw-density-compact .bw-workspace-group{min-height:28px;margin-top:6px}',
+  '.bw-density-compact .bw-tree{padding-bottom:8px}',
+  '.bw-density-dense .bw-header{padding:6px 10px 1px}',
+  '.bw-density-dense .bw-row{min-height:21px;gap:4px;font-size:12px}',
+  '.bw-density-dense .bw-session-row{min-height:20px;font-size:11.5px}',
+  '.bw-density-dense .bw-sgroup-row{min-height:19px}',
+  '.bw-density-dense .bw-workspace-group{min-height:24px;margin-top:4px;font-size:12px}',
+  '.bw-density-dense .bw-row-time,.bw-density-dense .bw-row-count,.bw-density-dense .bw-count-pill{font-size:10px}',
+  '.bw-density-dense .bw-tree{padding-bottom:6px}',
+  // ---- emoji glyphs (B10 appearance) --------------------------------------
+  // An emoji replaces the folder / workspace SVG; line-height 1 keeps the row
+  // height identical to an icon row at every density.
+  '.bw-emoji{display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}',
+  '.bw-emoji-grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}',
+  '.bw-emoji-cell{width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:6px;background:transparent;cursor:pointer;font-size:15px;line-height:1}',
+  '.bw-emoji-cell:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}',
+  '.bw-emoji-cell-active{border-color:var(--dsw-alias-brand-primary,#5b8def);outline:2px solid var(--dsw-alias-brand-primary,#5b8def);outline-offset:-2px}',
+  // ---- pinned workspaces (B10) --------------------------------------------
+  '.bw-workspace-pinned{box-shadow:inset 2px 0 0 color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 70%,transparent)}',
+  '.bw-pinned-ws-section{flex:none;margin:0 6px 6px;padding:0 0 4px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.18))}',
+  '.bw-pinned-ws-header{display:flex;align-items:center;gap:5px;padding:6px 4px 2px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-quaternary,#8a8a8a);user-select:none}',
+  // ---- load-more footer (B11) ---------------------------------------------
+  // Serious-looking but quiet: one line that says how many rows remain and
+  // loads the next tier when it scrolls into view.
+  '.bw-more{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0;padding:4px 10px 4px 26px;border-radius:6px;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a);cursor:pointer;user-select:none}',
+  '.bw-more:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1));color:var(--dsw-alias-label-secondary,#b8b8b8)}',
+  '.bw-more:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#5b8def);outline-offset:-2px}',
+  '.bw-more-count{font-variant-numeric:tabular-nums}',
+  // ---- search: grouped content hits + commands (B11) ----------------------
+  // A content hit is a message inside a session, so the panel groups hits
+  // under one session header and nests assistant paragraphs under the user
+  // question they answer. Marks come from FTS5's snippet delimiters.
+  '.bw-search-group{margin:2px 0 2px}',
+  '.bw-search-group-head{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:5px 8px 3px;border:none;background:transparent;color:var(--dsw-alias-label-secondary,#b8b8b8);font-family:inherit;font-size:11px;text-align:left;cursor:pointer;border-radius:6px}',
+  '.bw-search-group-head:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1))}',
+  '.bw-search-group-title{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px;color:var(--dsw-alias-label-primary,#e6e6e6)}',
+  '.bw-search-group-ws{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
+  '.bw-search-group-count{flex:none;margin-left:auto;font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
+  '.bw-search-hit-row{display:flex;align-items:flex-start;gap:6px;padding:3px 8px 3px 38px;font-size:11.5px;line-height:16px;color:var(--dsw-alias-label-secondary,#b8b8b8)}',
+  '.bw-search-hit-row-sub{padding-left:50px}',
+  '.bw-search-hit-role{flex:none;margin-top:1px;font-size:9.5px;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.28));color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
+  '.bw-search-hit-text{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;cursor:pointer}',
+  '.bw-search-hit-text:hover{color:var(--dsw-alias-label-primary,#e6e6e6)}',
+  '.bw-search-hit-time{flex:none;margin-left:auto;font-size:10px;color:var(--dsw-alias-label-quaternary,#8a8a8a);font-variant-numeric:tabular-nums}',
+  '.bw-search-mark{background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#ffb02e) 34%,transparent);border-radius:2px;color:inherit;padding:0 1px}',
+  '.bw-search-command{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:6px 8px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary,#e6e6e6);font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer}',
+  '.bw-search-command:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14))}',
+  '.bw-search-command-hint{flex:none;margin-left:auto;font-size:10.5px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}',
+  '.bw-search-command-icon{flex:none;display:grid;place-items:center;width:14px;height:14px;color:var(--dsw-alias-label-tertiary,#9a9a9a)}',
+  // Jump-to-hit flash: the conversation view is the host's, so the marker is a
+  // transient class on the nearest message container rather than a change of
+  // markup. It fades out on its own; nothing is left behind.
+  '@keyframes bw-hit-flash{0%{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 26%,transparent)}100%{background:transparent}}',
+  '.bw-hit-flash{animation:bw-hit-flash 2.2s ease-out;border-radius:8px;box-shadow:0 0 0 2px color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 55%,transparent)}',
 ].join('')

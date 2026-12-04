@@ -4,7 +4,7 @@ import { BTN } from '../ui/base.ts'
 import { BUCKET_ORDER, bucketOf } from '../core/time.ts'
 import type { TimeBucket, Translate } from '../core/time.ts'
 import { E } from '../platform.ts'
-import { FolderRow, SessionGroupRow, SessionRow, WorkspaceGroupRow, WorkspaceRow, emptyCounts, mergeCounts } from '../rows.ts'
+import { FolderRow, MoreRows, SessionGroupRow, SessionRow, WorkspaceGroupRow, WorkspaceRow, emptyCounts, mergeCounts } from '../rows.ts'
 import type { SessionState, SlotRender, StatusCounts } from '../rows.ts'
 import { PinIcon16, icon } from '../icons.ts'
 import { buildSessionTree, buildWorkspaceList, countSessionTree } from '../core/tree.ts'
@@ -52,6 +52,20 @@ export interface BrowserTreeViewInput {
   phase: string
   pinnedList: ReadonlyArray<unknown>
   pinnedSet: ReadonlySet<string>
+  /** Workspaces pinned to the top (they leave the folder tree). */
+  pinnedWorkspaceRows?: ReadonlyArray<TreeWorkspaceRow>
+  /** Pin toggle for a workspace row / its context menu. */
+  toggleWorkspacePin?: (workspaceId: string) => void
+  /** Sessions shown per workspace before the "load more" footer (0 = all). */
+  sessionLimitOf?: (workspaceId: string) => number
+  /** Grow one workspace's session budget. */
+  loadMoreSessions?: (workspaceId: string, shown: number) => void
+  /** Draw the corner marks (pin / archive / schedule). */
+  badges?: boolean
+  /** Active status chip: a filtered list ignores the session budget. */
+  stateFilter?: SessionState | null
+  /** A workspace's own archive-filter override, or null when it follows global. */
+  archivedOverrideOf?: (workspaceId: string) => string | null
   /** Sessions waiting for the user (interaction or a failed turn), attention-first. */
   pendingRows: ReadonlyArray<BrowserSessionRow>
   /** The overview lists its rows (false keeps only the header). */
@@ -115,7 +129,8 @@ export interface BrowserTreeViewInput {
 
 export function createTreeView(input: BrowserTreeViewInput) {
   const {
-    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderCountsShown, folderExpanded, folderPulseOf, groupedView, isUserTitle, items, list, newTabOnClick, nodeCountsShown, nodePulseOf, now, open, openCtx, hidePendingArchived, pendingArchived, pendingOpen, pendingOverview, pendingRows, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, rowsCounts, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePending, hidePendingOverview, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsAllCountsOf, wsCountsOf, wsDropHalf, wsDropInto, wsPulseOf
+    actions, tabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderCountsShown, folderExpanded, folderPulseOf, groupedView, isUserTitle, items, list, newTabOnClick, nodeCountsShown, nodePulseOf, now, open, openCtx, hidePendingArchived, pendingArchived, pendingOpen, pendingOverview, pendingRows, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, rowsCounts, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePending, hidePendingOverview, togglePin, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsAllCountsOf, wsCountsOf, wsDropHalf, wsDropInto, wsPulseOf,
+    pinnedWorkspaceRows, toggleWorkspacePin, sessionLimitOf, loadMoreSessions, badges, stateFilter, archivedOverrideOf,
   } = input
 
 /* ---------------------------- rows ----------------------------- */
@@ -124,6 +139,8 @@ export function createTreeView(input: BrowserTreeViewInput) {
 // summary; nothing in the list snapshot is called "current". Read once per
 // render for the row highlight and for the tab a plain click replaces.
 const currentSessionId = currentSessionIdOf(list)
+// Workspace pins, as a set for the row's pin mark and the tree's exclusion.
+const pinnedWorkspaceSet = new Set<string>((pinnedWorkspaceRows || []).map(row => String(row.workspaceId)))
 
 // Keys of every session row rendered in this pass. The shipped AnimatedRows
 // tracker needs the surviving set: a key that disappeared fades out, a key that
@@ -146,7 +163,38 @@ const renderSessionTree = (workspace: WorkspaceInput, depth: number): any[] => {
   if (rows.length === 0) return []
   const unpinned = rows.filter(r => !pinnedSet.has(r.id))
   if (unpinned.length === 0) return []
-  return renderSessionNode(buildSessionTree(unpinned, sortOrder, isUserTitle), workspace.workspaceId, depth)
+  const node = buildSessionTree(unpinned, sortOrder, isUserTitle)
+  // Sessions inside a COLLAPSED group are not "hidden by the budget": they are
+  // revealed by expanding the group, so the footer's remaining count must not
+  // include them (the earlier count made the number too large and asked for an
+  // extra click).
+  const countCollapsed = (current: SessionTreeNode): number => {
+    let total = 0
+    for (const group of current.groups) {
+      const open = sessionGroupOpen(workspace.workspaceId + '|' + group.path)
+      total += open ? countCollapsed(group) : countSessionTree(group)
+    }
+    return total
+  }
+  const openTotal = unpinned.length - countCollapsed(node)
+  // The per-workspace budget (B11): the first tier renders, the rest waits
+  // behind the footer. A budget of 0 / 'all' renders the whole tree, and so
+  // does an active status chip: clicking "running 1" must show that row, not
+  // a footer above it.
+  const limit = stateFilter ? 0 : (typeof sessionLimitOf === 'function' ? sessionLimitOf(workspace.workspaceId) : 0)
+  if (!(limit > 0) || openTotal <= limit) return renderSessionNode(node, workspace.workspaceId, depth)
+  const budget = { left: limit, used: 0 }
+  const out = renderSessionNode(node, workspace.workspaceId, depth, budget)
+  if (budget.used >= limit && openTotal > budget.used) {
+    const shown = budget.used
+    out.push(E(MoreRows, {
+      key: 'more-' + workspace.workspaceId,
+      remaining: openTotal - shown,
+      onMore: () => { if (typeof loadMoreSessions === 'function') loadMoreSessions(workspace.workspaceId, shown) },
+      t,
+    }))
+  }
+  return out
 }
 
 /** Recency buckets over un-pinned rows; empty buckets stay hidden. */
@@ -172,11 +220,13 @@ const renderTimeBuckets = (rows: BrowserSessionRow[], workspaceId: string | null
   }
   return out
 }
-const renderSessionNode = (node: SessionTreeNode, workspaceId: string, depth: number): any[] => {
+const renderSessionNode = (node: SessionTreeNode, workspaceId: string, depth: number, budget?: { left: number; used: number }): any[] => {
   const out: any[] = []
   for (const group of node.groups) {
+    if (budget && budget.left <= 0) break
     const key = workspaceId + '|' + group.path
     const open = sessionGroupOpen(key)
+    const before = out.length
     out.push(E(SessionGroupRow, {
       key: 'sg-' + key,
       name: group.name,
@@ -193,9 +243,19 @@ const renderSessionNode = (node: SessionTreeNode, workspaceId: string, depth: nu
       statusDots,
       t,
     }))
-    if (open) out.push(...renderSessionNode(group, workspaceId, depth + 1))
+    if (open) {
+      const inner = renderSessionNode(group, workspaceId, depth + 1, budget)
+      // A budget that ran out inside this group leaves no rows below the
+      // header: drop the header instead of drawing an empty open group.
+      if (budget && budget.left <= 0 && inner.length === 0) out.length = before
+      else out.push(...inner)
+    }
   }
-  for (const s of node.sessions) out.push(renderSessionRow(s as BrowserSessionRow, depth, workspaceId, { tooltip: true }))
+  for (const s of node.sessions) {
+    if (budget && budget.left <= 0) break
+    out.push(renderSessionRow(s as BrowserSessionRow, depth, workspaceId, { tooltip: true }))
+    if (budget) { budget.left -= 1; budget.used += 1 }
+  }
   return out
 }
 
@@ -263,6 +323,7 @@ const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId
     workspaceTag: o.workspaceTag,
     tagOnHover: o.tagOnHover === true,
     tooltip: o.tooltip === true,
+    badges,
     renderSlot,
     t,
   })
@@ -270,6 +331,7 @@ const renderSessionRow = (session: BrowserSessionRow, depth: number, workspaceId
 
 const renderWorkspaceEntry = (entry: { workspace: TreeWorkspaceRow }, depth: number, pulse?: SessionState | null): any[] => {
   const { workspace } = entry
+  const isPinned = pinnedWorkspaceSet.has(String(workspace.workspaceId))
   const wsRows = sessionsOf(workspace)
   const count = countSessionTree(buildSessionTree(wsRows))
   const pinCount = wsRows.reduce((n, s) => n + (pinnedSet.has(s.id) ? 1 : 0), 0)
@@ -286,10 +348,17 @@ const renderWorkspaceEntry = (entry: { workspace: TreeWorkspaceRow }, depth: num
     // SEE the new session appear, even if the row was collapsed.
     onStart: () => { actions.setSessionsExpanded(workspace.workspaceId, true); startSession!(workspace.workspaceId) },
     onContextMenu: (e: any) => openCtx('workspace', workspace, e),
-    dropHalf: wsDropHalf(workspace.workspaceId),
-    dragEvents: workspaceDragEvents(workspace),
+    // A pinned row sits outside the folder tree, so dragging it has no target
+    // the tree model can resolve: no drag affordance on that row.
+    dropHalf: isPinned ? null : wsDropHalf(workspace.workspaceId),
+    dragEvents: isPinned ? undefined : workspaceDragEvents(workspace),
     custStyle: rowStyleOf('workspace:' + workspace.workspaceId),
     iconMode: (styleEntry('workspace:' + workspace.workspaceId) || {}).icon || 'solid',
+    emoji: (styleEntry('workspace:' + workspace.workspaceId) || {}).emoji || null,
+    pinned: pinnedWorkspaceSet.has(String(workspace.workspaceId)),
+    archivedOverride: typeof archivedOverrideOf === 'function' ? archivedOverrideOf(String(workspace.workspaceId)) : null,
+    onTogglePin: typeof toggleWorkspacePin === 'function' ? () => toggleWorkspacePin(workspace.workspaceId) : undefined,
+    badges,
     pulse,
     counts: wsCountsOf(workspace),
     t,
@@ -312,6 +381,7 @@ const renderPlainFolder = (node: BrowserTreeNode, depth: number): any[] => {
     dragEvents: folderDropEvents(node.path),
     custStyle: rowStyleOf('folder:' + node.path),
     iconMode: (styleEntry('folder:' + node.path) || {}).icon || 'solid',
+    emoji: (styleEntry('folder:' + node.path) || {}).emoji || null,
     pulse: expanded ? null : folderPulseOf(node),
     counts: folderCountsShown(node),
     t,
@@ -336,6 +406,21 @@ const renderPinnedSection = (rows: BrowserSessionRow[]) => E('div', { key: 'pinn
   ),
   rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || undefined, { pinned: true, inTray: true, workspaceTag: s.workspaceTag, tooltip: true })),
 )
+
+/**
+ * Pinned workspaces: they leave the folder tree and lead the panel, each one
+ * keeping its own session tree (so a pinned workspace still expands, starts a
+ * session and opens rows exactly like it did in place).
+ */
+const renderPinnedWorkspaces = (rows: ReadonlyArray<TreeWorkspaceRow>) => E('div', { key: 'pinned-ws-section', className: 'bw-pinned-ws-section' },
+  E('div', { className: 'bw-pinned-ws-header' },
+    E('span', { className: 'bw-pin-mark' }, E(PinIcon16, { size: 11 })),
+    E('span', null, t('pinned.workspaces')),
+    E('span', { className: 'bw-row-count' }, String(rows.length)),
+  ),
+  rows.flatMap(workspace => renderWorkspaceEntry({ workspace }, 0, wsPulseOf(workspace))),
+)
+
 
 /**
  * "Waiting for you" overview: the sessions that need a human right now, listed
@@ -483,6 +568,7 @@ if (timeSorted || viewMode === 'flat') {
   }
 } else {
   if (pinnedTray.length > 0) bodyRows.push(renderPinnedSection(pinnedTray))
+  if ((pinnedWorkspaceRows || []).length > 0) bodyRows.push(renderPinnedWorkspaces(pinnedWorkspaceRows as ReadonlyArray<TreeWorkspaceRow>))
   bodyRows.push(...renderCustomWorkspaceGroups(), ...renderProjectsHeader())
   for (const folder of tree.folders) bodyRows.push(...renderPlainFolder(folder, 0))
   for (const workspace of tree.workspaces) bodyRows.push(...renderWorkspaceEntry({ workspace }, 0, wsPulseOf(workspace)))

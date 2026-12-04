@@ -6,6 +6,37 @@ export type ViewMode = (typeof VIEW_MODES)[number]
 export const ARCHIVED_FILTERS = ['hide', 'show', 'only'] as const
 export type ArchivedFilter = (typeof ARCHIVED_FILTERS)[number]
 
+/** Row-density tiers: comfortable (default), compact and dense. */
+export const DENSITY_MODES = ['comfortable', 'compact', 'dense'] as const
+export type DensityMode = (typeof DENSITY_MODES)[number]
+
+/** The three tier widths the "sessions per workspace" control offers (0 = all). */
+export const SESSION_LIMIT_CHOICES = [5, 10, 20, 0] as const
+
+/**
+ * Row density from prefs. Older states answer 'comfortable', which is the
+ * layout the plugin shipped before the setting existed.
+ */
+export const densityOf = (prefs: ViewPrefs | null | undefined): DensityMode => {
+  const value = (prefs || {}).density
+  return (DENSITY_MODES as readonly string[]).includes(value as string) ? value as DensityMode : 'comfortable'
+}
+
+/**
+ * The archive filter that applies to one workspace: its override when it has
+ * one, else the global filter. An id-less row (ungrouped / timeline) always
+ * follows the global filter.
+ */
+export const archivedFilterOf = (
+  global: ArchivedFilter,
+  overrides: Readonly<Record<string, string | undefined>> | null | undefined,
+  workspaceId: string | null | undefined,
+): ArchivedFilter => {
+  if (workspaceId === null || workspaceId === undefined || workspaceId === '') return global
+  const value = (overrides || {})[workspaceId]
+  return (ARCHIVED_FILTERS as readonly string[]).includes(value as string) ? value as ArchivedFilter : global
+}
+
 export type SortOrder = 'manual' | 'latest'
 export type TimeDirection = 'latest' | 'oldest'
 

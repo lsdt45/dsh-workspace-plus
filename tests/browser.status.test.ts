@@ -119,6 +119,9 @@ function modelOf(options: any = {}) {
     sessionGroupsMap: null,
     stateFilter: options.stateFilter || null,
     pendingArchived: options.pendingArchived === true,
+    resolveArchived: options.resolveArchived,
+    hasArchivedOverride: options.hasArchivedOverride,
+    pinnedWorkspaces: options.pinnedWorkspaces,
   })
 }
 
@@ -193,6 +196,75 @@ test('a state chip narrows the needs-you list the same way', () => {
     stateFilter: 'failed',
   })
   assert.deepEqual(model.pendingRows.map((row: any) => row.id), ['broken'])
+})
+
+// ------------------------------------------- B10: per-workspace archive filter
+test('one workspace can show its archive while the rest of the tree hides it', () => {
+  const list = {
+    ids: ['kept', 'put', 'plain'],
+    byId: { kept: session('kept'), put: session('put'), plain: session('plain') },
+  }
+  const items = [
+    { workspaceId: 'ws1', title: 'ws1', path: '/tmp/ws1', sessionIds: ['kept'] },
+    { workspaceId: 'ws2', title: 'ws2', path: '/tmp/ws2', sessionIds: ['put', 'plain'] },
+  ]
+  const archivedSet = new Set(['put'])
+  // Global 'hide', ws2 overridden to 'show': only ws2 surfaces its archived row.
+  const model = modelOf({
+    list, items, archivedSet, archivedFilter: 'hide',
+    resolveArchived: (workspaceId: string | null | undefined) => (workspaceId === 'ws2' ? 'show' : 'hide'),
+  })
+  assert.ok(model.sessionRowOf('kept'), 'the ordinary row stays')
+  assert.ok(model.sessionRowOf('put'), 'the override shows the archived row')
+  assert.ok(model.sessionRowOf('plain'), 'an unarchived row in the same workspace stays too')
+
+  // The reverse: global 'show' with ws2 pinned to 'only' keeps just its
+  // archived row and hides the unarchived one.
+  const only = modelOf({
+    list, items, archivedSet, archivedFilter: 'show',
+    resolveArchived: (workspaceId: string | null | undefined) => (workspaceId === 'ws2' ? 'only' : 'show'),
+  })
+  assert.ok(only.sessionRowOf('put'), 'the archived row survives')
+  assert.equal(only.sessionRowOf('plain'), null, "'only' hides the unarchived row")
+  assert.ok(only.sessionRowOf('kept'), 'the other workspace keeps its global filter')
+})
+
+// --------------------------------------------------- B10: pinned workspaces
+test('a workspace whose own override hides everything stays visible', () => {
+  // The reviewer's P1: 'only' on a workspace with no archived session must not
+  // remove the row, because that row is the only way back to "follow global".
+  const list = { ids: ['a'], byId: { a: session('a') } }
+  const items = [{ workspaceId: 'ws1', title: 'ws1', path: '/tmp/ws1', sessionIds: ['a'] }]
+  const model = modelOf({
+    list, items,
+    archivedFilter: 'hide',
+    resolveArchived: () => 'only',
+    hasArchivedOverride: () => true,
+  })
+  assert.deepEqual(model.visibleItems.map((workspace: any) => workspace.workspaceId), ['ws1'], 'the empty branch stays for unsetting the override')
+  assert.equal(model.sessionRowOf('a'), null, 'its unarchived session is still hidden')
+
+  // A global 'only' with no override (or a workspace without one) still hides
+  // branches that have nothing archived.
+  const globalOnly = modelOf({ list, items, archivedFilter: 'only' })
+  assert.deepEqual(globalOnly.visibleItems.map((workspace: any) => workspace.workspaceId), [])
+})
+
+test('empty and all-archived workspaces stay visible under hide', () => {
+  const list = { ids: ['put'], byId: { put: session('put') } }
+  const items = [
+    { workspaceId: 'empty', title: 'empty', path: '/tmp/empty', sessionIds: [] },
+    { workspaceId: 'all-put', title: 'all-put', path: '/tmp/all-put', sessionIds: ['put'] },
+  ]
+  const model = modelOf({ list, items, archivedSet: new Set(['put']), archivedFilter: 'hide' })
+  assert.deepEqual(model.visibleItems.map((workspace: any) => workspace.workspaceId), ['empty', 'all-put'], 'a newly created or fully archived workspace keeps its row')
+})
+
+test('a pinned workspace leaves the tree but keeps its session rows', () => {
+  const model = modelOf({ pinnedWorkspaces: ['ws1'] })
+  assert.deepEqual(model.visibleItems.map((workspace: any) => workspace.workspaceId), [], 'the pinned workspace left the tree')
+  assert.deepEqual(model.pinnedWorkspaceRows.map((workspace: any) => workspace.workspaceId), ['ws1'])
+  assert.deepEqual(model.sessionsOf(model.pinnedWorkspaceRows[0] as any).map((row: any) => row.id), ['a', 'b', 'c'])
 })
 
 test('collapsed containers roll their sessions up; open ones show dots instead', () => {

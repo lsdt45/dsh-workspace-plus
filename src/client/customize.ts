@@ -5,14 +5,25 @@ import { cls } from './core/text.ts'
 import { icon } from './icons.ts'
 import { iconOf, colorToRgb, rgbToHex } from './rows.ts'
 import { BTN, StyleNode } from './ui/base.ts'
+import { SWATCHES, autoColorFor } from './core/appearance.ts'
 import type { Translate } from './core/time.ts'
+
+// Re-exported so the dialog's callers keep importing one place.
+export { SWATCHES, autoColorFor }
 
 
 /* --------------------- customization dialog ----------------------- */
 
-export const SWATCHES = ['', '#5b8def', '#3fb950', '#d29922', '#f85149', '#a371f7', '#39c5cf', '#ec6cb9', '#ff9f45', '#6e7681']
-
 export const GLOW_MAX = 14
+
+/**
+ * Emoji faces offered as row glyphs. Kept small on purpose: a curated strip
+ * reads faster than a full picker, and the value is stored verbatim.
+ */
+export const EMOJI_CHOICES = [
+  '🚀', '📦', '🧩', '📚', '🛠️', '🎨', '🐛', '📝', '🔬', '📊', '🧪',
+  '⚙️', '💡', '🔒', '🌐', '📁', '🗂️', '🧠', '🏗️', '🎯', '☕', '🌱',
+]
 
 export const ICON_CHOICES = [
   'solid', 'outline', 'none',
@@ -43,7 +54,9 @@ export interface CustomStyleInput {
   glow?: number | string
   weight?: number | string
   shadow?: boolean
+  stroke?: boolean
   icon?: string
+  emoji?: string
 }
 
 /** Per-row appearance this dialog commits; `null` means "use the defaults". */
@@ -52,7 +65,9 @@ export interface CustomStyle {
   glow: number
   weight?: number
   shadow?: boolean
+  stroke?: boolean
   icon?: string
+  emoji?: string
 }
 
 /** Props of the appearance dialog opened from a row's context menu. */
@@ -81,24 +96,35 @@ export function CustomizeDialog({ open, initial, kind, onChange, onReset, onClos
   const [color, setColor] = React.useState('')
   const [glow, setGlow] = React.useState(0)
   const [iconMode, setIconMode] = React.useState('solid')
+  const [emoji, setEmoji] = React.useState('')
   const [weight, setWeight] = React.useState(0)
   const [shadow, setShadow] = React.useState(false)
+  const [stroke, setStroke] = React.useState(false)
   React.useEffect(() => {
     if (!open) return
     setColor(initial && initial.color ? initial.color : '')
     setGlow(initial && initial.glow ? Number(initial.glow) || 0 : 0)
     setIconMode(initial && initial.icon ? initial.icon : 'solid')
+    setEmoji(initial && initial.emoji ? String(initial.emoji) : '')
     setWeight(initial && initial.weight ? Number(initial.weight) || 0 : 0)
     setShadow(initial && initial.shadow === true)
+    setStroke(initial && initial.stroke === true)
   }, [open, initial])
   if (!open) return null
   const commit = () => {
     const empty = allowIcon
-      ? (color === '' && glow === 0 && iconMode === 'solid' && weight === 0 && !shadow)
-      : (color === '' && glow === 0 && weight === 0 && !shadow)
+      ? (color === '' && glow === 0 && iconMode === 'solid' && emoji === '' && weight === 0 && !shadow && !stroke)
+      : (color === '' && glow === 0 && weight === 0 && !shadow && !stroke)
     const style = empty
       ? null
-      : { color, glow, weight: weight > 0 ? weight : undefined, shadow: shadow || undefined, ...(allowIcon ? { icon: iconMode } : {}) }
+      : {
+        color,
+        glow,
+        weight: weight > 0 ? weight : undefined,
+        shadow: shadow || undefined,
+        stroke: stroke || undefined,
+        ...(allowIcon ? { icon: iconMode, emoji: emoji || undefined } : {}),
+      }
     onChange(style)
     onClose()
   }
@@ -191,17 +217,43 @@ export function CustomizeDialog({ open, initial, kind, onChange, onReset, onClos
           E('button', { type: 'button', className: cls('bw-seg-btn', shadow && 'bw-seg-btn-active'), onClick: () => setShadow(true) }, t('settings.on')),
         ),
       ),
+      // Outline the glyphs themselves: a thin dark stroke keeps a coloured or
+      // glowing label legible over a bright wallpaper, which a shadow alone
+      // does not do.
+      E('div', { className: 'bw-field' },
+        t('custom.stroke'),
+        E('div', { className: 'bw-seg' },
+          E('button', { type: 'button', className: cls('bw-seg-btn', !stroke && 'bw-seg-btn-active'), onClick: () => setStroke(false) }, t('custom.none')),
+          E('button', { type: 'button', className: cls('bw-seg-btn', stroke && 'bw-seg-btn-active'), onClick: () => setStroke(true) }, t('settings.on')),
+        ),
+      ),
       allowIcon ? E('div', { className: 'bw-field' },
         t('custom.icon'),
         E('div', { className: 'bw-icon-grid' },
           ICON_CHOICES.map((mode) => E('button', {
             key: mode,
             type: 'button',
-            className: cls('bw-icon-cell', iconMode === mode && 'bw-icon-cell-active'),
+            className: cls('bw-icon-cell', emoji === '' && iconMode === mode && 'bw-icon-cell-active'),
             title: mode === 'solid' ? t('custom.icon.solid') : (mode === 'outline' ? t('custom.icon.outline') : mode),
             'aria-label': mode === 'solid' ? t('custom.icon.solid') : (mode === 'outline' ? t('custom.icon.outline') : mode),
-            onClick: () => setIconMode(mode),
+            onClick: () => { setIconMode(mode); setEmoji('') },
           }, mode === 'none' ? E('span', { className: 'bw-icon-none' }) : iconOf(mode, false))),
+        ),
+        // An emoji wins over the SVG glyph: it is a complete icon by itself, so
+        // picking one clears the SVG choice instead of layering both.
+        E('div', { className: 'bw-emoji-grid' },
+          E('button', {
+            key: 'emoji-none', type: 'button',
+            className: cls('bw-emoji-cell', emoji === '' && 'bw-emoji-cell-active'),
+            title: t('custom.none'), 'aria-label': t('custom.none'),
+            onClick: () => setEmoji(''),
+          }, E('span', { className: 'bw-icon-none' })),
+          EMOJI_CHOICES.map((face) => E('button', {
+            key: face, type: 'button',
+            className: cls('bw-emoji-cell', emoji === face && 'bw-emoji-cell-active'),
+            title: face, 'aria-label': face,
+            onClick: () => setEmoji(face),
+          }, E('span', { className: 'bw-emoji', 'aria-hidden': true }, face))),
         ),
       ) : null,
       E('div', { className: 'bw-field' },
@@ -212,9 +264,13 @@ export function CustomizeDialog({ open, initial, kind, onChange, onReset, onClos
             color: color || undefined,
             fontWeight: weight > 0 ? weight : undefined,
             textShadow: previewShadows.length > 0 ? previewShadows.join(',') : undefined,
+            WebkitTextStroke: stroke ? '0.7px rgba(0,0,0,.85)' : undefined,
+            paintOrder: stroke ? 'stroke fill' : undefined,
           },
         },
-          allowIcon ? E('span', { className: 'bw-preview-icon' }, iconOf(iconMode, true)) : null,
+          allowIcon
+            ? E('span', { className: 'bw-preview-icon' }, emoji !== '' ? E('span', { className: 'bw-emoji' }, emoji) : iconOf(iconMode, true))
+            : null,
           E('span', { className: 'bw-preview-label' }, t('custom.preview.sample')),
         ),
       ),

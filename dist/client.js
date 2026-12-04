@@ -243,7 +243,36 @@
     "wgroup.delete.body": "\u5220\u9664\u300C{name}\u300D\uFF1F\u7EC4\u5185\u5DE5\u4F5C\u533A\u5C06\u79FB\u56DE\u201C\u9879\u76EE\u201D\uFF0C\u5355\u72EC\u5206\u533A\u7684\u4F1A\u8BDD\u56DE\u5230\u6240\u5C5E\u5DE5\u4F5C\u533A\uFF0C\u5DE5\u4F5C\u533A\u4E0E\u4F1A\u8BDD\u90FD\u4F1A\u4FDD\u7559\u3002",
     "wgroup.followWorkspace": "\u8DDF\u968F\u6240\u5C5E\u5DE5\u4F5C\u533A",
     "wgroup.error.empty": "\u5206\u533A\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A",
-    "wgroup.error.exists": "\u5206\u533A\u5DF2\u5B58\u5728"
+    "wgroup.error.exists": "\u5206\u533A\u5DF2\u5B58\u5728",
+    "sessions.more": "\u8FD8\u6709\u66F4\u591A\u4F1A\u8BDD",
+    "pinned.workspaces": "\u5DF2\u7F6E\u9876\u5DE5\u4F5C\u533A",
+    "menu.pinWorkspace": "\u7F6E\u9876\u5DE5\u4F5C\u533A",
+    "menu.unpinWorkspace": "\u53D6\u6D88\u7F6E\u9876\u5DE5\u4F5C\u533A",
+    "wsFilter.follow": "\u8DDF\u968F\u5168\u5C40\u7B5B\u9009",
+    "wsFilter.badge": "\u7B5B\u9009",
+    "settings.density": "\u884C\u5BC6\u5EA6",
+    "settings.density.comfortable": "\u8212\u9002",
+    "settings.density.compact": "\u7D27\u51D1",
+    "settings.density.dense": "\u5BC6\u96C6",
+    "settings.density.hint": "\u8C03\u6574\u4F1A\u8BDD\u884C\u4E0E\u5206\u7EC4\u884C\u7684\u884C\u9AD8\u3001\u5B57\u53F7\u548C\u5934\u90E8\u95F4\u8DDD\uFF1B\u6811\u3001\u6807\u7B7E\u4E0E\u83DC\u5355\u4FDD\u6301\u539F\u5C3A\u5BF8\u3002",
+    "settings.sessionLimit": "\u6BCF\u4E2A\u5DE5\u4F5C\u533A\u663E\u793A\u6761\u6570",
+    "settings.sessionLimit.5": "5 \u6761",
+    "settings.sessionLimit.10": "10 \u6761",
+    "settings.sessionLimit.20": "20 \u6761",
+    "settings.sessionLimit.all": "\u5168\u90E8",
+    "settings.sessionLimit.hint": "\u8D85\u51FA\u90E8\u5206\u5728\u5217\u8868\u5E95\u90E8\u663E\u793A\u300C\u8FD8\u6709\u66F4\u591A\u4F1A\u8BDD\u300D\uFF0C\u6EDA\u52A8\u5230\u90A3\u91CC\u81EA\u52A8\u52A0\u8F7D\u4E0B\u4E00\u6863\uFF1B\u6BCF\u4E2A\u5DE5\u4F5C\u533A\u8BB0\u4F4F\u81EA\u5DF1\u52A0\u8F7D\u5230\u7B2C\u51E0\u6863\uFF0C\u6536\u8D77\u5DE5\u4F5C\u533A\u4E0D\u4F1A\u91CD\u7F6E\u3002",
+    "settings.badges": "\u663E\u793A\u884C\u89D2\u6807",
+    "settings.badges.hint": "\u4F1A\u8BDD\u884C\u7684\u5F52\u6863 / \u7F6E\u9876 / \u65E5\u7A0B\u5C0F\u89D2\u6807\uFF1B\u5173\u95ED\u540E\u884C\u4ECD\u4FDD\u7559\uFF0C\u53EA\u662F\u4E0D\u518D\u663E\u793A\u8FD9\u4E9B\u88C5\u9970\u6807\u8BB0\u3002",
+    "settings.autoColor": "\u65B0\u589E\u9879\u81EA\u52A8\u914D\u8272",
+    "settings.autoColor.hint": "\u65B0\u5EFA\u5DE5\u4F5C\u533A\u6216\u5206\u7EC4\u65F6\uFF0C\u6309\u540D\u79F0\u7A33\u5B9A\u5206\u914D\u4E00\u4E2A\u8C03\u8272\u677F\u989C\u8272\uFF1B\u53EF\u5728\u81EA\u5B9A\u4E49\u5916\u89C2\u91CC\u6539\u6389\u6216\u6E05\u9664\u3002",
+    "custom.stroke": "\u5B57\u4F53\u63CF\u8FB9",
+    "search.section.content": "\u5185\u5BB9",
+    "search.section.commands": "\u8BBE\u7F6E\u4E0E\u64CD\u4F5C",
+    "search.hitCount": "{n} \u5904\u547D\u4E2D",
+    "search.role.user": "\u95EE",
+    "search.role.assistant": "\u7B54",
+    "search.question": "\u95EE\u9898",
+    "search.jumpMissed": "\u5DF2\u6253\u5F00\u4F1A\u8BDD\uFF0C\u4F46\u6CA1\u6709\u5728\u9875\u9762\u4E0A\u5B9A\u4F4D\u5230\u547D\u4E2D\u6BB5\u843D\u3002"
   };
 
   // src/client/i18n/en.ts
@@ -472,7 +501,36 @@
     "wgroup.delete.body": 'Delete "{name}"? Its workspaces return to Projects and individually sectioned sessions return to their workspace. Workspaces and sessions will be retained.',
     "wgroup.followWorkspace": "Follow workspace",
     "wgroup.error.empty": "Section name must not be empty",
-    "wgroup.error.exists": "Section already exists"
+    "wgroup.error.exists": "Section already exists",
+    "sessions.more": "More sessions",
+    "pinned.workspaces": "Pinned workspaces",
+    "menu.pinWorkspace": "Pin workspace",
+    "menu.unpinWorkspace": "Unpin workspace",
+    "wsFilter.follow": "Follow global filter",
+    "wsFilter.badge": "filter",
+    "settings.density": "Row density",
+    "settings.density.comfortable": "Comfortable",
+    "settings.density.compact": "Compact",
+    "settings.density.dense": "Dense",
+    "settings.density.hint": "Adjusts row height, type size and header spacing; the tree, tabs and menus keep their own sizes.",
+    "settings.sessionLimit": "Sessions per workspace",
+    "settings.sessionLimit.5": "5",
+    "settings.sessionLimit.10": "10",
+    "settings.sessionLimit.20": "20",
+    "settings.sessionLimit.all": "All",
+    "settings.sessionLimit.hint": 'Sessions beyond the budget collapse into a "More sessions" footer that loads the next tier as it scrolls into view. Each workspace remembers its own tier; collapsing it never resets the count.',
+    "settings.badges": "Show row badges",
+    "settings.badges.hint": "The small archive / pin / schedule marks on session rows. Turning them off keeps the rows and only drops the decoration.",
+    "settings.autoColor": "Auto-colour new items",
+    "settings.autoColor.hint": "A new workspace or folder gets a stable palette colour from its name. Change or clear it later in the appearance dialog.",
+    "custom.stroke": "Text outline",
+    "search.section.content": "Content",
+    "search.section.commands": "Settings & actions",
+    "search.hitCount": "{n} hits",
+    "search.role.user": "Q",
+    "search.role.assistant": "A",
+    "search.question": "Question",
+    "search.jumpMissed": "Opened the session, but the matching passage could not be located on the page."
   };
 
   // src/client/core/text.ts
@@ -573,6 +631,17 @@
   // src/client/core/view.ts
   var VIEW_MODES = ["workspaces", "projects", "flat", "time"];
   var ARCHIVED_FILTERS = ["hide", "show", "only"];
+  var DENSITY_MODES = ["comfortable", "compact", "dense"];
+  var SESSION_LIMIT_CHOICES = [5, 10, 20, 0];
+  var densityOf = (prefs) => {
+    const value = (prefs || {}).density;
+    return DENSITY_MODES.includes(value) ? value : "comfortable";
+  };
+  var archivedFilterOf = (global, overrides, workspaceId) => {
+    if (workspaceId === null || workspaceId === void 0 || workspaceId === "") return global;
+    const value = (overrides || {})[workspaceId];
+    return ARCHIVED_FILTERS.includes(value) ? value : global;
+  };
   var viewStateOf = (prefs) => {
     const p = prefs || {};
     const legacy = p.sortMode;
@@ -1000,12 +1069,15 @@
   function installShortcutDispatch(readCatalog, actions, options = {}) {
     const modalSelector = options.modalSelector || DEFAULT_MODAL_SELECTOR;
     const allowedModals = options.allowedModals || DEFAULT_ALLOWED_MODALS;
-    const blocked = () => {
-      const active = document.activeElement;
-      if (regionOf(active instanceof Element ? active : null) === "terminal") return true;
+    const modalBlocked = () => {
       const modals = document.querySelectorAll(modalSelector);
       const top = modals[modals.length - 1];
       return top !== void 0 && !allowedModals.includes(top.dataset.shortcutModal ?? "other");
+    };
+    const blocked = () => {
+      const active = document.activeElement;
+      if (regionOf(active instanceof Element ? active : null) === "terminal") return true;
+      return modalBlocked();
     };
     const onKey = (event) => {
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
@@ -1013,16 +1085,6 @@
       const path = typeof event.composedPath === "function" ? event.composedPath() : [];
       const target = path.find((value) => value instanceof Element) || document.activeElement;
       if (regionOf(target instanceof Element ? target : null) === "terminal") return;
-      const modals = document.querySelectorAll(modalSelector);
-      const top = modals[modals.length - 1];
-      if (top !== void 0) {
-        const kind = top.dataset.shortcutModal ?? "other";
-        if (!allowedModals.includes(kind)) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-      }
       const command = commandOfGesture(readCatalog(), {
         code: event.code,
         metaKey: event.metaKey,
@@ -1033,6 +1095,7 @@
       if (command === null) return;
       event.preventDefault();
       event.stopPropagation();
+      if (modalBlocked()) return;
       actions[command]();
     };
     window.addEventListener("keydown", onKey, true);
@@ -1066,7 +1129,7 @@
 
   // src/client/store.ts
   var createViewStore = () => storeKit.defineStore({
-    init: () => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: "projects", timeDirection: "latest", sortOrder: "manual", archivedFilter: "hide" }, styling: {}, pinned: [], titles: {}, userTitles: {} }),
+    init: () => ({ folders: [], workspaceGroups: [], workspaceGroupById: {}, sessionSectionById: {}, expanded: {}, sessionsExpanded: {}, sessionGroups: {}, prefs: { showTabs: true, newTabOnClick: true, statusDots: true, compactChains: true, viewMode: "projects", timeDirection: "latest", sortOrder: "manual", archivedFilter: "hide", density: "comfortable", badges: true, autoColor: false, sessionLimit: 5 }, styling: {}, pinned: [], pinnedWorkspaces: [], workspaceArchived: {}, sessionLimits: {}, titles: {}, userTitles: {} }),
     // NOTE: hydration REPLACES the state with the persisted whole value —
     // init defaults never merge. Every action must tolerate a missing key
     // (states persisted by older plugin versions lack sessionGroups), and
@@ -1172,6 +1235,47 @@
         const key = String(id);
         if (d.pinned.includes(key)) d.pinned = d.pinned.filter((p) => p !== key);
         else d.pinned = [key].concat(d.pinned);
+      },
+      // Workspace pins: same ordering rule as session pins (newest first).
+      // The pinned rows leave the folder tree and render in their own section.
+      toggleWorkspacePin: (d, id) => {
+        if (!Array.isArray(d.pinnedWorkspaces)) d.pinnedWorkspaces = [];
+        const key = String(id);
+        if (d.pinnedWorkspaces.includes(key)) d.pinnedWorkspaces = d.pinnedWorkspaces.filter((p) => p !== key);
+        else d.pinnedWorkspaces = [key].concat(d.pinnedWorkspaces);
+      },
+      // One workspace's archive-filter override; null clears it back to the
+      // global filter. Values outside the vocabulary are ignored.
+      setWorkspaceArchived: (d, workspaceId, filter) => {
+        if (!d.workspaceArchived) d.workspaceArchived = {};
+        if (filter === null || !ARCHIVED_FILTERS.includes(filter)) delete d.workspaceArchived[workspaceId];
+        else d.workspaceArchived[workspaceId] = filter;
+      },
+      // How many sessions this workspace shows before "load more". The stored
+      // number survives collapsing the workspace, which is the point: reopening
+      // a long list must not throw the user back to the first five rows.
+      setSessionLimit: (d, workspaceId, limit) => {
+        if (!d.sessionLimits) d.sessionLimits = {};
+        const value = Math.max(0, Math.trunc(Number(limit) || 0));
+        if (value === 0) delete d.sessionLimits[workspaceId];
+        else d.sessionLimits[workspaceId] = value;
+      },
+      // Changing the global tier resets the per-workspace growth: leaving stale
+      // budgets behind would make the settings value disagree with what rows
+      // actually show (a workspace grown to 20 would ignore a switch back to 5).
+      setSessionLimitPref: (d, limit) => {
+        if (!d.prefs) d.prefs = {};
+        const value = Math.max(0, Math.trunc(Number(limit) || 0));
+        d.prefs.sessionLimit = value;
+        d.sessionLimits = {};
+      },
+      // Drop every per-workspace entry for a workspace that no longer exists:
+      // the three maps are keyed by id and would otherwise grow forever.
+      forgetWorkspace: (d, workspaceId) => {
+        const id = String(workspaceId);
+        if (Array.isArray(d.pinnedWorkspaces)) d.pinnedWorkspaces = d.pinnedWorkspaces.filter((pin) => pin !== id);
+        if (d.workspaceArchived) delete d.workspaceArchived[id];
+        if (d.sessionLimits) delete d.sessionLimits[id];
       },
       addFolder: (d, path) => {
         if (!Array.isArray(d.folders)) d.folders = [];
@@ -1309,6 +1413,7 @@
     ".bw-filter-chip:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));color:var(--dsw-alias-label-primary,#e6e6e6)}",
     ".bw-filter-chip-on{background:var(--dsw-specific-sidebar-nav-item-active,rgba(91,141,239,.16));border-color:var(--dsw-alias-brand-primary,#5b8def);color:var(--dsw-alias-label-primary,#e6e6e6)}",
     ".bw-filter-dot{flex:none;width:6px;height:6px;border-radius:50%}",
+    ".bw-filter-mark{flex:none;font-size:9.5px;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3));color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
     ".bw-filter-count{font-variant-numeric:tabular-nums;opacity:.8}",
     ".bw-tree{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 6px 12px;min-height:0}",
     ".bw-row{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:13px;color:var(--dsw-alias-label-primary,#e6e6e6);position:relative}",
@@ -1729,7 +1834,69 @@
     // Scoped to OUR bubbles only (direct children of our tree/section),
     // so official tooltips elsewhere are untouched.
     ".bw-tree > span[data-side], .bw-pinned-section > span[data-side]{background:var(--dsw-specific-menu,var(--dsw-alias-bg-overlay,rgba(28,28,32,.88)));color:var(--dsw-alias-label-primary,#e6e6e6);-webkit-backdrop-filter:var(--dsh-any-blur-card-panels,blur(12px) saturate(1.15));backdrop-filter:var(--dsh-any-blur-card-panels,blur(12px) saturate(1.15));box-shadow:0 8px 24px rgba(0,0,0,.4);padding:6px 10px;font-size:12px;line-height:18px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3))}",
-    ".bw-seg-btn .bw-pin-mark{color:currentColor}"
+    ".bw-seg-btn .bw-pin-mark{color:currentColor}",
+    // ---- row density (B10) ---------------------------------------------------
+    // Three tiers, applied as one class on the sidebar root. Only row metrics
+    // change: the tree, chips and menus keep their sizes, so the density reads as
+    // "more rows fit" without turning the whole panel into small print.
+    ".bw-density-compact .bw-header{padding:8px 10px 2px}",
+    ".bw-density-compact .bw-row{min-height:24px;font-size:12.5px}",
+    ".bw-density-compact .bw-session-row{min-height:22px;font-size:12px}",
+    ".bw-density-compact .bw-sgroup-row{min-height:21px}",
+    ".bw-density-compact .bw-workspace-group{min-height:28px;margin-top:6px}",
+    ".bw-density-compact .bw-tree{padding-bottom:8px}",
+    ".bw-density-dense .bw-header{padding:6px 10px 1px}",
+    ".bw-density-dense .bw-row{min-height:21px;gap:4px;font-size:12px}",
+    ".bw-density-dense .bw-session-row{min-height:20px;font-size:11.5px}",
+    ".bw-density-dense .bw-sgroup-row{min-height:19px}",
+    ".bw-density-dense .bw-workspace-group{min-height:24px;margin-top:4px;font-size:12px}",
+    ".bw-density-dense .bw-row-time,.bw-density-dense .bw-row-count,.bw-density-dense .bw-count-pill{font-size:10px}",
+    ".bw-density-dense .bw-tree{padding-bottom:6px}",
+    // ---- emoji glyphs (B10 appearance) --------------------------------------
+    // An emoji replaces the folder / workspace SVG; line-height 1 keeps the row
+    // height identical to an icon row at every density.
+    ".bw-emoji{display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}",
+    ".bw-emoji-grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}",
+    ".bw-emoji-cell{width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.25));border-radius:6px;background:transparent;cursor:pointer;font-size:15px;line-height:1}",
+    ".bw-emoji-cell:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}",
+    ".bw-emoji-cell-active{border-color:var(--dsw-alias-brand-primary,#5b8def);outline:2px solid var(--dsw-alias-brand-primary,#5b8def);outline-offset:-2px}",
+    // ---- pinned workspaces (B10) --------------------------------------------
+    ".bw-workspace-pinned{box-shadow:inset 2px 0 0 color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 70%,transparent)}",
+    ".bw-pinned-ws-section{flex:none;margin:0 6px 6px;padding:0 0 4px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.18))}",
+    ".bw-pinned-ws-header{display:flex;align-items:center;gap:5px;padding:6px 4px 2px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-quaternary,#8a8a8a);user-select:none}",
+    // ---- load-more footer (B11) ---------------------------------------------
+    // Serious-looking but quiet: one line that says how many rows remain and
+    // loads the next tier when it scrolls into view.
+    ".bw-more{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0;padding:4px 10px 4px 26px;border-radius:6px;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a);cursor:pointer;user-select:none}",
+    ".bw-more:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1));color:var(--dsw-alias-label-secondary,#b8b8b8)}",
+    ".bw-more:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#5b8def);outline-offset:-2px}",
+    ".bw-more-count{font-variant-numeric:tabular-nums}",
+    // ---- search: grouped content hits + commands (B11) ----------------------
+    // A content hit is a message inside a session, so the panel groups hits
+    // under one session header and nests assistant paragraphs under the user
+    // question they answer. Marks come from FTS5's snippet delimiters.
+    ".bw-search-group{margin:2px 0 2px}",
+    ".bw-search-group-head{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:5px 8px 3px;border:none;background:transparent;color:var(--dsw-alias-label-secondary,#b8b8b8);font-family:inherit;font-size:11px;text-align:left;cursor:pointer;border-radius:6px}",
+    ".bw-search-group-head:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1))}",
+    ".bw-search-group-title{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px;color:var(--dsw-alias-label-primary,#e6e6e6)}",
+    ".bw-search-group-ws{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    ".bw-search-group-count{flex:none;margin-left:auto;font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    ".bw-search-hit-row{display:flex;align-items:flex-start;gap:6px;padding:3px 8px 3px 38px;font-size:11.5px;line-height:16px;color:var(--dsw-alias-label-secondary,#b8b8b8)}",
+    ".bw-search-hit-row-sub{padding-left:50px}",
+    ".bw-search-hit-role{flex:none;margin-top:1px;font-size:9.5px;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.28));color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    ".bw-search-hit-text{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;cursor:pointer}",
+    ".bw-search-hit-text:hover{color:var(--dsw-alias-label-primary,#e6e6e6)}",
+    ".bw-search-hit-time{flex:none;margin-left:auto;font-size:10px;color:var(--dsw-alias-label-quaternary,#8a8a8a);font-variant-numeric:tabular-nums}",
+    ".bw-search-mark{background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#ffb02e) 34%,transparent);border-radius:2px;color:inherit;padding:0 1px}",
+    ".bw-search-command{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:6px 8px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary,#e6e6e6);font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer}",
+    ".bw-search-command:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14))}",
+    ".bw-search-command-hint{flex:none;margin-left:auto;font-size:10.5px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    ".bw-search-command-icon{flex:none;display:grid;place-items:center;width:14px;height:14px;color:var(--dsw-alias-label-tertiary,#9a9a9a)}",
+    // Jump-to-hit flash: the conversation view is the host's, so the marker is a
+    // transient class on the nearest message container rather than a change of
+    // markup. It fades out on its own; nothing is left behind.
+    "@keyframes bw-hit-flash{0%{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 26%,transparent)}100%{background:transparent}}",
+    ".bw-hit-flash{animation:bw-hit-flash 2.2s ease-out;border-radius:8px;box-shadow:0 0 0 2px color-mix(in srgb,var(--dsw-alias-brand-primary,#5b8def) 55%,transparent)}"
   ].join("");
 
   // src/client/ui/base.ts
@@ -1894,27 +2061,76 @@
     const max = Math.max(0, Math.trunc(limit));
     return candidates.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, max);
   }
-  function mergeSearchResults(local, content, byId, limit) {
-    const max = Math.max(0, Math.trunc(limit));
-    const items = [];
-    const indexOf = /* @__PURE__ */ new Map();
-    const include = (row, snippet) => {
-      const existing = indexOf.get(row.id);
-      if (existing !== void 0) {
-        if (snippet && items[existing].snippet === void 0) items[existing].snippet = snippet;
-        return;
+  var MARK_OPEN = "";
+  var MARK_CLOSE = "";
+  function snippetParts(snippet) {
+    const parts = [];
+    let rest = String(snippet ?? "");
+    while (rest !== "") {
+      const open = rest.indexOf(MARK_OPEN);
+      if (open < 0) {
+        if (rest !== "") parts.push({ text: rest });
+        break;
       }
-      indexOf.set(row.id, items.length);
-      items.push(snippet === void 0 ? { ...row } : { ...row, snippet });
-    };
-    for (const row of local) include(row);
-    for (const hit of content || []) {
-      if (!hit || typeof hit.sessionId !== "string") continue;
-      const row = byId(hit.sessionId);
-      if (row) include(row, typeof hit.snippet === "string" && hit.snippet !== "" ? hit.snippet : void 0);
+      if (open > 0) parts.push({ text: rest.slice(0, open) });
+      const close = rest.indexOf(MARK_CLOSE, open + 1);
+      const text = close < 0 ? rest.slice(open + 1) : rest.slice(open + 1, close);
+      if (text !== "") parts.push({ text, mark: true });
+      rest = close < 0 ? "" : rest.slice(close + 1);
     }
-    const hasMore = items.length > max;
-    return { items: items.slice(0, max), hasMore };
+    return parts;
+  }
+  function groupContentHits(content, byId, limit) {
+    const max = Math.max(0, Math.trunc(limit));
+    const groups = [];
+    const indexOf = /* @__PURE__ */ new Map();
+    const seenHits = /* @__PURE__ */ new Set();
+    let hasMore = false;
+    for (const item of content || []) {
+      if (!item || typeof item.sessionId !== "string") continue;
+      const session = byId(item.sessionId);
+      if (!session) continue;
+      let index = indexOf.get(item.sessionId);
+      if (index === void 0) {
+        if (groups.length >= max) {
+          hasMore = true;
+          continue;
+        }
+        index = groups.length;
+        indexOf.set(item.sessionId, index);
+        groups.push({ session, hits: [] });
+      }
+      const group = groups[index];
+      const seq = Number(item.seq) || 0;
+      const id = item.sessionId + ":" + String(seq) + ":" + String(item.role || "");
+      if (seenHits.has(id)) continue;
+      seenHits.add(id);
+      const snippet = typeof item.snippet === "string" ? item.snippet : "";
+      group.hits.push({
+        id,
+        sessionId: item.sessionId,
+        seq,
+        time: Number(item.time) || 0,
+        role: item.role === "user" ? "user" : "assistant",
+        snippet,
+        parts: snippetParts(snippet)
+      });
+    }
+    for (const group of groups) group.hits.sort((a, b) => a.seq - b.seq || a.time - b.time);
+    return { groups, hasMore };
+  }
+  function matchCommands(commands, query, limit) {
+    const needle = normalizeQuery(query).toLowerCase();
+    if (needle === "") return [];
+    const max = Math.max(0, Math.trunc(limit));
+    const out = [];
+    for (const command of commands || []) {
+      const haystack = (command.label + " " + (command.keywords || "")).toLowerCase();
+      if (!haystack.includes(needle)) continue;
+      out.push(command);
+      if (out.length >= max) break;
+    }
+    return out;
   }
   var CONTENT_QUERY_MIN_CODE_POINTS = 2;
   function isContentQueryReady(query) {
@@ -1989,6 +2205,8 @@
     contentEnabled: true,
     setContentEnabled: null,
     openSession: null,
+    commands: [],
+    onJump: null,
     t: null
   };
   var state = initial;
@@ -2033,6 +2251,7 @@
   var SEARCH_DEBOUNCE_MS = 180;
   var SEARCH_SLOW_MS = 600;
   var DEFAULT_LIMIT = 20;
+  var COMMAND_LIMIT = 6;
   function SearchOverlay({
     open,
     candidates,
@@ -2040,7 +2259,9 @@
     searchSessions,
     contentEnabled = true,
     onContentToggle,
+    commands,
     onOpen,
+    onJump,
     onClose,
     t
   }) {
@@ -2141,14 +2362,55 @@
       for (const candidate of candidates) if (!map.has(candidate.id)) map.set(candidate.id, candidate);
       return map;
     }, [candidates]);
-    const merged = React.useMemo(() => {
-      const local = localSearch(candidates, query);
-      return mergeSearchResults(local, remote.items, (id) => byId.get(id), cappedLimit);
-    }, [candidates, query, remote.items, byId, cappedLimit]);
-    const display = React.useMemo(() => {
-      if (normalizeQuery(query) === "") return recentSearchRows(candidates, cappedLimit).map((candidate) => ({ ...candidate }));
-      return merged.items;
-    }, [candidates, query, merged, cappedLimit]);
+    const trimmed = normalizeQuery(query);
+    const localAll = React.useMemo(() => localSearch(candidates, query), [candidates, query]);
+    const local = React.useMemo(() => localAll.slice(0, cappedLimit), [localAll, cappedLimit]);
+    const localHasMore = localAll.length > local.length;
+    const grouped = React.useMemo(
+      () => groupContentHits(remote.items, (id) => byId.get(id), cappedLimit),
+      [remote.items, byId, cappedLimit]
+    );
+    const contentSessionIds = React.useMemo(() => new Set(grouped.groups.map((group) => group.session.id)), [grouped]);
+    const localOnly = React.useMemo(() => local.filter((candidate) => !contentSessionIds.has(candidate.id)), [local, contentSessionIds]);
+    const commandMatches = React.useMemo(() => matchCommands(commands, query, COMMAND_LIMIT), [commands, query]);
+    const { nodes, rows } = React.useMemo(() => {
+      const rows2 = [];
+      const nodes2 = [];
+      const pushRow = (row) => {
+        rows2.push(row);
+        nodes2.push({ kind: "row", row, index: rows2.length - 1 });
+      };
+      if (trimmed === "") {
+        const recent = recentSearchRows(candidates, cappedLimit);
+        if (recent.length > 0) {
+          nodes2.push({ kind: "section", label: t("search.section.chats") });
+          for (const candidate of recent) pushRow({ kind: "session", candidate });
+        }
+        return { nodes: nodes2, rows: rows2 };
+      }
+      if (localOnly.length > 0) {
+        nodes2.push({ kind: "section", label: t("search.section.chats") });
+        for (const candidate of localOnly) pushRow({ kind: "session", candidate });
+      }
+      if (grouped.groups.length > 0) {
+        nodes2.push({ kind: "section", label: t("search.section.content") });
+        for (const group of grouped.groups) {
+          nodes2.push({ kind: "group", group });
+          let seenQuestion = false;
+          for (const hit of group.hits) {
+            const question = hit.role === "user";
+            pushRow({ kind: "hit", hit, question, nested: !question && seenQuestion });
+            if (question) seenQuestion = true;
+          }
+        }
+      }
+      if (commandMatches.length > 0) {
+        nodes2.push({ kind: "section", label: t("search.section.commands") });
+        for (const command of commandMatches) pushRow({ kind: "command", command });
+      }
+      return { nodes: nodes2, rows: rows2 };
+    }, [trimmed, candidates, localOnly, grouped, commandMatches, cappedLimit, t]);
+    const display = rows;
     React.useEffect(() => {
       setActive(0);
     }, [query]);
@@ -2163,13 +2425,28 @@
         }
       }
     };
-    const openAt = (index) => {
+    const activate = (index) => {
       const row = display[index];
       if (!row) return;
-      onOpen(row.id);
+      if (row.kind === "command") {
+        try {
+          row.command.run();
+        } catch (error) {
+          console.warn("[dsh-workspace-plus] search command failed", error);
+        }
+        onClose();
+        return;
+      }
+      if (row.kind === "hit") {
+        if (typeof onJump === "function") onJump(row.hit.sessionId, row.hit, query);
+        else onOpen(row.hit.sessionId);
+        onClose();
+        return;
+      }
+      onOpen(row.candidate.id);
       onClose();
     };
-    const openHovered = () => {
+    const activateHovered = () => {
       if (typeof document === "undefined" || typeof document.querySelector !== "function") return false;
       let hovered = null;
       try {
@@ -2177,10 +2454,18 @@
       } catch {
         hovered = null;
       }
-      const id = hovered === null ? null : hovered.getAttribute("data-session-id");
-      if (id === null) return false;
-      onOpen(id);
-      onClose();
+      if (hovered === null) return false;
+      const rawIndex = hovered.getAttribute("data-row-index");
+      const index = rawIndex === null ? NaN : Number(rawIndex);
+      if (Number.isInteger(index)) {
+        activate(index);
+        return true;
+      }
+      const sessionId = hovered.getAttribute("data-session-id");
+      if (sessionId === null) return false;
+      const fallback = display.findIndex((row) => row.kind === "session" ? row.candidate.id === sessionId : row.kind === "hit" ? row.hit.sessionId === sessionId : false);
+      if (fallback < 0) return false;
+      activate(fallback);
       return true;
     };
     const onKeyDown = (event) => {
@@ -2205,43 +2490,84 @@
         return;
       }
       if (event.key === "Enter") {
+        const closest = target && typeof target.closest === "function" ? target : null;
+        const focusedRow = closest === null ? null : closest.closest("[data-row-index]");
+        if (focusedRow !== null) {
+          const index = Number(focusedRow.getAttribute("data-row-index"));
+          if (Number.isInteger(index)) {
+            event.preventDefault();
+            activate(index);
+            return;
+          }
+        }
+        if (closest !== null && closest.closest(".bw-search-group-head") !== null) return;
         event.preventDefault();
-        if (!openHovered()) openAt(active);
+        if (keyboardNav || !activateHovered()) activate(active);
         return;
       }
       if ((event.ctrlKey || event.metaKey) && /^[1-9]$/.test(event.key)) {
         event.preventDefault();
-        openAt(Number(event.key) - 1);
+        activate(Number(event.key) - 1);
       }
     };
     if (!open) return null;
-    const trimmed = normalizeQuery(query);
     const pending = remote.status === "loading";
-    const rows = display.map((row, index) => E(
-      "button",
-      {
-        key: row.id,
+    const empty = display.length === 0;
+    const statusText = trimmed === "" ? "" : pending ? slow ? t("search.indexing") : t("search.pending") : remote.hasMore || grouped.hasMore || localHasMore ? t("search.hasMore", { n: cappedLimit }) : "";
+    const rowElement = (row, index) => {
+      const selected = index === active;
+      const base = {
+        key: row.kind === "command" ? "cmd-" + row.command.id : row.kind === "session" ? "s-" + row.candidate.id : row.hit.id,
         type: "button",
         role: "option",
-        "aria-selected": index === active,
-        "data-session-id": row.id,
-        className: cls("bw-search-row", index === active && "bw-search-row-active"),
-        onClick: () => {
-          onOpen(row.id);
-          onClose();
-        }
-      },
-      E(
-        "span",
-        { className: "bw-search-row-main" },
-        E("span", { className: "bw-search-row-title", title: row.title }, row.title),
-        row.snippet ? E("span", { className: "bw-search-row-snippet" }, row.snippet) : null
-      ),
-      row.workspace ? E("span", { className: "bw-search-row-ws", title: row.workspace }, row.workspace) : null,
-      index < 9 ? E("span", { className: "bw-search-row-idx", "aria-hidden": "true" }, "\u2303" + (index + 1)) : null
-    ));
-    const empty = display.length === 0;
-    const statusText = trimmed === "" ? "" : pending ? slow ? t("search.indexing") : t("search.pending") : remote.hasMore || merged.hasMore ? t("search.hasMore", { n: cappedLimit }) : "";
+        "aria-selected": selected,
+        "data-row-index": index,
+        className: cls("bw-search-row", selected && "bw-search-row-active"),
+        onClick: () => activate(index)
+      };
+      if (row.kind === "command") {
+        return E(
+          "button",
+          {
+            ...base,
+            "data-search-command": row.command.id,
+            className: cls("bw-search-row", "bw-search-command", selected && "bw-search-row-active")
+          },
+          E("span", { className: "bw-search-command-icon" }, icon("IconSettingsOutline16", 14)),
+          E("span", { className: "bw-search-row-title" }, row.command.label),
+          row.command.hint ? E("span", { className: "bw-search-command-hint" }, row.command.hint) : null
+        );
+      }
+      if (row.kind === "session") {
+        return E(
+          "button",
+          { ...base, "data-session-id": row.candidate.id },
+          E(
+            "span",
+            { className: "bw-search-row-main" },
+            E("span", { className: "bw-search-row-title", title: row.candidate.title }, row.candidate.title)
+          ),
+          row.candidate.workspace ? E("span", { className: "bw-search-row-ws", title: row.candidate.workspace }, row.candidate.workspace) : null,
+          index < 9 ? E("span", { className: "bw-search-row-idx", "aria-hidden": "true" }, "\u2303" + (index + 1)) : null
+        );
+      }
+      const time = row.hit.time > 0 ? new Date(row.hit.time).toLocaleDateString() : "";
+      return E(
+        "button",
+        {
+          ...base,
+          "data-session-id": row.hit.sessionId,
+          className: cls("bw-search-row", "bw-search-hit-row", row.nested && "bw-search-hit-row-sub", selected && "bw-search-row-active")
+        },
+        E("span", { className: "bw-search-hit-role" }, row.question ? t("search.role.user") : t("search.role.assistant")),
+        E(
+          "span",
+          { className: "bw-search-hit-text" },
+          ...row.hit.parts.map((part, partIndex) => part.mark ? E("mark", { key: partIndex, className: "bw-search-mark" }, part.text) : part.text)
+        ),
+        time !== "" ? E("span", { className: "bw-search-hit-time" }, time) : null
+      );
+    };
     return E(
       "div",
       {
@@ -2311,13 +2637,42 @@
               if (keyboardNav) setKeyboardNav(false);
             }
           },
-          E(
-            "div",
-            { className: "bw-search-section" },
-            E("span", null, t("search.section.chats")),
-            statusText !== "" ? E("span", { className: "bw-search-status", role: "status" }, statusText) : null
-          ),
-          empty ? pending ? null : E("div", { className: "bw-search-empty" }, trimmed === "" ? t("search.emptyRecent") : t("search.empty")) : rows
+          nodes.length === 0 ? pending ? null : E("div", { className: "bw-search-empty" }, trimmed === "" ? t("search.emptyRecent") : t("search.empty")) : nodes.map((node, nodeIndex) => {
+            if (node.kind === "section") {
+              return E(
+                "div",
+                { key: "section-" + nodeIndex, className: "bw-search-section" },
+                E("span", null, node.label),
+                nodeIndex === 0 && statusText !== "" ? E("span", { className: "bw-search-status", role: "status" }, statusText) : nodeIndex === 0 ? null : null
+              );
+            }
+            if (node.kind === "group") {
+              const group = node.group;
+              return E(
+                "div",
+                { key: "group-" + group.session.id, className: "bw-search-group" },
+                E(
+                  "button",
+                  {
+                    type: "button",
+                    className: "bw-search-group-head",
+                    title: group.session.title,
+                    onClick: () => {
+                      onOpen(group.session.id);
+                      onClose();
+                    }
+                  },
+                  E("span", { className: "bw-search-group-title" }, group.session.title),
+                  group.session.workspace ? E("span", { className: "bw-search-group-ws" }, group.session.workspace) : null,
+                  E("span", { className: "bw-search-group-count" }, t("search.hitCount", { n: group.hits.length }))
+                )
+              );
+            }
+            return rowElement(node.row, node.index);
+          }),
+          // The status line lives in the first section header; when no section
+          // exists (no results yet) keep it visible above the empty state.
+          nodes.length === 0 && statusText !== "" ? E("div", { className: "bw-search-status bw-search-status-standalone", role: "status" }, statusText) : null
         ),
         contentEnabled && typeof searchSessions === "function" && (unavailable || failure !== null) ? E("div", { className: "bw-search-hint", role: "note" }, unavailable ? t("search.scope.offlineHint") : t("search.failed", { reason: failure ?? "" })) : null
       )
@@ -2334,12 +2689,94 @@
       searchSessions: host.searchSessions,
       contentEnabled: host.contentEnabled,
       onContentToggle: host.setContentEnabled,
+      commands: host.commands,
       onOpen: (sessionId) => {
         if (host.openSession) host.openSession(sessionId);
       },
+      onJump: host.onJump,
       onClose: () => searchHost.hide(),
       t
     });
+  }
+
+  // src/client/ui/search-jump.ts
+  var normalizeText = (text) => text.replace(/\s+/g, "").toLowerCase();
+  var needleOf = (query) => normalizeText(String(query || "").replace(/[\u0001\u0002…]/g, ""));
+  var FLASH_CLASS = "bw-hit-flash";
+  var FLASH_MS = 2400;
+  function scrollParentOf(node) {
+    let current = node;
+    while (current !== null) {
+      if (typeof HTMLElement !== "undefined" && current instanceof HTMLElement) {
+        const style = typeof getComputedStyle === "function" ? getComputedStyle(current) : null;
+        const overflow = style ? style.overflowY : "";
+        if ((overflow === "auto" || overflow === "scroll") && current.scrollHeight > current.clientHeight) return current;
+      }
+      current = current.parentElement;
+    }
+    return null;
+  }
+  function anchorOf(node) {
+    const anchor = typeof node.closest === "function" ? node.closest("[data-chat-anchor-key]") : null;
+    return anchor || node;
+  }
+  function isRendered(element) {
+    if (typeof element.getClientRects !== "function") return true;
+    return element.getClientRects().length > 0;
+  }
+  function pickChatFlow() {
+    const nodes = Array.from(document.querySelectorAll("[data-chat-flow]"));
+    const visible = nodes.filter((node) => node.closest("[data-step-process-body]") === null && isRendered(node));
+    return visible[0] ?? nodes[0] ?? null;
+  }
+  function scanRoot(root, needle, scope) {
+    const anchors = root.querySelectorAll("[data-chat-anchor-key]");
+    for (const anchor of Array.from(anchors)) {
+      if (scope !== null && !scope.contains(anchor)) continue;
+      if (anchor.hasAttribute("hidden") || anchor.closest("[hidden]") !== null) continue;
+      if (!isRendered(anchor)) continue;
+      if (normalizeText(anchor.textContent || "").includes(needle)) return anchor;
+    }
+    return null;
+  }
+  async function locateAndFlash(query, options = {}) {
+    if (typeof document === "undefined") return false;
+    const needle = needleOf(query);
+    if (needle === "") return false;
+    const attempts = Math.max(1, options.attempts ?? 3);
+    const delay = Math.max(0, options.delayMs ?? 320);
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const flow = pickChatFlow();
+      const scroller = flow === null ? null : scrollParentOf(flow);
+      const scope = scroller !== null ? scroller : flow;
+      let match = flow === null ? null : scanRoot(document, needle, scope);
+      if (match === null && scroller !== null && attempt > 0) {
+        try {
+          scroller.scrollTop = 0;
+        } catch {
+        }
+        await wait(delay);
+        match = scanRoot(document, needle, scroller);
+      }
+      if (match !== null) {
+        const anchor = anchorOf(match);
+        try {
+          anchor.scrollIntoView({ block: "center", behavior: "smooth" });
+        } catch {
+        }
+        anchor.classList.add(FLASH_CLASS);
+        setTimeout(() => {
+          try {
+            anchor.classList.remove(FLASH_CLASS);
+          } catch {
+          }
+        }, FLASH_MS);
+        return true;
+      }
+      if (attempt + 1 < attempts) await wait(delay);
+    }
+    return false;
   }
 
   // src/client/menu-host.ts
@@ -3197,9 +3634,9 @@
     return [v >> 16 & 255, v >> 8 & 255, v & 255];
   };
   var rgbToHex = (r, g, b) => "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
-  function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, pulse, counts, t }) {
+  function FolderRow({ node, depth, expanded, onToggle, onContextMenu, dropInto, dragEvents, custStyle, iconMode, emoji, pulse, counts, t }) {
     const total = countWorkspaces(node);
-    const iconEl = iconOf(iconMode, expanded);
+    const iconEl = emoji ? E("span", { className: "bw-emoji", "aria-hidden": true }, emoji) : iconOf(iconMode, expanded);
     const iconChild = pulse ? E(PulseGlow, { state: pulse }, iconEl || (typeof ui.StateDot === "function" ? E(ui.StateDot, { state: pulse, size: 10 }) : null)) : iconEl;
     return E(
       "div",
@@ -3245,13 +3682,14 @@
       group.id ? E("span", { className: cls("bw-workspace-group-chevron", expanded && "bw-workspace-group-chevron-open"), "aria-hidden": true }, icon("IconChevronRightOutline14", 14)) : null
     );
   }
-  function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, pulse, counts, pinCount, t }) {
-    const iconEl = iconOf(iconMode, sessionsOpen);
+  function WorkspaceRow({ workspace, depth, count, sessionsOpen, onToggle, onStart, onContextMenu, currentInside, dropHalf, dragEvents, custStyle, iconMode, emoji, pulse, counts, pinCount, pinned, archivedOverride, onTogglePin, badges, t }) {
+    const iconEl = emoji ? E("span", { className: "bw-emoji", "aria-hidden": true }, emoji) : iconOf(iconMode, sessionsOpen);
+    const showBadges = badges !== false;
     const iconChild = pulse ? E(PulseGlow, { state: pulse }, iconEl || (typeof ui.StateDot === "function" ? E(ui.StateDot, { state: pulse, size: 10 }) : null)) : iconEl;
     return E(
       "div",
       {
-        className: cls("bw-row", currentInside && "bw-row-current", dropHalf === "before" && "bw-drop-before", dropHalf === "after" && "bw-drop-after"),
+        className: cls("bw-row", currentInside && "bw-row-current", pinned && "bw-workspace-pinned", dropHalf === "before" && "bw-drop-before", dropHalf === "after" && "bw-drop-after"),
         "data-bw-context": "workspace",
         style: { paddingLeft: 6 + depth * 12, ...custStyle || {}, ...pulse ? { "--bw-pulse-color": PULSE_COLORS[pulse] || PULSE_COLORS.ongoing } : null },
         onClick: onToggle,
@@ -3263,12 +3701,26 @@
       E("span", { className: cls("bw-chevron", sessionsOpen && "bw-chevron-open") }, icon("IconTriangleRightFill14", 14)),
       E("span", { className: "bw-row-icon" }, iconChild),
       E("span", { className: cls("bw-row-label", pulse && custStyle && custStyle.textShadow && "bw-pulse-text"), title: workspace.title || workspace.leaf }, workspace.leaf),
-      pinCount > 0 ? E("span", { className: "bw-pin-ind", "aria-label": t("pinned.header"), title: t("pinned.header") }, E(PinIcon16, { size: 10 }), String(pinCount)) : null,
+      showBadges && pinCount > 0 ? E("span", { className: "bw-pin-ind", "aria-label": t("pinned.header"), title: t("pinned.header") }, E(PinIcon16, { size: 10 }), String(pinCount)) : null,
+      // A workspace that overrides the global archive filter says so: otherwise
+      // a user-set 'only' looks like the workspace simply lost its sessions.
+      archivedOverride ? E("span", { className: "bw-filter-mark", title: t("wsFilter.badge"), "aria-label": t("wsFilter.badge") }, t("wsFilter.badge")) : null,
       E(StatePill, { counts, t }),
       count > 0 ? E("span", { className: "bw-row-count" }, String(count)) : null,
       E(
         "span",
         { className: "bw-row-actions", onClick: (e) => e.stopPropagation() },
+        typeof onTogglePin === "function" ? E("button", {
+          type: "button",
+          className: "bw-icon-btn",
+          "aria-pressed": pinned ? "true" : "false",
+          "aria-label": pinned ? t("menu.unpinWorkspace") : t("menu.pinWorkspace"),
+          title: pinned ? t("menu.unpinWorkspace") : t("menu.pinWorkspace"),
+          onClick: (e) => {
+            e.stopPropagation();
+            onTogglePin();
+          }
+        }, E(PinIcon16, null)) : null,
         E("button", { type: "button", className: "bw-icon-btn", "aria-label": t("session.new"), onClick: (e) => {
           e.stopPropagation();
           onStart();
@@ -3374,7 +3826,8 @@
       archived ? E("div", { className: "bw-tip-status bw-tip-archived" }, icon("IconArchiveOutline20", 12), E("span", null, t("session.archived"))) : null
     );
   }
-  function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, rowKey, t }) {
+  function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu, now, dropHalf, dragEvents, custStyle, breathing, statusDots, pinned, onTogglePin, onLegacyUnarchive, workspaceTag, tagOnHover, tooltip, renderSlot, rowKey, badges, t }) {
+    const showBadges = badges !== false;
     const state2 = sessionStateOf(node, current);
     const status = state2 === null ? null : {
       state: state2,
@@ -3477,18 +3930,18 @@
         "aria-current": current || void 0,
         ...dragEvents || {}
       },
-      pinned ? E("span", { className: "bw-pin-mark" }, E(PinIcon16, null)) : null,
+      showBadges && pinned ? E("span", { className: "bw-pin-mark" }, E(PinIcon16, null)) : null,
       leadingSlot !== null ? E("span", { className: "bw-row-icon" }, leadingSlot) : E(
         "span",
         { className: "bw-row-icon", title: status ? status.title : void 0 },
         status ? state2 === "ongoing" ? breathing ? E(PulseGlow, { state: "ongoing" }, E(StatusDot, { state: "ongoing", label: status.title, native: statusDots === false })) : E(StatusDot, { state: "ongoing", label: status.title, native: statusDots === false }) : E(StatusDot, { state: status.state, label: status.title, native: statusDots === false }) : E("span", { className: "bw-dot" })
       ),
       E("span", { className: "bw-row-label" }, node.leaf || node.title),
-      node.archived ? E("span", { className: "bw-archive-mark", role: "img", "aria-label": t("session.archived"), title: t("session.archived") }, icon("IconArchiveOutline20", 14)) : null,
+      showBadges && node.archived ? E("span", { className: "bw-archive-mark", role: "img", "aria-label": t("session.archived"), title: t("session.archived") }, icon("IconArchiveOutline20", 14)) : null,
       workspaceTag ? renderWsTag(workspaceTag, tagOnHover) : null,
       // With no leading seat to carry it, the plugin draws the schedule mark the
       // shipped schedule plugin would have rendered there.
-      !hasSeats && node.hasActiveSchedule ? E("span", { className: "bw-schedule-badge", role: "img", "aria-label": t("schedule.active"), title: t("schedule.active") }, icon("IconAlarmClockOutline16", 14)) : null,
+      showBadges && !hasSeats && node.hasActiveSchedule ? E("span", { className: "bw-schedule-badge", role: "img", "aria-label": t("schedule.active"), title: t("schedule.active") }, icon("IconAlarmClockOutline16", 14)) : null,
       E("span", { className: "bw-row-time" }, timeLabel(node.updatedAt, now, t, ui.relativeTime)),
       trailingSlot !== null ? E("span", { className: "bw-row-trailing" }, trailingSlot) : null,
       renderActions(),
@@ -3496,6 +3949,52 @@
       hasHoverLabel ? tip.bubble : null
     );
     return row;
+  }
+  function MoreRows({ remaining, onMore, t }) {
+    const nodeRef = React.useRef(null);
+    const moreRef = React.useRef(onMore);
+    const remainingRef = React.useRef(remaining);
+    moreRef.current = onMore;
+    remainingRef.current = remaining;
+    React.useEffect(() => {
+      if (typeof IntersectionObserver !== "function" || nodeRef.current === null) return void 0;
+      let armed = false;
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) {
+            armed = false;
+            continue;
+          }
+          if (armed || remainingRef.current <= 0) continue;
+          armed = true;
+          moreRef.current();
+        }
+      }, { rootMargin: "0px 0px 120px 0px" });
+      observer.observe(nodeRef.current);
+      return () => {
+        observer.disconnect();
+      };
+    }, []);
+    if (remaining <= 0) return null;
+    return E(
+      "div",
+      {
+        ref: nodeRef,
+        className: "bw-more",
+        role: "button",
+        tabIndex: 0,
+        title: t("sessions.more"),
+        onClick: () => onMore(),
+        onKeyDown: (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onMore();
+          }
+        }
+      },
+      E("span", { className: "bw-more-label" }, t("sessions.more")),
+      E("span", { className: "bw-more-count" }, String(remaining))
+    );
   }
   function SessionGroupRow({ name, depth, expanded, count, onToggle, onContextMenu, dropInto, dragEvents, custStyle, pulse, counts, statusDots, t }) {
     return E(
@@ -3547,6 +4046,10 @@
       stateFilter,
       pendingArchived
     } = input;
+    const filterOf = (workspaceId) => typeof input.resolveArchived === "function" ? input.resolveArchived(workspaceId) : archivedFilter;
+    const pinnedWorkspaceSet = new Set(
+      (Array.isArray(input.pinnedWorkspaces) ? input.pinnedWorkspaces : []).map((id) => String(id))
+    );
     const currentSessionId = currentSessionIdOf(list);
     const accounted = /* @__PURE__ */ new Set();
     const workspaceIndexOf = /* @__PURE__ */ new Map();
@@ -3583,7 +4086,7 @@
     };
     const rowOf = (id) => {
       const summary = list && list.byId ? list.byId[id] : void 0;
-      if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, archivedFilter)) return null;
+      if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, filterOf(workspaceIndexOf.get(id)))) return null;
       return buildRow(id, summary);
     };
     const pendingRowOf = (id) => {
@@ -3619,11 +4122,25 @@
     const sectionedSessions = (list && list.ids || []).filter((id) => sessionSectionOf(id) !== null).map(sessionRowOf).filter(Boolean);
     const draggingWorkspace = drag !== null && drag.kind === "workspace";
     const workspaceRecency = /* @__PURE__ */ new Map();
-    const visibleItems = (items || []).filter((workspace) => {
+    const workspaceRowsOf = (workspace) => {
       const rows = (workspace.sessionIds || []).filter((id) => sessionSectionOf(id) === null).map(sessionRowOf).filter(Boolean);
       workspaceRecency.set(workspace.workspaceId, rows.reduce((latest, row) => Math.max(latest, row.updatedAt), 0));
+      return rows;
+    };
+    const pinnedWorkspaceRows = (() => {
+      const ids = Array.from(pinnedWorkspaceSet);
+      if (ids.length === 0) return [];
+      const byId = new Map((items || []).map((workspace) => [String(workspace.workspaceId), workspace]));
+      const chosen = ids.map((id) => byId.get(id)).filter(Boolean);
+      return buildWorkspaceList(chosen, void 0).workspaces;
+    })();
+    const visibleItems = (items || []).filter((workspace) => {
+      if (pinnedWorkspaceSet.has(String(workspace.workspaceId))) return false;
+      const rows = workspaceRowsOf(workspace);
+      const filter = filterOf(workspace.workspaceId);
       if (stateFilter && rows.length === 0) return false;
-      return archivedFilter !== "only" || rows.length > 0;
+      if (filter !== "only" || rows.length > 0) return true;
+      return typeof input.hasArchivedOverride === "function" && input.hasArchivedOverride(workspace.workspaceId);
     });
     const recency = sortOrder === "latest" ? workspaceRecency : void 0;
     const projectItems = visibleItems.filter((workspace) => !workspaceGroupOf(workspace.workspaceId));
@@ -3723,6 +4240,7 @@
       ungrouped,
       sectionedSessions,
       visibleItems,
+      pinnedWorkspaceRows,
       workspaceRecency,
       recency,
       projectItems,
@@ -4088,6 +4606,15 @@
     return { draggingId: dragId, overId, eventsFor };
   }
 
+  // src/client/core/appearance.ts
+  var SWATCHES = ["", "#5b8def", "#3fb950", "#d29922", "#f85149", "#a371f7", "#39c5cf", "#ec6cb9", "#ff9f45", "#6e7681"];
+  var autoColorFor = (key) => {
+    const palette = SWATCHES.filter((swatch) => swatch !== "");
+    let hash = 0;
+    for (let index = 0; index < key.length; index += 1) hash = hash * 31 + key.charCodeAt(index) >>> 0;
+    return palette[hash % palette.length];
+  };
+
   // src/client/browser/actions.ts
   function createActions(input) {
     const {
@@ -4114,7 +4641,8 @@
       workspaceGroupIds,
       workspaceGroupOf,
       workspaceGroups,
-      workspaceIndexOf
+      workspaceIndexOf,
+      autoColor
     } = input;
     const assignWorkspaceGroup = (workspaceId, groupId) => {
       const workspace = (items || []).find((workspace2) => workspace2.workspaceId === workspaceId);
@@ -4169,7 +4697,10 @@
       Promise.resolve().then(() => renameWorkspace(workspace.workspaceId, title)).then(() => setDialog(null)).catch(fail);
     };
     const submitWorkspaceDelete = (workspace) => {
-      Promise.resolve().then(() => deleteWorkspace(workspace.workspaceId)).then(() => setDialog(null)).catch(fail);
+      Promise.resolve().then(() => deleteWorkspace(workspace.workspaceId)).then(() => {
+        if (actions && typeof actions.forgetWorkspace === "function") actions.forgetWorkspace(workspace.workspaceId);
+        setDialog(null);
+      }).catch(fail);
     };
     const submitSessionRename = (session, nextTitle) => {
       const title = String(nextTitle || "").trim();
@@ -4267,6 +4798,12 @@
         return;
       }
       actions.addFolder(p);
+      if (autoColor) {
+        try {
+          actions.setStyling("folder:" + p, { color: autoColorFor("folder:" + p) });
+        } catch {
+        }
+      }
       setDialog(null);
     };
     const submitFolderRename = (oldPath, rawPath) => {
@@ -4380,9 +4917,17 @@
       wsCountsOf,
       wsDropHalf,
       wsDropInto,
-      wsPulseOf
+      wsPulseOf,
+      pinnedWorkspaceRows,
+      toggleWorkspacePin,
+      sessionLimitOf,
+      loadMoreSessions,
+      badges,
+      stateFilter,
+      archivedOverrideOf
     } = input;
     const currentSessionId = currentSessionIdOf(list);
+    const pinnedWorkspaceSet = new Set((pinnedWorkspaceRows || []).map((row) => String(row.workspaceId)));
     const rowKeys = [];
     const renderSessionTree = (workspace, depth) => {
       if (!sessionsOpenOf(workspace.workspaceId)) return [];
@@ -4390,7 +4935,32 @@
       if (rows.length === 0) return [];
       const unpinned = rows.filter((r) => !pinnedSet.has(r.id));
       if (unpinned.length === 0) return [];
-      return renderSessionNode(buildSessionTree(unpinned, sortOrder, isUserTitle), workspace.workspaceId, depth);
+      const node = buildSessionTree(unpinned, sortOrder, isUserTitle);
+      const countCollapsed = (current) => {
+        let total = 0;
+        for (const group of current.groups) {
+          const open2 = sessionGroupOpen(workspace.workspaceId + "|" + group.path);
+          total += open2 ? countCollapsed(group) : countSessionTree(group);
+        }
+        return total;
+      };
+      const openTotal = unpinned.length - countCollapsed(node);
+      const limit = stateFilter ? 0 : typeof sessionLimitOf === "function" ? sessionLimitOf(workspace.workspaceId) : 0;
+      if (!(limit > 0) || openTotal <= limit) return renderSessionNode(node, workspace.workspaceId, depth);
+      const budget = { left: limit, used: 0 };
+      const out = renderSessionNode(node, workspace.workspaceId, depth, budget);
+      if (budget.used >= limit && openTotal > budget.used) {
+        const shown = budget.used;
+        out.push(E(MoreRows, {
+          key: "more-" + workspace.workspaceId,
+          remaining: openTotal - shown,
+          onMore: () => {
+            if (typeof loadMoreSessions === "function") loadMoreSessions(workspace.workspaceId, shown);
+          },
+          t
+        }));
+      }
+      return out;
     };
     const renderTimeBuckets = (rows, workspaceId, depth) => {
       const buckets = /* @__PURE__ */ new Map();
@@ -4409,11 +4979,13 @@
       }
       return out;
     };
-    const renderSessionNode = (node, workspaceId, depth) => {
+    const renderSessionNode = (node, workspaceId, depth, budget) => {
       const out = [];
       for (const group of node.groups) {
+        if (budget && budget.left <= 0) break;
         const key = workspaceId + "|" + group.path;
         const open2 = sessionGroupOpen(key);
+        const before = out.length;
         out.push(E(SessionGroupRow, {
           key: "sg-" + key,
           name: group.name,
@@ -4432,9 +5004,20 @@
           statusDots,
           t
         }));
-        if (open2) out.push(...renderSessionNode(group, workspaceId, depth + 1));
+        if (open2) {
+          const inner = renderSessionNode(group, workspaceId, depth + 1, budget);
+          if (budget && budget.left <= 0 && inner.length === 0) out.length = before;
+          else out.push(...inner);
+        }
       }
-      for (const s of node.sessions) out.push(renderSessionRow(s, depth, workspaceId, { tooltip: true }));
+      for (const s of node.sessions) {
+        if (budget && budget.left <= 0) break;
+        out.push(renderSessionRow(s, depth, workspaceId, { tooltip: true }));
+        if (budget) {
+          budget.left -= 1;
+          budget.used += 1;
+        }
+      }
       return out;
     };
     const restoreSession = (id) => {
@@ -4484,12 +5067,14 @@
         workspaceTag: o.workspaceTag,
         tagOnHover: o.tagOnHover === true,
         tooltip: o.tooltip === true,
+        badges,
         renderSlot,
         t
       });
     };
     const renderWorkspaceEntry = (entry, depth, pulse) => {
       const { workspace } = entry;
+      const isPinned = pinnedWorkspaceSet.has(String(workspace.workspaceId));
       const wsRows = sessionsOf(workspace);
       const count = countSessionTree(buildSessionTree(wsRows));
       const pinCount = wsRows.reduce((n, s) => n + (pinnedSet.has(s.id) ? 1 : 0), 0);
@@ -4511,10 +5096,17 @@
           startSession(workspace.workspaceId);
         },
         onContextMenu: (e) => openCtx("workspace", workspace, e),
-        dropHalf: wsDropHalf(workspace.workspaceId),
-        dragEvents: workspaceDragEvents(workspace),
+        // A pinned row sits outside the folder tree, so dragging it has no target
+        // the tree model can resolve: no drag affordance on that row.
+        dropHalf: isPinned ? null : wsDropHalf(workspace.workspaceId),
+        dragEvents: isPinned ? void 0 : workspaceDragEvents(workspace),
         custStyle: rowStyleOf("workspace:" + workspace.workspaceId),
         iconMode: (styleEntry("workspace:" + workspace.workspaceId) || {}).icon || "solid",
+        emoji: (styleEntry("workspace:" + workspace.workspaceId) || {}).emoji || null,
+        pinned: pinnedWorkspaceSet.has(String(workspace.workspaceId)),
+        archivedOverride: typeof archivedOverrideOf === "function" ? archivedOverrideOf(String(workspace.workspaceId)) : null,
+        onTogglePin: typeof toggleWorkspacePin === "function" ? () => toggleWorkspacePin(workspace.workspaceId) : void 0,
+        badges,
         pulse,
         counts: wsCountsOf(workspace),
         t
@@ -4538,6 +5130,7 @@
         dragEvents: folderDropEvents(node.path),
         custStyle: rowStyleOf("folder:" + node.path),
         iconMode: (styleEntry("folder:" + node.path) || {}).icon || "solid",
+        emoji: (styleEntry("folder:" + node.path) || {}).emoji || null,
         pulse: expanded ? null : folderPulseOf(node),
         counts: folderCountsShown(node),
         t
@@ -4559,6 +5152,18 @@
         E("span", { className: "bw-row-count" }, String(rows.length))
       ),
       rows.map((s) => renderSessionRow(s, 0, workspaceIndexOf.get(s.id) || void 0, { pinned: true, inTray: true, workspaceTag: s.workspaceTag, tooltip: true }))
+    );
+    const renderPinnedWorkspaces = (rows) => E(
+      "div",
+      { key: "pinned-ws-section", className: "bw-pinned-ws-section" },
+      E(
+        "div",
+        { className: "bw-pinned-ws-header" },
+        E("span", { className: "bw-pin-mark" }, E(PinIcon16, { size: 11 })),
+        E("span", null, t("pinned.workspaces")),
+        E("span", { className: "bw-row-count" }, String(rows.length))
+      ),
+      rows.flatMap((workspace) => renderWorkspaceEntry({ workspace }, 0, wsPulseOf(workspace)))
     );
     const renderPendingSection = (rows) => {
       const open2 = pendingOpen;
@@ -4706,6 +5311,7 @@
       }
     } else {
       if (pinnedTray.length > 0) bodyRows.push(renderPinnedSection(pinnedTray));
+      if ((pinnedWorkspaceRows || []).length > 0) bodyRows.push(renderPinnedWorkspaces(pinnedWorkspaceRows));
       bodyRows.push(...renderCustomWorkspaceGroups(), ...renderProjectsHeader());
       for (const folder of tree.folders) bodyRows.push(...renderPlainFolder(folder, 0));
       for (const workspace of tree.workspaces) bodyRows.push(...renderWorkspaceEntry({ workspace }, 0, wsPulseOf(workspace)));
@@ -5533,7 +6139,10 @@
       togglePendingOverview,
       toggleSessionPin,
       unarchiveSession,
-      viewMode
+      viewMode,
+      workspaceArchivedOf,
+      pinnedWorkspaceSet,
+      toggleWorkspacePin
     } = input;
     const isPinnedSession = (id) => pinnedSet.has(String(id));
     const ctxItems = () => {
@@ -5584,13 +6193,37 @@
         items2.push({ id: "customize", label: t("custom.title") });
         return items2;
       }
-      if (ctx.kind === "workspace") return [
-        { id: "rename", label: t("menu.rename"), leading: icon("IconEditOutline16", 14) },
-        { id: "group-workspace", label: t("wgroup.menu"), leading: icon("IconFolderOpenOutline16", 14), submenu: true },
-        { id: "delete", label: t("menu.delete"), leading: icon("IconTrashOutline16", 14), danger: true },
-        { sep: true },
-        { id: "customize", label: t("custom.title"), leading: icon("IconPersonalizationOutline16", 14) }
-      ];
+      if (ctx.kind === "workspace") {
+        const workspaceId = String(ctx.payload.workspaceId);
+        const pinned = pinnedWorkspaceSet.has(workspaceId);
+        const override = workspaceArchivedOf(workspaceId);
+        const wsChoice = (id, label, checked) => ({
+          id,
+          label: t(label),
+          role: "menuitemradio",
+          checked,
+          leading: checked ? icon("IconCheckOutline16", 14) : null
+        });
+        const menu = [
+          { id: "rename", label: t("menu.rename"), leading: icon("IconEditOutline16", 14) },
+          { id: "group-workspace", label: t("wgroup.menu"), leading: icon("IconFolderOpenOutline16", 14), submenu: true }
+        ];
+        if (typeof toggleWorkspacePin === "function") {
+          menu.push({ id: "pin-workspace", label: pinned ? t("menu.unpinWorkspace") : t("menu.pinWorkspace"), leading: E(PinIcon16, { size: 14 }) });
+        }
+        menu.push(
+          { sep: true },
+          { heading: t("view.filter") },
+          wsChoice("ws-filter-follow", "wsFilter.follow", override === null),
+          wsChoice("ws-filter-hide", "view.filter.hide", override === "hide"),
+          wsChoice("ws-filter-show", "view.filter.show", override === "show"),
+          wsChoice("ws-filter-only", "view.filter.only", override === "only"),
+          { sep: true },
+          { id: "delete", label: t("menu.delete"), leading: icon("IconTrashOutline16", 14), danger: true },
+          { id: "customize", label: t("custom.title"), leading: icon("IconPersonalizationOutline16", 14) }
+        );
+        return menu;
+      }
       if (ctx.kind === "wgroup") {
         const items2 = [{ id: "new-workspace-group", label: t("wgroup.new"), leading: icon("IconPlusOutline16", 14) }];
         if (ctx.payload.id) items2.push(
@@ -5687,6 +6320,17 @@
         else if (id.startsWith("view-filter-")) actions.setArchivedFilter(id.slice("view-filter-".length));
         setCtx(null);
         setDrag(null);
+        return;
+      }
+      if (current.kind === "workspace" && id === "pin-workspace") {
+        if (typeof toggleWorkspacePin === "function") toggleWorkspacePin(String(current.payload.workspaceId));
+        setCtx(null);
+        return;
+      }
+      if (current.kind === "workspace" && id.startsWith("ws-filter-")) {
+        const kind2 = id.slice("ws-filter-".length);
+        actions.setWorkspaceArchived(String(current.payload.workspaceId), kind2 === "follow" ? null : kind2);
+        setCtx(null);
         return;
       }
       if (id === "customize") {
@@ -5954,7 +6598,7 @@
     return FlowBoundary;
   };
   function BetterFlow(props) {
-    const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, t, readOfficialFlow } = props;
+    const { open, busy, onPicked, onCancel, onError, createWorkspace, renameWorkspace, pickDirectory, listDirectory, createDirectory, useWorkspaces, useStore, autoColor, t, readOfficialFlow } = props;
     const initialParent = props.initialParent || "";
     const actions = props.actions;
     const [phase, setPhase] = React.useState("idle");
@@ -6176,7 +6820,21 @@
           return;
         }
         try {
-          if (prefix !== "" && actions && typeof actions.addFolder === "function") actions.addFolder(prefix);
+          if (autoColor && actions && typeof actions.setStyling === "function") {
+            try {
+              actions.setStyling("workspace:" + workspace.workspaceId, { color: autoColorFor("workspace:" + workspace.workspaceId) });
+            } catch {
+            }
+          }
+          if (prefix !== "" && actions && typeof actions.addFolder === "function") {
+            actions.addFolder(prefix);
+            if (autoColor && typeof actions.setStyling === "function") {
+              try {
+                actions.setStyling("folder:" + prefix, { color: autoColorFor("folder:" + prefix) });
+              } catch {
+              }
+            }
+          }
           if (section) {
             if (section.isNew) {
               const groupId = crypto.randomUUID();
@@ -6431,8 +7089,31 @@
   }
 
   // src/client/customize.ts
-  var SWATCHES = ["", "#5b8def", "#3fb950", "#d29922", "#f85149", "#a371f7", "#39c5cf", "#ec6cb9", "#ff9f45", "#6e7681"];
   var GLOW_MAX = 14;
+  var EMOJI_CHOICES = [
+    "\u{1F680}",
+    "\u{1F4E6}",
+    "\u{1F9E9}",
+    "\u{1F4DA}",
+    "\u{1F6E0}\uFE0F",
+    "\u{1F3A8}",
+    "\u{1F41B}",
+    "\u{1F4DD}",
+    "\u{1F52C}",
+    "\u{1F4CA}",
+    "\u{1F9EA}",
+    "\u2699\uFE0F",
+    "\u{1F4A1}",
+    "\u{1F512}",
+    "\u{1F310}",
+    "\u{1F4C1}",
+    "\u{1F5C2}\uFE0F",
+    "\u{1F9E0}",
+    "\u{1F3D7}\uFE0F",
+    "\u{1F3AF}",
+    "\u2615",
+    "\u{1F331}"
+  ];
   var ICON_CHOICES = [
     "solid",
     "outline",
@@ -6511,20 +7192,31 @@
     const [color, setColor] = React.useState("");
     const [glow, setGlow] = React.useState(0);
     const [iconMode, setIconMode] = React.useState("solid");
+    const [emoji, setEmoji] = React.useState("");
     const [weight, setWeight] = React.useState(0);
     const [shadow, setShadow] = React.useState(false);
+    const [stroke, setStroke] = React.useState(false);
     React.useEffect(() => {
       if (!open) return;
       setColor(initial2 && initial2.color ? initial2.color : "");
       setGlow(initial2 && initial2.glow ? Number(initial2.glow) || 0 : 0);
       setIconMode(initial2 && initial2.icon ? initial2.icon : "solid");
+      setEmoji(initial2 && initial2.emoji ? String(initial2.emoji) : "");
       setWeight(initial2 && initial2.weight ? Number(initial2.weight) || 0 : 0);
       setShadow(initial2 && initial2.shadow === true);
+      setStroke(initial2 && initial2.stroke === true);
     }, [open, initial2]);
     if (!open) return null;
     const commit = () => {
-      const empty = allowIcon ? color === "" && glow === 0 && iconMode === "solid" && weight === 0 && !shadow : color === "" && glow === 0 && weight === 0 && !shadow;
-      const style = empty ? null : { color, glow, weight: weight > 0 ? weight : void 0, shadow: shadow || void 0, ...allowIcon ? { icon: iconMode } : {} };
+      const empty = allowIcon ? color === "" && glow === 0 && iconMode === "solid" && emoji === "" && weight === 0 && !shadow && !stroke : color === "" && glow === 0 && weight === 0 && !shadow && !stroke;
+      const style = empty ? null : {
+        color,
+        glow,
+        weight: weight > 0 ? weight : void 0,
+        shadow: shadow || void 0,
+        stroke: stroke || void 0,
+        ...allowIcon ? { icon: iconMode, emoji: emoji || void 0 } : {}
+      };
       onChange(style);
       onClose();
     };
@@ -6646,6 +7338,20 @@
             E("button", { type: "button", className: cls("bw-seg-btn", shadow && "bw-seg-btn-active"), onClick: () => setShadow(true) }, t("settings.on"))
           )
         ),
+        // Outline the glyphs themselves: a thin dark stroke keeps a coloured or
+        // glowing label legible over a bright wallpaper, which a shadow alone
+        // does not do.
+        E(
+          "div",
+          { className: "bw-field" },
+          t("custom.stroke"),
+          E(
+            "div",
+            { className: "bw-seg" },
+            E("button", { type: "button", className: cls("bw-seg-btn", !stroke && "bw-seg-btn-active"), onClick: () => setStroke(false) }, t("custom.none")),
+            E("button", { type: "button", className: cls("bw-seg-btn", stroke && "bw-seg-btn-active"), onClick: () => setStroke(true) }, t("settings.on"))
+          )
+        ),
         allowIcon ? E(
           "div",
           { className: "bw-field" },
@@ -6656,11 +7362,36 @@
             ICON_CHOICES.map((mode) => E("button", {
               key: mode,
               type: "button",
-              className: cls("bw-icon-cell", iconMode === mode && "bw-icon-cell-active"),
+              className: cls("bw-icon-cell", emoji === "" && iconMode === mode && "bw-icon-cell-active"),
               title: mode === "solid" ? t("custom.icon.solid") : mode === "outline" ? t("custom.icon.outline") : mode,
               "aria-label": mode === "solid" ? t("custom.icon.solid") : mode === "outline" ? t("custom.icon.outline") : mode,
-              onClick: () => setIconMode(mode)
+              onClick: () => {
+                setIconMode(mode);
+                setEmoji("");
+              }
             }, mode === "none" ? E("span", { className: "bw-icon-none" }) : iconOf(mode, false)))
+          ),
+          // An emoji wins over the SVG glyph: it is a complete icon by itself, so
+          // picking one clears the SVG choice instead of layering both.
+          E(
+            "div",
+            { className: "bw-emoji-grid" },
+            E("button", {
+              key: "emoji-none",
+              type: "button",
+              className: cls("bw-emoji-cell", emoji === "" && "bw-emoji-cell-active"),
+              title: t("custom.none"),
+              "aria-label": t("custom.none"),
+              onClick: () => setEmoji("")
+            }, E("span", { className: "bw-icon-none" })),
+            EMOJI_CHOICES.map((face) => E("button", {
+              key: face,
+              type: "button",
+              className: cls("bw-emoji-cell", emoji === face && "bw-emoji-cell-active"),
+              title: face,
+              "aria-label": face,
+              onClick: () => setEmoji(face)
+            }, E("span", { className: "bw-emoji", "aria-hidden": true }, face)))
           )
         ) : null,
         E(
@@ -6674,10 +7405,12 @@
               style: {
                 color: color || void 0,
                 fontWeight: weight > 0 ? weight : void 0,
-                textShadow: previewShadows.length > 0 ? previewShadows.join(",") : void 0
+                textShadow: previewShadows.length > 0 ? previewShadows.join(",") : void 0,
+                WebkitTextStroke: stroke ? "0.7px rgba(0,0,0,.85)" : void 0,
+                paintOrder: stroke ? "stroke fill" : void 0
               }
             },
-            allowIcon ? E("span", { className: "bw-preview-icon" }, iconOf(iconMode, true)) : null,
+            allowIcon ? E("span", { className: "bw-preview-icon" }, emoji !== "" ? E("span", { className: "bw-emoji" }, emoji) : iconOf(iconMode, true)) : null,
             E("span", { className: "bw-preview-label" }, t("custom.preview.sample"))
           )
         )
@@ -6745,7 +7478,9 @@
       wide,
       workspaceGroupOf,
       workspaceGroups,
-      workspaceIndexOf
+      workspaceIndexOf,
+      density,
+      autoColor
     } = input;
     function render() {
       const withHint = (label, id) => {
@@ -7002,9 +7737,13 @@
       let menuHeight = 240;
       if (ctx && ctx.kind === "view") menuHeight = 450;
       else if (ctx && ctx.kind === "session") menuHeight = 400;
+      else if (ctx && ctx.kind === "workspace") menuHeight = 420;
       return E(
         "div",
-        { className: "bw-root", ref: ownMenuRoot },
+        {
+          className: cls("bw-root", typeof density === "string" && density !== "comfortable" && "bw-density-" + density),
+          ref: ownMenuRoot
+        },
         StyleNode(),
         E(
           "div",
@@ -7046,6 +7785,7 @@
           useWorkspaces,
           actions,
           useStore,
+          autoColor,
           t
         }),
         dialogElement,
@@ -7115,6 +7855,8 @@
     const compactChains = prefs.compactChains !== false;
     const statusPulse = prefs.statusPulse !== false;
     const { mode: viewMode, dir: timeDirection, sortOrder, archivedFilter } = viewStateOf(prefs);
+    const density = densityOf(prefs);
+    const sessionLimit = Number.isFinite(Number(prefs.sessionLimit)) ? Math.trunc(Number(prefs.sessionLimit)) : 5;
     const choices = (label, options, selected, onPick, disabled = false) => E(
       "div",
       { className: "bw-setting-row", style: { marginTop: 10 } },
@@ -7140,7 +7882,11 @@
       ["newTabOnClick", prefs.newTabOnClick !== false],
       ["statusDots", prefs.statusDots !== false],
       ["compactChains", compactChains],
-      ["statusPulse", statusPulse]
+      ["statusPulse", statusPulse],
+      // B10: the corner marks are decoration; a quiet sidebar can drop them.
+      ["badges", prefs.badges !== false],
+      // B10: newly created workspaces / folders get a stable palette colour.
+      ["autoColor", prefs.autoColor === true]
     ];
     const switchRow = ([key, value], index) => [
       E(
@@ -7165,6 +7911,15 @@
       { className: "bw-settings" },
       StyleNode(),
       ...switches.flatMap(switchRow),
+      // B10: row density. Three tiers, applied as one class on the sidebar root.
+      choices("settings.density", DENSITY_MODES.map((mode) => [mode, "settings.density." + mode]), density, (mode) => actions.setPref("density", mode)),
+      E("div", { className: "bw-hint" }, t("settings.density.hint")),
+      // B11: sessions per workspace before the "load more" footer (0 = all).
+      choices("settings.sessionLimit", SESSION_LIMIT_CHOICES.map((limit) => [String(limit), limit === 0 ? "settings.sessionLimit.all" : "settings.sessionLimit." + limit]), String(sessionLimit), (limit) => {
+        if (typeof actions.setSessionLimitPref === "function") actions.setSessionLimitPref(Number(limit));
+        else actions.setPref("sessionLimit", Number(limit));
+      }),
+      E("div", { className: "bw-hint" }, t("settings.sessionLimit.hint")),
       choices("view.grouping", VIEW_MODES.map((mode) => [mode, "view." + mode]), viewMode, (mode) => actions.setViewMode(mode)),
       choices("view.sort", [["manual", "view.sort.manual"], ["latest", "view.sort.latest"]], viewMode === "time" ? "latest" : sortOrder, (order) => actions.setSortOrder(order), viewMode === "time"),
       viewMode === "time" ? choices("view.time.direction", [["latest", "view.time.latest"], ["oldest", "view.time.oldest"]], timeDirection, (dir) => actions.setTimeDirection(dir)) : null,
@@ -7297,6 +8052,34 @@
         const pendingOverview = prefsMap.pendingOverview !== false;
         const pendingOpen = prefsMap.pendingOpen !== false;
         const pendingArchived = prefsMap.pendingArchived === true;
+        const density = densityOf(prefsMap);
+        const badges = prefsMap.badges !== false;
+        const autoColor = prefsMap.autoColor === true;
+        const workspaceArchivedMap = useStore ? useStore((s) => s.workspaceArchived) || {} : {};
+        const resolveArchived = (workspaceId) => archivedFilterOf(archivedFilter, workspaceArchivedMap, workspaceId);
+        const workspaceArchivedOf = (workspaceId) => {
+          const value = workspaceArchivedMap[workspaceId];
+          return ARCHIVED_FILTERS.includes(String(value)) ? value : null;
+        };
+        const pinnedWorkspaceIds = useStore ? useStore((s) => s.pinnedWorkspaces) || [] : [];
+        const pinnedWorkspaceSet = new Set(pinnedWorkspaceIds.map(String));
+        const sessionLimitPref = Number(prefsMap.sessionLimit);
+        const sessionLimitDefault = Number.isFinite(sessionLimitPref) && sessionLimitPref >= 0 ? Math.trunc(sessionLimitPref) : 5;
+        const sessionLimitsMap = useStore ? useStore((s) => s.sessionLimits) || {} : {};
+        const sessionLimitOf = (workspaceId) => {
+          if (sessionLimitDefault <= 0) return 0;
+          const stored = Number(sessionLimitsMap[workspaceId]);
+          if (Number.isFinite(stored) && stored > 0) return stored;
+          return sessionLimitDefault;
+        };
+        const loadMoreSessions = (workspaceId, shown) => {
+          if (!actions || typeof actions.setSessionLimit !== "function") return;
+          const step = sessionLimitDefault > 0 ? sessionLimitDefault : 5;
+          actions.setSessionLimit(String(workspaceId), Math.max(1, Math.trunc(shown)) + step);
+        };
+        const toggleWorkspacePin = (workspaceId) => {
+          if (actions && typeof actions.toggleWorkspacePin === "function") actions.toggleWorkspacePin(String(workspaceId));
+        };
         const archivedSet = new Set(archivedSessionIds || []);
         const runningOf = (id) => {
           const status = statuses && typeof statuses.get === "function" ? statuses.get(id) : void 0;
@@ -7412,17 +8195,22 @@
         const styleEntry = (key) => stylingMap[key] || null;
         const rowStyleOf = (key) => {
           const entry = styleEntry(key);
-          if (!entry || !entry.color) return null;
+          if (!entry) return null;
+          const stroke = entry.stroke === true;
+          const color = entry.color || "";
           const glow = Number(entry.glow) || 0;
           const weight = Number(entry.weight) || 0;
           const shadow = entry.shadow === true;
           const shadows = [];
-          if (glow > 0) shadows.push("0 0 " + glow + "px " + entry.color);
+          if (glow > 0 && color !== "") shadows.push("0 0 " + glow + "px " + color);
           if (shadow) shadows.push("1px 1px 2px rgba(0,0,0,.85)");
+          if (color === "" && !stroke && weight === 0 && shadows.length === 0) return null;
           return {
-            color: entry.color,
+            color: color !== "" ? color : void 0,
             fontWeight: weight > 0 ? weight : void 0,
-            textShadow: shadows.length > 0 ? shadows.join(",") : void 0
+            textShadow: shadows.length > 0 ? shadows.join(",") : void 0,
+            WebkitTextStroke: stroke ? "0.7px rgba(0,0,0,.85)" : void 0,
+            paintOrder: stroke ? "stroke fill" : void 0
           };
         };
         const keyOf = (kind, payload) => {
@@ -7538,6 +8326,7 @@
           ungrouped,
           sectionedSessions,
           visibleItems,
+          pinnedWorkspaceRows,
           workspaceRecency,
           recency,
           projectItems,
@@ -7579,7 +8368,10 @@
           sessionsExpandedMap,
           sessionGroupsMap,
           userTitleIds: titleSourceRouteUnavailable ? void 0 : userTitleIds,
-          titleMemory: storedTitles
+          titleMemory: storedTitles,
+          resolveArchived,
+          hasArchivedOverride: (workspaceId) => Object.prototype.hasOwnProperty.call(workspaceArchivedMap, workspaceId),
+          pinnedWorkspaces: pinnedWorkspaceIds
         });
         const searchLimit = Number(searchResultLimit) > 0 ? Number(searchResultLimit) : 20;
         const searchRows = React.useMemo(() => {
@@ -7589,12 +8381,128 @@
           };
           return searchCandidates(list, workspaceLabelOf).filter((row) => {
             const archived = archivedSet.has(row.id);
-            return archivedFilter === "only" ? archived : !archived;
+            const filter = resolveArchived(workspaceIndexOf.get(row.id));
+            if (filter === "only") return archived;
+            if (filter === "show") return true;
+            return !archived;
           });
-        }, [list, items, archivedSessionIds, archivedFilter]);
+        }, [list, items, archivedSessionIds, archivedFilter, workspaceArchivedMap]);
         const setSearchContent = React.useMemo(() => (next) => {
           if (actions && typeof actions.setPref === "function") actions.setPref("searchContent", next);
         }, [actions]);
+        const commands = React.useMemo(() => {
+          const setPrefSafe = (key, value) => {
+            if (actions && typeof actions.setPref === "function") actions.setPref(key, value);
+          };
+          const stateHint = (on) => on ? t("settings.on") : t("settings.off");
+          const list2 = VIEW_MODES.map((mode) => ({
+            id: "view-" + mode,
+            label: t("view." + mode),
+            hint: viewMode === mode ? t("settings.on") : void 0,
+            keywords: "view group layout \u89C6\u56FE \u5206\u7EC4 \u5E03\u5C40 \u6392\u5217",
+            run: () => {
+              if (actions && typeof actions.setViewMode === "function") actions.setViewMode(mode);
+            }
+          }));
+          list2.push(
+            {
+              id: "sort-manual",
+              label: t("view.sort.manual"),
+              hint: sortOrder === "manual" ? t("settings.on") : void 0,
+              keywords: "sort order manual \u6392\u5E8F \u624B\u52A8",
+              run: () => {
+                if (actions && typeof actions.setSortOrder === "function") actions.setSortOrder("manual");
+              }
+            },
+            {
+              id: "sort-latest",
+              label: t("view.sort.latest"),
+              hint: sortOrder === "latest" ? t("settings.on") : void 0,
+              keywords: "sort order latest recent \u6392\u5E8F \u6700\u8FD1 \u66F4\u65B0",
+              run: () => {
+                if (actions && typeof actions.setSortOrder === "function") actions.setSortOrder("latest");
+              }
+            }
+          );
+          if (viewMode === "time") {
+            list2.push(
+              { id: "time-latest", label: t("view.time.latest"), hint: timeDirection === "latest" ? t("settings.on") : void 0, keywords: "time \u65F6\u95F4 \u6700\u65B0", run: () => {
+                if (actions && typeof actions.setTimeDirection === "function") actions.setTimeDirection("latest");
+              } },
+              { id: "time-oldest", label: t("view.time.oldest"), hint: timeDirection === "oldest" ? t("settings.on") : void 0, keywords: "time \u65F6\u95F4 \u6700\u65E7", run: () => {
+                if (actions && typeof actions.setTimeDirection === "function") actions.setTimeDirection("oldest");
+              } }
+            );
+          }
+          for (const filter of ARCHIVED_FILTERS) {
+            list2.push({
+              id: "filter-" + filter,
+              label: t("view.filter." + filter),
+              hint: archivedFilter === filter ? t("settings.on") : void 0,
+              keywords: "archive filter \u5F52\u6863 \u7B5B\u9009",
+              run: () => {
+                if (actions && typeof actions.setArchivedFilter === "function") actions.setArchivedFilter(filter);
+              }
+            });
+          }
+          list2.push(
+            {
+              id: "toggle-pending",
+              label: t("view.pending"),
+              hint: stateHint(pendingOverview),
+              keywords: "pending needs you \u5F85\u5904\u7406 \u6982\u89C8",
+              run: () => setPrefSafe("pendingOverview", !pendingOverview)
+            }
+          );
+          for (const mode of ["comfortable", "compact", "dense"]) {
+            list2.push({
+              id: "density-" + mode,
+              label: t("settings.density") + " \xB7 " + t("settings.density." + mode),
+              hint: density === mode ? t("settings.on") : void 0,
+              keywords: "density row height \u5BC6\u5EA6 \u884C\u9AD8 \u7D27\u51D1 \u5916\u89C2 appearance",
+              run: () => setPrefSafe("density", mode)
+            });
+          }
+          list2.push(
+            { id: "toggle-badges", label: t("settings.badges"), hint: stateHint(badges), keywords: "badge mark \u89D2\u6807 \u6807\u8BB0", run: () => setPrefSafe("badges", !badges) },
+            { id: "toggle-autocolor", label: t("settings.autoColor"), hint: stateHint(autoColor), keywords: "color auto colour \u914D\u8272 \u989C\u8272 \u65B0\u589E", run: () => setPrefSafe("autoColor", !autoColor) },
+            { id: "add-workspace", label: t("add"), keywords: "add workspace \u6DFB\u52A0 \u5DE5\u4F5C\u533A", run: () => {
+              setFlowParent("");
+              setFlowOpen(true);
+            } },
+            { id: "new-session", label: t("session.new"), keywords: "new chat session \u65B0\u5EFA \u4F1A\u8BDD", run: () => {
+              if (typeof startSession === "function") startSession();
+            } }
+          );
+          if (typeof refreshPage === "function") list2.push({ id: "refresh-page", label: t("menu.refresh"), keywords: "reload refresh \u5237\u65B0 \u91CD\u8F7D", run: () => refreshPage() });
+          return list2;
+        }, [actions, t, viewMode, sortOrder, timeDirection, archivedFilter, pendingOverview, density, badges, autoColor, startSession, refreshPage]);
+        const pendingJumpRef = React.useRef(null);
+        const [jumpTick, setJumpTick] = React.useState(0);
+        const onJump = React.useCallback((sessionId, hit, query) => {
+          pendingJumpRef.current = { sessionId: String(sessionId), needle: String(query || hit.snippet || "") };
+          setJumpTick((tick) => tick + 1);
+          if (typeof open === "function") open(sessionId);
+        }, [open]);
+        React.useEffect(() => {
+          const target = pendingJumpRef.current;
+          if (target === null) return void 0;
+          if (currentSessionIdOf(list) !== target.sessionId) return void 0;
+          let cancelled = false;
+          const timer = setTimeout(() => {
+            locateAndFlash(target.needle).then((found) => {
+              if (cancelled) return;
+              pendingJumpRef.current = null;
+              if (!found) setNotice(t("search.jumpMissed"));
+            }).catch(() => {
+              if (!cancelled) pendingJumpRef.current = null;
+            });
+          }, 320);
+          return () => {
+            cancelled = true;
+            clearTimeout(timer);
+          };
+        }, [list, t, jumpTick]);
         React.useEffect(() => {
           searchHost.publish({
             candidates: searchRows,
@@ -7603,9 +8511,11 @@
             contentEnabled: searchContent,
             setContentEnabled: setSearchContent,
             openSession: typeof open === "function" ? open : null,
+            commands,
+            onJump,
             t
           });
-        }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, open, t]);
+        }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, open, commands, onJump, t]);
         React.useEffect(() => {
           if (!tabsHost) return void 0;
           const host = tabsHost;
@@ -7669,7 +8579,8 @@
           workspaceGroupIds,
           workspaceGroupOf,
           workspaceGroups,
-          workspaceIndexOf
+          workspaceIndexOf,
+          autoColor
         });
         const {
           canDragWorkspace,
@@ -7815,7 +8726,14 @@
           wsCountsOf,
           wsDropHalf,
           wsDropInto,
-          wsPulseOf
+          wsPulseOf,
+          pinnedWorkspaceRows,
+          toggleWorkspacePin,
+          sessionLimitOf,
+          loadMoreSessions,
+          badges,
+          stateFilter,
+          archivedOverrideOf: workspaceArchivedOf
         });
         const {
           ctxItems,
@@ -7857,6 +8775,9 @@
           togglePendingOverview,
           unarchiveSession,
           viewMode,
+          workspaceArchivedOf,
+          pinnedWorkspaceSet,
+          toggleWorkspacePin,
           // Only the fallback panel (a host without the shared menu registry)
           // draws a pin entry; on the current host the shipped contribution owns
           // the pin. The tray itself reads the host pin either way.
@@ -7925,7 +8846,10 @@
           wide: wide === true,
           workspaceGroupOf,
           workspaceGroups,
-          workspaceIndexOf
+          workspaceIndexOf,
+          density,
+          badges,
+          autoColor
         });
         React.useEffect(() => {
           sessionMenuBridge.publish({
@@ -8034,7 +8958,9 @@
               response = await fetch(SESSION_SEARCH_ROUTE, {
                 method: "POST",
                 headers: { "content-type": "application/json" },
-                body: JSON.stringify({ query }),
+                // A page is message rows, and one session can hold up to three of
+                // them, so ask for enough rows to fill the panel's session groups.
+                body: JSON.stringify({ query, limit: Math.min(50, Math.max(20, (Number(sessions.searchResultLimit) > 0 ? Number(sessions.searchResultLimit) : 20) * 3)) }),
                 signal
               });
             } catch (error) {

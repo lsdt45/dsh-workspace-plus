@@ -81,11 +81,17 @@ export interface LayoutInput {
   workspaceGroupOf: any
   workspaceGroups: ReadonlyArray<WorkspaceGroup>
   workspaceIndexOf: any
+  /** Row-density tier: adds one root class, the stylesheet does the rest. */
+  density?: string
+  /** Draw the small corner marks (passed through to the rows). */
+  badges?: boolean
+  /** Give newly created items a stable colour. */
+  autoColor?: boolean
 }
 
 export function createLayout(input: LayoutInput) {
   const {
-    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, rowKeys, ready, pickStateFilter, stateCounts, stateFilter, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+    actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, openSearch, ownMenuRoot, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, rowKeys, ready, pickStateFilter, stateCounts, stateFilter, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide, workspaceGroupOf, workspaceGroups, workspaceIndexOf, density, autoColor
   } = input
 
 /* --------------------------- dialogs --------------------------- */
@@ -319,8 +325,12 @@ export function createLayout(input: LayoutInput) {
   let menuHeight = 240
   if (ctx && ctx.kind === 'view') menuHeight = 450
   else if (ctx && ctx.kind === 'session') menuHeight = 400
+  else if (ctx && ctx.kind === 'workspace') menuHeight = 420
 
-  return E('div', { className: 'bw-root', ref: ownMenuRoot },
+  return E('div', {
+    className: cls('bw-root', typeof density === 'string' && density !== 'comfortable' && 'bw-density-' + density),
+    ref: ownMenuRoot,
+  },
     StyleNode(),
     E('div', { className: 'bw-header' },
       E('div', { className: 'bw-header-title' }, t('title')),
@@ -350,6 +360,7 @@ export function createLayout(input: LayoutInput) {
       useWorkspaces,
       actions,
       useStore,
+      autoColor,
       t,
     }),
     dialogElement,

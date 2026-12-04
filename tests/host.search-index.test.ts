@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { zstdCompressSync } from 'node:zlib'
@@ -98,18 +99,93 @@ test('build indexes message text and answers CJK substrings', async () => {
     if (cjk.state !== 'ready') return
     assert.deepEqual(cjk.items.map((hit) => hit.sessionId), ['session-a'])
     assert.match(cjk.items[0].snippet, /飞猪出行页/)
+    // Every hit names the message it came from, so the panel can group it under
+    // its session and jump to it.
+    assert.equal(cjk.items[0].role, 'user')
+    assert.equal(cjk.items[0].seq, 1)
 
     const substring = index.search('模型', 20)
     assert.equal(substring.state, 'ready')
     if (substring.state !== 'ready') return
     assert.deepEqual(substring.items.map((hit) => hit.sessionId), ['session-b'], 'a CJK substring inside a longer run matches')
-    assert.equal(substring.items[0].snippet, '这个模型很好')
+    // Matches keep their FTS5 markers so the panel can highlight them; the
+    // artificial CJK spaces are still collapsed around the marked run.
+    assert.equal(substring.items[0].snippet, '这个\u0001模型\u0002很好')
 
     const latin = index.search('model', 20)
     assert.equal(latin.state, 'ready')
     if (latin.state !== 'ready') return
     assert.deepEqual(latin.items.map((hit) => hit.sessionId), ['session-a'])
 
+    index.close()
+  } finally {
+    f.cleanup()
+  }
+})
+
+test('at most three passages per session come back from one query', async () => {
+  const f = fixture()
+  try {
+    f.write('ws', 'session-a', [
+      HEADER('session-a'),
+      USER('deploy 第一步', 1),
+      USER('deploy 第二步', 2),
+      USER('deploy 第三步', 3),
+      USER('deploy 第四步', 4),
+    ])
+    const index = indexFor(f)
+    await index.build()
+    const result = index.search('deploy', 20)
+    assert.equal(result.state, 'ready')
+    if (result.state !== 'ready') return
+    assert.equal(result.items.length, 3, 'the per-session cap keeps a group readable')
+    assert.deepEqual(result.items.map((hit) => hit.seq).sort((left, right) => left - right), [1, 2, 3], 'the first three messages matched')
+    index.close()
+  } finally {
+    f.cleanup()
+  }
+})
+
+test('one session with many matches does not starve the others', async () => {
+  const f = fixture()
+  try {
+    const many = [HEADER('session-big')]
+    for (let seq = 1; seq <= 200; seq += 1) many.push(USER('deploy 第 ' + seq + ' 步', seq))
+    f.write('ws', 'session-big', many)
+    f.write('ws', 'session-small', [HEADER('session-small'), USER('deploy 小结', 1)])
+    const index = indexFor(f)
+    await index.build()
+    const result = index.search('deploy', 20)
+    assert.equal(result.state, 'ready')
+    if (result.state !== 'ready') return
+    assert.deepEqual(Array.from(new Set(result.items.map((hit) => hit.sessionId))).sort(), ['session-big', 'session-small'], 'the small session is still returned')
+    assert.equal(result.items.filter((hit) => hit.sessionId === 'session-big').length, 3, 'per-session cap still holds')
+    index.close()
+  } finally {
+    f.cleanup()
+  }
+})
+
+test('a v1 index database is dropped and rebuilt with the role column', async () => {
+  const f = fixture()
+  try {
+    const require = createRequire(import.meta.url)
+    const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: new (path: string) => any }
+    const legacy = new DatabaseSync(f.dbPath)
+    legacy.exec("CREATE TABLE session_files (path TEXT PRIMARY KEY, session_id TEXT NOT NULL, mtime_ms INTEGER NOT NULL, size INTEGER NOT NULL, indexed_at INTEGER NOT NULL)")
+    legacy.exec("CREATE VIRTUAL TABLE docs USING fts5(session_id UNINDEXED, seq UNINDEXED, time UNINDEXED, text, tokenize = 'unicode61')")
+    legacy.exec("INSERT INTO docs (session_id, seq, time, text) VALUES ('stale', 1, 100, '旧 模 型')")
+    legacy.close()
+
+    f.write('ws', 'session-a', [HEADER('session-a'), USER('迁移后的模型', 7)])
+    const index = indexFor(f)
+    await index.build()
+    const result = index.search('模型', 20)
+    assert.equal(result.state, 'ready')
+    if (result.state !== 'ready') return
+    assert.deepEqual(result.items.map((hit) => hit.sessionId), ['session-a'], 'stale rows are gone after the rebuild')
+    assert.equal(result.items[0].role, 'user')
+    assert.equal(result.items[0].seq, 7)
     index.close()
   } finally {
     f.cleanup()

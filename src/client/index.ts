@@ -42,22 +42,24 @@ import { zh } from './i18n/zh.ts'
 import { en } from './i18n/en.ts'
 import { cls, basename, splitPlainSegs, splitTitleSegs, normPath } from './core/text.ts'
 import { bucketOf, BUCKET_ORDER, timeLabel } from './core/time.ts'
-import { VIEW_MODES, ARCHIVED_FILTERS, viewStateOf, sessionVisible, orderRows, pendingKindOf, sessionTitleOf, hasActiveScheduleOf, subagentRunningCounts } from './core/view.ts'
+import { VIEW_MODES, ARCHIVED_FILTERS, viewStateOf, sessionVisible, orderRows, pendingKindOf, sessionTitleOf, hasActiveScheduleOf, subagentRunningCounts, archivedFilterOf, densityOf, currentSessionIdOf } from './core/view.ts'
 import { buildSessionTree, countSessionTree, collectSessionRows, findSessionGroup, buildTree, buildWorkspaceList, countWorkspaces, materializeChain, compressTree } from './core/tree.ts'
 import { messageOf, SESSION_DELETE_ROUTE, checkSessionDelete, deleteSessionRecord, writeClipboardText, openSessionDirectory, requestTitleSources } from './host.ts'
 import { mergeTitleSources, pendingTitleSourceIds, staleTitleIds, titleTextOf, userTitleIdsOf } from './core/title-source.ts'
 import type { TitleSourceAnswer } from './core/title-source.ts'
+import type { ArchivedFilter } from './core/view.ts'
 import { shortcutHintOf } from './core/shortcuts.ts'
 import { installShortcutDispatch } from './shortcut-dispatch.ts'
 import { createViewStore } from './store.ts'
 import { icon, iconExport, resolveIcon, PinIcon16, lucideSvg, ListTreeIcon16, ListIcon16, CalendarDaysIcon16 } from './icons.ts'
 import { BTN, TextDialog, ConfirmDialog, createQuietBoundary, PickerList, renderWsTag, StyleNode } from './ui/base.ts'
 import { SearchOverlaySeat } from './ui/search-overlay.ts'
+import { locateAndFlash } from './ui/search-jump.ts'
 import { searchHost } from './ui/search-host.ts'
 import { sessionMenuBridge } from './menu-host.ts'
 import { registerSessionMenu } from './session-menu.ts'
 import { searchCandidates, searchFailure } from './core/search.ts'
-import type { SearchCandidate } from './core/search.ts'
+import type { SearchCandidate, SearchCommand, SearchHit } from './core/search.ts'
 import { createOfficialFlowReader } from './core/picker.ts'
 import { createBrowserModel } from './browser/model.ts'
 import { createDnd } from './browser/dnd.ts'
@@ -277,6 +279,44 @@ window.__ModuleLoader__.load({
       // Archived means "put away"; the needs-you list leaves those out unless
       // the user asks for them. Independent from the tree's archive filter.
       const pendingArchived = prefsMap.pendingArchived === true
+      // ---- appearance / density / badges / new-item colour (B10) ----
+      const density = densityOf(prefsMap)
+      // Corner marks are decoration: a dense, quiet sidebar can switch them off
+      // without losing the rows themselves.
+      const badges = prefsMap.badges !== false
+      const autoColor = prefsMap.autoColor === true
+      // Per-workspace archive filters; a workspace without an entry follows the
+      // global filter chosen in the view menu / settings.
+      const workspaceArchivedMap = useStore ? (useStore((s: any) => s.workspaceArchived) || {}) : {}
+      const resolveArchived = (workspaceId: string | null | undefined) => archivedFilterOf(archivedFilter, workspaceArchivedMap, workspaceId)
+      const workspaceArchivedOf = (workspaceId: string): ArchivedFilter | null => {
+        const value = workspaceArchivedMap[workspaceId]
+        return (ARCHIVED_FILTERS as readonly string[]).includes(String(value)) ? value as ArchivedFilter : null
+      }
+      const pinnedWorkspaceIds = useStore ? (useStore((s: any) => s.pinnedWorkspaces) || []) : []
+      const pinnedWorkspaceSet = new Set<string>((pinnedWorkspaceIds as unknown[]).map(String))
+      // ---- session budget (B11) ----
+      // 0 means "all". The pref is the default tier for every workspace that
+      // has not grown its own budget yet.
+      const sessionLimitPref = Number(prefsMap.sessionLimit)
+      const sessionLimitDefault = Number.isFinite(sessionLimitPref) && sessionLimitPref >= 0 ? Math.trunc(sessionLimitPref) : 5
+      const sessionLimitsMap = useStore ? (useStore((s: any) => s.sessionLimits) || {}) : {}
+      const sessionLimitOf = (workspaceId: string): number => {
+        // "All" is an absolute choice: a workspace that once grew its own
+        // budget must not keep paginating when the user asks for everything.
+        if (sessionLimitDefault <= 0) return 0
+        const stored = Number(sessionLimitsMap[workspaceId])
+        if (Number.isFinite(stored) && stored > 0) return stored
+        return sessionLimitDefault
+      }
+      const loadMoreSessions = (workspaceId: string, shown: number): void => {
+        if (!actions || typeof actions.setSessionLimit !== 'function') return
+        const step = sessionLimitDefault > 0 ? sessionLimitDefault : 5
+        actions.setSessionLimit(String(workspaceId), Math.max(1, Math.trunc(shown)) + step)
+      }
+      const toggleWorkspacePin = (workspaceId: string): void => {
+        if (actions && typeof actions.toggleWorkspacePin === 'function') actions.toggleWorkspacePin(String(workspaceId))
+      }
       const archivedSet = new Set<string>(archivedSessionIds || [])
       // Same shape as the official row: the status store wins when it reports a
       // running flag, and the list snapshot covers the sessions the store has
@@ -409,17 +449,24 @@ window.__ModuleLoader__.load({
       const styleEntry = (key: string) => stylingMap[key] || null
       const rowStyleOf = (key: string) => {
         const entry = styleEntry(key)
-        if (!entry || !entry.color) return null
+        if (!entry) return null
+        const stroke = entry.stroke === true
+        const color = entry.color || ''
         const glow = Number(entry.glow) || 0
         const weight = Number(entry.weight) || 0
         const shadow = entry.shadow === true
         const shadows = []
-        if (glow > 0) shadows.push('0 0 ' + glow + 'px ' + entry.color)
+        if (glow > 0 && color !== '') shadows.push('0 0 ' + glow + 'px ' + color)
         if (shadow) shadows.push('1px 1px 2px rgba(0,0,0,.85)')
+        // Stroke alone is a legitimate style (legibility over a bright
+        // wallpaper), so the row keeps a style object even without a colour.
+        if (color === '' && !stroke && weight === 0 && shadows.length === 0) return null
         return {
-          color: entry.color,
+          color: color !== '' ? color : undefined,
           fontWeight: weight > 0 ? weight : undefined,
           textShadow: shadows.length > 0 ? shadows.join(',') : undefined,
+          WebkitTextStroke: stroke ? '0.7px rgba(0,0,0,.85)' : undefined,
+          paintOrder: stroke ? 'stroke fill' : undefined,
         }
       }
       const keyOf = (kind: string, payload: any) => {
@@ -555,7 +602,7 @@ window.__ModuleLoader__.load({
       // unchanged, so the rest of this component reads as before.
       const {
         accounted, workspaceIndexOf, sessionRowOf, stateOfRow, stateCounts, pendingRows, rowsCounts, ungrouped,
-        sectionedSessions, visibleItems, workspaceRecency, recency, projectItems, tree,
+        sectionedSessions, visibleItems, pinnedWorkspaceRows, workspaceRecency, recency, projectItems, tree,
         sessionsOf, nodePulseOf, wsPulseOf, wsAllPulseOf, nodeCountsOf, wsAllCountsOf, wsCountsOf,
         folderPulseOf, folderCountsOf, folderCountsShown, nodeCountsShown,
         folderExpanded, sessionsOpenOf, sessionGroupOpen,
@@ -565,6 +612,9 @@ window.__ModuleLoader__.load({
         workspaceGroupOf, statusPulse, stateFilter, pendingArchived, expandedMap, sessionsExpandedMap, sessionGroupsMap,
         userTitleIds: titleSourceRouteUnavailable ? undefined : userTitleIds,
         titleMemory: storedTitles,
+        resolveArchived,
+        hasArchivedOverride: (workspaceId: string) => Object.prototype.hasOwnProperty.call(workspaceArchivedMap, workspaceId),
+        pinnedWorkspaces: pinnedWorkspaceIds,
       })
 
 
@@ -580,15 +630,118 @@ window.__ModuleLoader__.load({
         }
         return searchCandidates(list, workspaceLabelOf).filter((row) => {
           const archived = archivedSet.has(row.id)
-          return archivedFilter === 'only' ? archived : !archived
+          // Search follows each session's effective archive filter (a
+          // workspace may override the global one): 'only' keeps archived
+          // rows, 'show' keeps both, 'hide' drops archived.
+          const filter = resolveArchived(workspaceIndexOf.get(row.id))
+          if (filter === 'only') return archived
+          if (filter === 'show') return true
+          return !archived
         })
-      }, [list, items, archivedSessionIds, archivedFilter])
+      }, [list, items, archivedSessionIds, archivedFilter, workspaceArchivedMap])
 
       // The panel's content switch writes the same store preference the rest of
       // the sidebar uses; the memo keeps one identity for the bridge publish.
       const setSearchContent = React.useMemo(() => (next: boolean) => {
         if (actions && typeof actions.setPref === 'function') actions.setPref('searchContent', next)
       }, [actions])
+
+      // Search also offers the plugin's own settings and quick actions: the
+      // same verbs live in menus and the settings page, and a user who types
+      // "density" should land on it instead of a session title. Labels come
+      // from the dictionary so both locales match the surfaces above.
+      const commands: SearchCommand[] = React.useMemo(() => {
+        const setPrefSafe = (key: string, value: unknown): void => {
+          if (actions && typeof actions.setPref === 'function') actions.setPref(key, value)
+        }
+        const stateHint = (on: boolean): string => (on ? t('settings.on') : t('settings.off'))
+        const list: SearchCommand[] = VIEW_MODES.map(mode => ({
+          id: 'view-' + mode,
+          label: t('view.' + mode),
+          hint: viewMode === mode ? t('settings.on') : undefined,
+          keywords: 'view group layout 视图 分组 布局 排列',
+          run: () => { if (actions && typeof actions.setViewMode === 'function') actions.setViewMode(mode) },
+        }))
+        list.push(
+          {
+            id: 'sort-manual', label: t('view.sort.manual'), hint: sortOrder === 'manual' ? t('settings.on') : undefined,
+            keywords: 'sort order manual 排序 手动',
+            run: () => { if (actions && typeof actions.setSortOrder === 'function') actions.setSortOrder('manual') },
+          },
+          {
+            id: 'sort-latest', label: t('view.sort.latest'), hint: sortOrder === 'latest' ? t('settings.on') : undefined,
+            keywords: 'sort order latest recent 排序 最近 更新',
+            run: () => { if (actions && typeof actions.setSortOrder === 'function') actions.setSortOrder('latest') },
+          },
+        )
+        if (viewMode === 'time') {
+          list.push(
+            { id: 'time-latest', label: t('view.time.latest'), hint: timeDirection === 'latest' ? t('settings.on') : undefined, keywords: 'time 时间 最新', run: () => { if (actions && typeof actions.setTimeDirection === 'function') actions.setTimeDirection('latest') } },
+            { id: 'time-oldest', label: t('view.time.oldest'), hint: timeDirection === 'oldest' ? t('settings.on') : undefined, keywords: 'time 时间 最旧', run: () => { if (actions && typeof actions.setTimeDirection === 'function') actions.setTimeDirection('oldest') } },
+          )
+        }
+        for (const filter of ARCHIVED_FILTERS) {
+          list.push({
+            id: 'filter-' + filter,
+            label: t('view.filter.' + filter),
+            hint: archivedFilter === filter ? t('settings.on') : undefined,
+            keywords: 'archive filter 归档 筛选',
+            run: () => { if (actions && typeof actions.setArchivedFilter === 'function') actions.setArchivedFilter(filter) },
+          })
+        }
+        list.push(
+          {
+            id: 'toggle-pending', label: t('view.pending'), hint: stateHint(pendingOverview),
+            keywords: 'pending needs you 待处理 概览',
+            run: () => setPrefSafe('pendingOverview', !pendingOverview),
+          },
+        )
+        for (const mode of ['comfortable', 'compact', 'dense'] as const) {
+          list.push({
+            id: 'density-' + mode,
+            label: t('settings.density') + ' · ' + t('settings.density.' + mode),
+            hint: density === mode ? t('settings.on') : undefined,
+            keywords: 'density row height 密度 行高 紧凑 外观 appearance',
+            run: () => setPrefSafe('density', mode),
+          })
+        }
+        list.push(
+          { id: 'toggle-badges', label: t('settings.badges'), hint: stateHint(badges), keywords: 'badge mark 角标 标记', run: () => setPrefSafe('badges', !badges) },
+          { id: 'toggle-autocolor', label: t('settings.autoColor'), hint: stateHint(autoColor), keywords: 'color auto colour 配色 颜色 新增', run: () => setPrefSafe('autoColor', !autoColor) },
+          { id: 'add-workspace', label: t('add'), keywords: 'add workspace 添加 工作区', run: () => { setFlowParent(''); setFlowOpen(true) } },
+          { id: 'new-session', label: t('session.new'), keywords: 'new chat session 新建 会话', run: () => { if (typeof startSession === 'function') startSession() } },
+        )
+        if (typeof refreshPage === 'function') list.push({ id: 'refresh-page', label: t('menu.refresh'), keywords: 'reload refresh 刷新 重载', run: () => refreshPage() })
+        return list
+      }, [actions, t, viewMode, sortOrder, timeDirection, archivedFilter, pendingOverview, density, badges, autoColor, startSession, refreshPage])
+
+      // Jump to a matched passage: the panel closes itself; the sidebar opens
+      // the session and, once the conversation is on screen, tries to locate
+      // the passage in the rendered transcript (see ui/search-jump). A miss is
+      // reported instead of silently pretending the jump worked.
+      const pendingJumpRef = React.useRef(null as { sessionId: string; needle: string } | null)
+      // A jump to the session already on screen does not change the list, so
+      // the effect below needs its own tick to fire for it.
+      const [jumpTick, setJumpTick] = React.useState(0)
+      const onJump = React.useCallback((sessionId: string, hit: SearchHit, query: string) => {
+        pendingJumpRef.current = { sessionId: String(sessionId), needle: String(query || hit.snippet || '') }
+        setJumpTick((tick: number) => tick + 1)
+        if (typeof open === 'function') open(sessionId)
+      }, [open])
+      React.useEffect(() => {
+        const target = pendingJumpRef.current
+        if (target === null) return undefined
+        if (currentSessionIdOf(list) !== target.sessionId) return undefined
+        let cancelled = false
+        const timer = setTimeout(() => {
+          locateAndFlash(target.needle).then((found) => {
+            if (cancelled) return
+            pendingJumpRef.current = null
+            if (!found) setNotice(t('search.jumpMissed'))
+          }).catch(() => { if (!cancelled) pendingJumpRef.current = null })
+        }, 320)
+        return () => { cancelled = true; clearTimeout(timer) }
+      }, [list, t, jumpTick])
 
       // Publish into the bridge the shell.overlay seat reads: the panel lives
       // outside the sidebar's fixed-position container, so it cannot hold the
@@ -601,9 +754,11 @@ window.__ModuleLoader__.load({
           contentEnabled: searchContent,
           setContentEnabled: setSearchContent,
           openSession: typeof open === 'function' ? open : null,
+          commands,
+          onJump,
           t,
         })
-      }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, open, t])
+      }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, open, commands, onJump, t])
 
       // Highest-priority status across a whole session subtree (groups + rows).
 
@@ -645,7 +800,7 @@ window.__ModuleLoader__.load({
       const {
         assignSessionSection, assignWorkspaceGroup, copySessionText, findTreeNode, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename
       } = createActions({
-        actions, deleteAvailable, deleteSession, deleteWorkspace, deletingRef, fail, items, list, pinnedList, refreshSessions, renameByUser, renameWorkspace, sessionsOf, setDeleting, setDialog, setErrorText, setNotice, storeFolders, t, tree, workspaceGroupIds, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+        actions, deleteAvailable, deleteSession, deleteWorkspace, deletingRef, fail, items, list, pinnedList, refreshSessions, renameByUser, renameWorkspace, sessionsOf, setDeleting, setDialog, setErrorText, setNotice, storeFolders, t, tree, workspaceGroupIds, workspaceGroupOf, workspaceGroups, workspaceIndexOf, autoColor
       })
 
       const {
@@ -669,13 +824,15 @@ window.__ModuleLoader__.load({
       const {
         bodyRows, isEmpty, pinnedTray, rowKeys, renderCustomWorkspaceGroups, renderPinnedSection, renderPlainFolder, renderProjectsHeader, renderSectionedSession, renderSessionNode, renderSessionRow, renderSessionTree, renderTimeBuckets, renderWorkspaceEntry, restoreSession, sectionRowsOf
       } = createTreeView({
-        actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderCountsShown, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodeCountsShown, nodePulseOf, now, open, openCtx, pendingArchived, hidePendingArchived, pendingOpen, pendingOverview, pendingRows, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, rowsCounts, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePending, hidePendingOverview, togglePin: hostPinToggle, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsAllCountsOf, wsCountsOf, wsDropHalf, wsDropInto, wsPulseOf
+        actions, tabs: storeTabs, archivedFilter, canMoveWorkspaceGroup, drag, expandedMap, fail, folderDropEvents, folderCountsShown, folderExpanded, folderPulseOf, groupedView, items, list, newTabOnClick, nodeCountsShown, nodePulseOf, now, open, openCtx, pendingArchived, hidePendingArchived, pendingOpen, pendingOverview, pendingRows, phase, pinnedList, pinnedSet, projectItems, recency, renderSlot, rowStyleOf, rowsCounts, sectionedSessions, sessDropHalf, sessionDragEvents, sessionDraggable, sessionGroupOpen, sessionRowOf, sessionSectionOf, sessionsOf, sessionsOpenOf, setErrorText, sgroupDropEvents, sgroupDropInto, sortOrder, startSession, statusPulse, statusDots, styleEntry, t, timeDirection, timeSorted, togglePending, hidePendingOverview, togglePin: hostPinToggle, tree, unarchiveSession, ungrouped, viewMode, visibleItems, workspaceDragEvents, workspaceGroupDropEvents, workspaceGroupOf, workspaceGroups, workspaceIndexOf, workspaceTitleOf, wsAllCountsOf, wsCountsOf, wsDropHalf, wsDropInto, wsPulseOf,
+        pinnedWorkspaceRows, toggleWorkspacePin, sessionLimitOf, loadMoreSessions, badges, stateFilter, archivedOverrideOf: workspaceArchivedOf,
       })
 
       const {
         ctxItems, handleCtxPick
       } = createMenu({
         actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pendingArchived, pendingOverview, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, togglePendingArchived, togglePendingOverview, unarchiveSession, viewMode,
+        workspaceArchivedOf, pinnedWorkspaceSet, toggleWorkspacePin,
         // Only the fallback panel (a host without the shared menu registry)
         // draws a pin entry; on the current host the shipped contribution owns
         // the pin. The tray itself reads the host pin either way.
@@ -691,7 +848,7 @@ window.__ModuleLoader__.load({
       })
 
       const { render: renderLayout } = createLayout({
-        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickStateFilter: (state: any) => setStateFilter(state), stateCounts, stateFilter, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf
+        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickStateFilter: (state: any) => setStateFilter(state), stateCounts, stateFilter, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf, density, badges, autoColor
       })
 
       // Publish the facts the plugin's Session-menu contribution reads. The
@@ -809,7 +966,9 @@ window.__ModuleLoader__.load({
             response = await fetch(SESSION_SEARCH_ROUTE, {
               method: 'POST',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ query }),
+              // A page is message rows, and one session can hold up to three of
+            // them, so ask for enough rows to fill the panel's session groups.
+            body: JSON.stringify({ query, limit: Math.min(50, Math.max(20, (Number(sessions.searchResultLimit) > 0 ? Number(sessions.searchResultLimit) : 20) * 3)) }),
               signal,
             })
           } catch (error) {

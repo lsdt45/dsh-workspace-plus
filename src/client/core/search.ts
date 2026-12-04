@@ -14,6 +14,12 @@ export interface SearchContentItem {
   sessionId: string
   /** Plain-text excerpt around the strongest match, when the backend supplies it. */
   snippet?: string
+  /** Event sequence of the matching message, when the backend reports one. */
+  seq?: number
+  /** Event timestamp of the matching message. */
+  time?: number
+  /** Which side of the conversation matched. */
+  role?: 'user' | 'assistant'
 }
 
 /** One row the overlay renders. */
@@ -102,6 +108,133 @@ export function mergeSearchResults(
   }
   const hasMore = items.length > max
   return { items: items.slice(0, max), hasMore }
+}
+
+
+/* ------------------- per-message hits: grouping for the panel --------------- */
+
+/** FTS5 snippet delimiters: \u0001 opens a marked run, \u0002 closes it. */
+const MARK_OPEN = '\u0001'
+const MARK_CLOSE = '\u0002'
+
+/** One run of snippet text, marked when it matched the query. */
+export interface SearchSnippetPart {
+  text: string
+  mark?: boolean
+}
+
+/** Split a marked FTS5 snippet into plain / highlighted runs. */
+export function snippetParts(snippet: string): SearchSnippetPart[] {
+  const parts: SearchSnippetPart[] = []
+  let rest = String(snippet ?? '')
+  while (rest !== '') {
+    const open = rest.indexOf(MARK_OPEN)
+    if (open < 0) { if (rest !== '') parts.push({ text: rest }); break }
+    if (open > 0) parts.push({ text: rest.slice(0, open) })
+    const close = rest.indexOf(MARK_CLOSE, open + 1)
+    const text = close < 0 ? rest.slice(open + 1) : rest.slice(open + 1, close)
+    if (text !== '') parts.push({ text, mark: true })
+    rest = close < 0 ? '' : rest.slice(close + 1)
+  }
+  return parts
+}
+
+/** One message-level hit, ready to render. */
+export interface SearchHit {
+  /** Stable row identity: the same message can only match once per page. */
+  id: string
+  sessionId: string
+  seq: number
+  time: number
+  role: 'user' | 'assistant'
+  snippet: string
+  parts: SearchSnippetPart[]
+}
+
+/** One session with its matching messages (the "content" layer of the panel). */
+export interface SearchSessionGroup {
+  session: SearchCandidate
+  hits: SearchHit[]
+}
+
+/**
+ * Group message hits under their session, in the backend's ranking order.
+ *
+ * The backend already caps passages per session; this function adds the two
+ * rules the panel needs: unknown / archived-out sessions are dropped (their
+ * title is not on screen, so a hit would open a row the tree does not show),
+ * and at most `limit` sessions are returned so the group headers stay usable.
+ * Hits inside one session are ordered by seq, which is reading order.
+ */
+export function groupContentHits(
+  content: ReadonlyArray<SearchContentItem> | null | undefined,
+  byId: (id: string) => SearchCandidate | undefined,
+  limit: number,
+): { groups: SearchSessionGroup[]; hasMore: boolean } {
+  const max = Math.max(0, Math.trunc(limit))
+  const groups: SearchSessionGroup[] = []
+  const indexOf = new Map<string, number>()
+  const seenHits = new Set<string>()
+  let hasMore = false
+  for (const item of content || []) {
+    if (!item || typeof item.sessionId !== 'string') continue
+    const session = byId(item.sessionId)
+    if (!session) continue
+    let index = indexOf.get(item.sessionId)
+    if (index === undefined) {
+      if (groups.length >= max) { hasMore = true; continue }
+      index = groups.length
+      indexOf.set(item.sessionId, index)
+      groups.push({ session, hits: [] })
+    }
+    const group = groups[index]
+    const seq = Number(item.seq) || 0
+    const id = item.sessionId + ':' + String(seq) + ':' + String(item.role || '')
+    if (seenHits.has(id)) continue
+    seenHits.add(id)
+    const snippet = typeof item.snippet === 'string' ? item.snippet : ''
+    group.hits.push({
+      id,
+      sessionId: item.sessionId,
+      seq,
+      time: Number(item.time) || 0,
+      role: item.role === 'user' ? 'user' : 'assistant',
+      snippet,
+      parts: snippetParts(snippet),
+    })
+  }
+  for (const group of groups) group.hits.sort((a, b) => a.seq - b.seq || a.time - b.time)
+  return { groups, hasMore }
+}
+
+/** One searchable command offered by the settings/actions section. */
+export interface SearchCommand {
+  id: string
+  label: string
+  /** Optional right-aligned hint (current value, shortcut, …). */
+  hint?: string
+  /** Extra match text (keywords the label does not contain). */
+  keywords?: string
+  run: () => void
+}
+
+/** Commands whose label or keywords contain the query ('' matches none). */
+export function matchCommands(
+  commands: ReadonlyArray<SearchCommand> | null | undefined,
+  query: string,
+  limit: number,
+): SearchCommand[] {
+  const needle = normalizeQuery(query).toLowerCase()
+  if (needle === '') return []
+  const max = Math.max(0, Math.trunc(limit))
+  const out: SearchCommand[] = []
+  for (const command of commands || []) {
+    const haystack = (command.label + ' ' + (command.keywords || '')).toLowerCase()
+    if (!haystack.includes(needle)) continue
+    out.push(command)
+    if (out.length >= max) break
+  }
+  return out
 }
 
 

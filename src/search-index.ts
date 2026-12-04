@@ -32,6 +32,10 @@ const MAX_DOCUMENT_CHARS = 20_000
 const REFRESH_INTERVAL_MS = 30_000
 /** Sessions indexed between event-loop yields so the host stays responsive. */
 const YIELD_EVERY = 4
+/** Rows read per FTS page while filling one result set (see search()). */
+const SEARCH_SCAN_BATCH = 400
+/** Upper bound on rows scanned per query, so one huge session cannot stall it. */
+const SEARCH_SCAN_MAX = 4000
 
 const CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/
 
@@ -142,9 +146,15 @@ export interface SessionSearchIndexProgress {
   error?: string
 }
 
-/** One content hit, already reduced to the session and a display snippet. */
+/** One content hit: one indexed message, with enough identity to group and jump to it. */
 export interface SessionSearchIndexHit {
   sessionId: string
+  /** Event sequence of the message inside its session log. */
+  seq: number
+  /** Event timestamp (0 when the log did not carry one). */
+  time: number
+  role: 'user' | 'assistant'
+  /** Display snippet; matches are wrapped in \u0001 / \u0002. */
   snippet: string
 }
 
@@ -189,6 +199,7 @@ interface StoredLog {
 interface ExtractedDocument {
   seq: number
   time: number
+  role: 'user' | 'assistant'
   text: string
 }
 
@@ -215,7 +226,7 @@ export function queryExpression(query: string): string {
 }
 
 /** A character that reads as CJK text when deciding which artificial spaces to drop. */
-const CJK_SNIPPET_CHAR = /[\u2018\u2019\u201c\u201d\u2014\u2026\u3000-\u303f\uff00-\uffef\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af"'\[\](){},;:!?]/
+const CJK_SNIPPET_CHAR = /[\u0001\u0002\u2018\u2019\u201c\u201d\u2014\u2026\u3000-\u303f\uff00-\uffef\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af"'\[\](){},;:!?]/
 
 /**
  * Collapse the artificial spaces between CJK text in an FTS5 snippet.
@@ -285,7 +296,7 @@ export function extractSession(path: string): ExtractedSession {
     const document = documentOfRecord(record)
     if (document === null) continue
     const body = document.text.length > MAX_DOCUMENT_CHARS ? document.text.slice(0, MAX_DOCUMENT_CHARS) : document.text
-    documents.push({ seq: document.seq, time: document.time, text: spaceCjk(body) })
+    documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(body) })
     if (documents.length >= 20_000) break
   }
   if (sessionId === '') sessionId = basename(dirname(path))
@@ -346,14 +357,26 @@ interface SqliteDatabase {
   close(): void
 }
 
+/** Bumped when the docs table layout changes; older tables are dropped and rebuilt. */
+const SCHEMA_VERSION = '2'
+
 /** Load node:sqlite without breaking the plugin on runtimes that lack it. */
 function openDatabase(path: string): SqliteDatabase {
   const require = createRequire(import.meta.url)
   const sqlite = require('node:sqlite') as { DatabaseSync: new (file: string) => SqliteDatabase }
   const db = new sqlite.DatabaseSync(path)
+  db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+  const row = db.prepare('SELECT value FROM meta WHERE key = ?').get('schema') as { value?: string } | undefined
+  if (row?.value !== SCHEMA_VERSION) {
+    // A derived index: dropping it costs one rebuild, and a stale layout would
+    // otherwise answer without the role/seq columns the panel groups by.
+    db.exec('DROP TABLE IF EXISTS docs; DROP TABLE IF EXISTS session_files')
+    db.exec("DELETE FROM meta WHERE key = 'schema'")
+    db.exec("INSERT INTO meta (key, value) VALUES ('schema', '" + SCHEMA_VERSION + "')")
+  }
   db.exec([
     'CREATE TABLE IF NOT EXISTS session_files (path TEXT PRIMARY KEY, session_id TEXT NOT NULL, mtime_ms INTEGER NOT NULL, size INTEGER NOT NULL, indexed_at INTEGER NOT NULL)',
-    'CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(session_id UNINDEXED, seq UNINDEXED, time UNINDEXED, text, tokenize = \'unicode61\')',
+    'CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(session_id UNINDEXED, seq UNINDEXED, time UNINDEXED, role UNINDEXED, text, tokenize = \'unicode61\')',
   ].join('; '))
   return db
 }
@@ -396,12 +419,12 @@ export function createSessionSearchIndex(options: SessionSearchIndexOptions): Se
   }
 
   const indexLog = (database: SqliteDatabase, log: StoredLog, session: ExtractedSession): void => {
-    const insertDoc = database.prepare('INSERT INTO docs (session_id, seq, time, text) VALUES (?, ?, ?, ?)')
+    const insertDoc = database.prepare('INSERT INTO docs (session_id, seq, time, role, text) VALUES (?, ?, ?, ?, ?)')
     const upsert = database.prepare('INSERT INTO session_files (path, session_id, mtime_ms, size, indexed_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET session_id = excluded.session_id, mtime_ms = excluded.mtime_ms, size = excluded.size, indexed_at = excluded.indexed_at')
     database.exec('BEGIN')
     try {
       database.prepare('DELETE FROM docs WHERE session_id = ?').run(session.sessionId)
-      for (const document of session.documents) insertDoc.run(session.sessionId, document.seq, document.time, document.text)
+      for (const document of session.documents) insertDoc.run(session.sessionId, document.seq, document.time, document.role, document.text)
       upsert.run(log.path, session.sessionId, log.mtimeMs, log.size, now())
       database.exec('COMMIT')
     } catch (failure) {
@@ -513,17 +536,57 @@ export function createSessionSearchIndex(options: SessionSearchIndexOptions): Se
     const expression = queryExpression(query)
     if (expression === '') return { state: 'ready', items: [], hasMore: false }
     try {
-      const rows = db.prepare('SELECT session_id, snippet(docs, 3, \'\', \'\', \'…\', 18) AS snippet, bm25(docs) AS rank, time FROM docs WHERE docs MATCH ? ORDER BY rank, time DESC LIMIT ?').all(expression, capped * 12) as Array<{ session_id: string; snippet: string }>
-      const items: SessionSearchIndexHit[] = []
-      const seen = new Set<string>()
-      let hasMore = false
-      for (const row of rows) {
-        if (seen.has(row.session_id)) continue
-        if (items.length >= capped) { hasMore = true; break }
-        seen.add(row.session_id)
-        items.push({ sessionId: String(row.session_id), snippet: collapseSnippet(String(row.snippet)) })
+      // One row per matching message (not per session): the panel groups them
+      // under their session and needs seq/role to nest an answer under the
+      // question it replies to. Marks are FTS5 control characters, so the
+      // browser can render <mark> without guessing highlight offsets.
+      //
+      // Rows are read in BATCHES, not one LIMIT window: a single session with
+      // hundreds of matches would otherwise consume the whole window, the
+      // per-session cap would discard the rest, and other sessions that match
+      // would never be returned. Batching keeps scanning (bounded) until
+      // enough sessions are collected.
+      // Two phases, because one session with thousands of matches must not
+      // make us compute a snippet for every one of them:
+      //   1. walk the ranked rows WITHOUT snippet() and collect session ids
+      //      (bounded batches, rowid tiebreaker so paging is stable);
+      //   2. fetch the top three passages for each collected session.
+      const sessionStatement = db.prepare('SELECT session_id FROM docs WHERE docs MATCH ? ORDER BY rank, time DESC, rowid LIMIT ? OFFSET ?')
+      const hitStatement = db.prepare('SELECT session_id, seq, time, role, snippet(docs, 4, \'\u0001\', \'\u0002\', \'…\', 18) AS snippet FROM docs WHERE docs MATCH ? AND session_id = ? ORDER BY rank, time DESC, rowid LIMIT 3')
+      const sessionIds: string[] = []
+      const seenSessions = new Set<string>()
+      let offset = 0
+      let checkedAll = false
+      while (sessionIds.length < capped && offset < SEARCH_SCAN_MAX) {
+        const rows = sessionStatement.all(expression, SEARCH_SCAN_BATCH, offset) as Array<{ session_id: string }>
+        if (rows.length === 0) { checkedAll = true; break }
+        for (const row of rows) {
+          const sessionId = String(row.session_id)
+          if (seenSessions.has(sessionId)) continue
+          seenSessions.add(sessionId)
+          sessionIds.push(sessionId)
+          if (sessionIds.length >= capped) break
+        }
+        if (sessionIds.length >= capped) break
+        if (rows.length < SEARCH_SCAN_BATCH) { checkedAll = true; break }
+        offset += SEARCH_SCAN_BATCH
       }
-      return { state: 'ready', items, hasMore }
+      const items: SessionSearchIndexHit[] = []
+      for (const sessionId of sessionIds) {
+        const hits = hitStatement.all(expression, sessionId) as Array<{ session_id: string; seq: number; time: number; role: string; snippet: string }>
+        for (const row of hits) {
+          items.push({
+            sessionId,
+            seq: Number(row.seq) || 0,
+            time: Number(row.time) || 0,
+            role: row.role === 'user' ? 'user' : 'assistant',
+            snippet: collapseSnippet(String(row.snippet)),
+          })
+        }
+      }
+      // Stopping at the session cap or the scan ceiling means "there may be
+      // more"; only an exhausted result set can promise completeness.
+      return { state: 'ready', items, hasMore: !checkedAll }
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure)
       if (logger) logger.warn('[dsh-workspace-plus] content search failed:', failure)

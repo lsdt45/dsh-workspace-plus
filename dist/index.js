@@ -139,6 +139,8 @@ import * as zlib from "node:zlib";
 var MAX_DOCUMENT_CHARS = 2e4;
 var REFRESH_INTERVAL_MS = 3e4;
 var YIELD_EVERY = 4;
+var SEARCH_SCAN_BATCH = 400;
+var SEARCH_SCAN_MAX = 4e3;
 var CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
 var LOG_NAME_PREFERENCE = [
   "session.v4.jsonl.zstd",
@@ -221,7 +223,7 @@ function queryExpression(query) {
   if (spaced === "") return "";
   return '"' + spaced.replaceAll('"', '""') + '"';
 }
-var CJK_SNIPPET_CHAR = /[\u2018\u2019\u201c\u201d\u2014\u2026\u3000-\u303f\uff00-\uffef\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af"'\[\](){},;:!?]/;
+var CJK_SNIPPET_CHAR = /[\u0001\u0002\u2018\u2019\u201c\u201d\u2014\u2026\u3000-\u303f\uff00-\uffef\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af"'\[\](){},;:!?]/;
 function collapseSnippet(snippet) {
   let out = "";
   for (let index = 0; index < snippet.length; index += 1) {
@@ -276,7 +278,7 @@ function extractSession(path) {
     const document = documentOfRecord(record);
     if (document === null) continue;
     const body = document.text.length > MAX_DOCUMENT_CHARS ? document.text.slice(0, MAX_DOCUMENT_CHARS) : document.text;
-    documents.push({ seq: document.seq, time: document.time, text: spaceCjk(body) });
+    documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(body) });
     if (documents.length >= 2e4) break;
   }
   if (sessionId === "") sessionId = basename(dirname(path));
@@ -334,13 +336,21 @@ function collectStoredLogs(sessionsRoot) {
   logs.sort((left, right) => left.path.localeCompare(right.path));
   return logs;
 }
+var SCHEMA_VERSION = "2";
 function openDatabase(path) {
   const require2 = createRequire(import.meta.url);
   const sqlite = require2("node:sqlite");
   const db = new sqlite.DatabaseSync(path);
+  db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  const row = db.prepare("SELECT value FROM meta WHERE key = ?").get("schema");
+  if (row?.value !== SCHEMA_VERSION) {
+    db.exec("DROP TABLE IF EXISTS docs; DROP TABLE IF EXISTS session_files");
+    db.exec("DELETE FROM meta WHERE key = 'schema'");
+    db.exec("INSERT INTO meta (key, value) VALUES ('schema', '" + SCHEMA_VERSION + "')");
+  }
   db.exec([
     "CREATE TABLE IF NOT EXISTS session_files (path TEXT PRIMARY KEY, session_id TEXT NOT NULL, mtime_ms INTEGER NOT NULL, size INTEGER NOT NULL, indexed_at INTEGER NOT NULL)",
-    "CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(session_id UNINDEXED, seq UNINDEXED, time UNINDEXED, text, tokenize = 'unicode61')"
+    "CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(session_id UNINDEXED, seq UNINDEXED, time UNINDEXED, role UNINDEXED, text, tokenize = 'unicode61')"
   ].join("; "));
   return db;
 }
@@ -378,12 +388,12 @@ function createSessionSearchIndex(options) {
     return db;
   };
   const indexLog = (database, log, session) => {
-    const insertDoc = database.prepare("INSERT INTO docs (session_id, seq, time, text) VALUES (?, ?, ?, ?)");
+    const insertDoc = database.prepare("INSERT INTO docs (session_id, seq, time, role, text) VALUES (?, ?, ?, ?, ?)");
     const upsert = database.prepare("INSERT INTO session_files (path, session_id, mtime_ms, size, indexed_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET session_id = excluded.session_id, mtime_ms = excluded.mtime_ms, size = excluded.size, indexed_at = excluded.indexed_at");
     database.exec("BEGIN");
     try {
       database.prepare("DELETE FROM docs WHERE session_id = ?").run(session.sessionId);
-      for (const document of session.documents) insertDoc.run(session.sessionId, document.seq, document.time, document.text);
+      for (const document of session.documents) insertDoc.run(session.sessionId, document.seq, document.time, document.role, document.text);
       upsert.run(log.path, session.sessionId, log.mtimeMs, log.size, now());
       database.exec("COMMIT");
     } catch (failure) {
@@ -490,20 +500,46 @@ function createSessionSearchIndex(options) {
     const expression = queryExpression(query);
     if (expression === "") return { state: "ready", items: [], hasMore: false };
     try {
-      const rows = db.prepare("SELECT session_id, snippet(docs, 3, '', '', '\u2026', 18) AS snippet, bm25(docs) AS rank, time FROM docs WHERE docs MATCH ? ORDER BY rank, time DESC LIMIT ?").all(expression, capped * 12);
-      const items = [];
-      const seen = /* @__PURE__ */ new Set();
-      let hasMore = false;
-      for (const row of rows) {
-        if (seen.has(row.session_id)) continue;
-        if (items.length >= capped) {
-          hasMore = true;
+      const sessionStatement = db.prepare("SELECT session_id FROM docs WHERE docs MATCH ? ORDER BY rank, time DESC, rowid LIMIT ? OFFSET ?");
+      const hitStatement = db.prepare("SELECT session_id, seq, time, role, snippet(docs, 4, '', '', '\u2026', 18) AS snippet FROM docs WHERE docs MATCH ? AND session_id = ? ORDER BY rank, time DESC, rowid LIMIT 3");
+      const sessionIds = [];
+      const seenSessions = /* @__PURE__ */ new Set();
+      let offset = 0;
+      let checkedAll = false;
+      while (sessionIds.length < capped && offset < SEARCH_SCAN_MAX) {
+        const rows = sessionStatement.all(expression, SEARCH_SCAN_BATCH, offset);
+        if (rows.length === 0) {
+          checkedAll = true;
           break;
         }
-        seen.add(row.session_id);
-        items.push({ sessionId: String(row.session_id), snippet: collapseSnippet(String(row.snippet)) });
+        for (const row of rows) {
+          const sessionId = String(row.session_id);
+          if (seenSessions.has(sessionId)) continue;
+          seenSessions.add(sessionId);
+          sessionIds.push(sessionId);
+          if (sessionIds.length >= capped) break;
+        }
+        if (sessionIds.length >= capped) break;
+        if (rows.length < SEARCH_SCAN_BATCH) {
+          checkedAll = true;
+          break;
+        }
+        offset += SEARCH_SCAN_BATCH;
       }
-      return { state: "ready", items, hasMore };
+      const items = [];
+      for (const sessionId of sessionIds) {
+        const hits = hitStatement.all(expression, sessionId);
+        for (const row of hits) {
+          items.push({
+            sessionId,
+            seq: Number(row.seq) || 0,
+            time: Number(row.time) || 0,
+            role: row.role === "user" ? "user" : "assistant",
+            snippet: collapseSnippet(String(row.snippet))
+          });
+        }
+      }
+      return { state: "ready", items, hasMore: !checkedAll };
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
       if (logger) logger.warn("[dsh-workspace-plus] content search failed:", failure);

@@ -1,15 +1,17 @@
 /**
  * Floating search overlay (Codex-style): one fixed panel over the sidebar with
- * an input, the Host's full-text content hits merged behind the local
- * title/workspace matches, and keyboard navigation.
+ * an input, local title matches, message-level content hits grouped under their
+ * session, and the plugin's own settings / quick actions as searchable rows.
  *
  * The panel is plugin-owned: the shell's own search seat belongs to the shipped
  * workspace browser this plugin shadows, so nothing upstream renders for us.
  *
- * Content search rides the Host's SQLite FTS5 index through sessions.search:
- * debounced, aborted on change, cached per open, and skipped for queries too
- * short to be useful. The content switch persists in the plugin store; when the
- * deployment has no index the panel says so once and keeps title matching.
+ * Content search rides this plugin's own host index (see host.ts): it answers
+ * one row per matching message with its seq, role and a marked snippet, so the
+ * panel can nest an answer under the question it belongs to and jump to the
+ * passage. Queries are debounced, aborted on change, cached per open, and
+ * skipped for queries too short to be useful. When the deployment has no index
+ * the panel says so once and keeps title matching.
  */
 
 import { E, React } from '../platform.ts'
@@ -17,14 +19,15 @@ import { icon } from '../icons.ts'
 import { cls } from '../core/text.ts'
 import {
   createSearchPageCache,
+  groupContentHits,
   isContentQueryReady,
   isContentSearchUnavailable,
   localSearch,
-  mergeSearchResults,
+  matchCommands,
   normalizeQuery,
   recentSearchRows,
 } from '../core/search.ts'
-import type { SearchCandidate, SearchContentItem, SearchResultRow } from '../core/search.ts'
+import type { SearchCandidate, SearchCommand, SearchContentItem, SearchHit, SearchSessionGroup } from '../core/search.ts'
 import type { Translate } from '../core/time.ts'
 import { searchHost, useSearchHost } from './search-host.ts'
 
@@ -34,8 +37,11 @@ const SEARCH_DEBOUNCE_MS = 180
 /** A search slower than this is (almost always) the first index build. */
 const SEARCH_SLOW_MS = 600
 
-/** How many rows the panel shows at most. */
+/** How many session groups the panel shows at most. */
 const DEFAULT_LIMIT = 20
+
+/** How many commands the panel offers at most. */
+const COMMAND_LIMIT = 6
 
 /** One Host search page. */
 interface ContentPage {
@@ -54,10 +60,28 @@ export interface SearchOverlayProps {
   contentEnabled?: boolean
   /** Persist the content switch. Without it the panel renders no switch. */
   onContentToggle?: ((next: boolean) => void) | null
+  /** Settings / quick actions matched by the query. */
+  commands?: ReadonlyArray<SearchCommand>
   onOpen: (sessionId: string) => void
+  /** Open one matched passage (falls back to onOpen when absent). */
+  onJump?: ((sessionId: string, hit: SearchHit, query: string) => void) | null
   onClose: () => void
   t: Translate
 }
+
+/** One selectable panel row. */
+type Row =
+  | { kind: 'command'; command: SearchCommand }
+  | { kind: 'session'; candidate: SearchCandidate }
+  | { kind: 'hit'; hit: SearchHit; question: boolean; nested: boolean }
+
+/** One non-interactive section label. */
+interface SectionNode { kind: 'section'; label: string }
+/** One session header above its content hits. */
+interface GroupNode { kind: 'group'; group: SearchSessionGroup }
+/** One selectable row, with its index into the keyboard order. */
+interface RowNode { kind: 'row'; row: Row; index: number }
+type Node = SectionNode | GroupNode | RowNode
 
 /** Content-search state for one query. */
 interface RemoteState {
@@ -74,11 +98,13 @@ export function SearchOverlay({
   searchSessions,
   contentEnabled = true,
   onContentToggle,
+  commands,
   onOpen,
+  onJump,
   onClose,
   t,
 }: SearchOverlayProps) {
-  const [query, setQuery] = React.useState('')
+const [query, setQuery] = React.useState('')
   const [active, setActive] = React.useState(0)
   // True while arrow keys own the highlight: the CSS hover tint must not hide
   // the keyboard-selected row. Cleared by the next pointer move over the list.
@@ -196,16 +222,67 @@ export function SearchOverlay({
     return map
   }, [candidates])
 
-  const merged = React.useMemo(() => {
-    const local = localSearch(candidates, query)
-    return mergeSearchResults(local, remote.items, (id) => byId.get(id), cappedLimit)
-  }, [candidates, query, remote.items, byId, cappedLimit])
+  const trimmed = normalizeQuery(query)
+  // Local matches share the panel's cap: the limit is "sessions on screen", no
+  // matter which section they come from.
+  const localAll: SearchCandidate[] = React.useMemo(() => localSearch(candidates, query), [candidates, query])
+  const local: SearchCandidate[] = React.useMemo(() => localAll.slice(0, cappedLimit), [localAll, cappedLimit])
+  const localHasMore = localAll.length > local.length
+  const grouped: { groups: SearchSessionGroup[]; hasMore: boolean } = React.useMemo(
+    () => groupContentHits(remote.items, (id: string) => byId.get(id), cappedLimit),
+    [remote.items, byId, cappedLimit],
+  )
+  // A session that matched by content already renders as a group (with its
+  // passages); repeating it as a plain title row would show the same chat
+  // twice. Title-only matches stay in the "chats" section.
+  const contentSessionIds = React.useMemo(() => new Set(grouped.groups.map(group => group.session.id)), [grouped])
+  const localOnly: SearchCandidate[] = React.useMemo(() => local.filter((candidate: SearchCandidate) => !contentSessionIds.has(candidate.id)), [local, contentSessionIds])
+  const commandMatches = React.useMemo(() => matchCommands(commands, query, COMMAND_LIMIT), [commands, query])
 
-  const display: SearchResultRow[] = React.useMemo(() => {
-    if (normalizeQuery(query) === '') return recentSearchRows(candidates, cappedLimit).map(candidate => ({ ...candidate }))
-    return merged.items
-  }, [candidates, query, merged, cappedLimit])
+  // Render order and keyboard order are built together: a section label or a
+  // session header is skipped by the arrows, every selectable row carries its
+  // own index so Enter can run it without a second lookup.
+  const { nodes, rows }: { nodes: Node[]; rows: Row[] } = React.useMemo(() => {
+    const rows: Row[] = []
+    const nodes: Node[] = []
+    const pushRow = (row: Row): void => {
+      rows.push(row)
+      nodes.push({ kind: 'row', row, index: rows.length - 1 })
+    }
+    if (trimmed === '') {
+      const recent = recentSearchRows(candidates, cappedLimit)
+      if (recent.length > 0) {
+        nodes.push({ kind: 'section', label: t('search.section.chats') })
+        for (const candidate of recent) pushRow({ kind: 'session', candidate })
+      }
+      return { nodes, rows }
+    }
+    if (localOnly.length > 0) {
+      nodes.push({ kind: 'section', label: t('search.section.chats') })
+      for (const candidate of localOnly) pushRow({ kind: 'session', candidate })
+    }
+    if (grouped.groups.length > 0) {
+      nodes.push({ kind: 'section', label: t('search.section.content') })
+      for (const group of grouped.groups) {
+        nodes.push({ kind: 'group', group })
+        let seenQuestion = false
+        for (const hit of group.hits) {
+          const question = hit.role === 'user'
+          pushRow({ kind: 'hit', hit, question, nested: !question && seenQuestion })
+          if (question) seenQuestion = true
+        }
+      }
+    }
+    // Commands come LAST: Enter must open the best session match, never run a
+    // setting the user did not aim at. They stay selectable with the arrows.
+    if (commandMatches.length > 0) {
+      nodes.push({ kind: 'section', label: t('search.section.commands') })
+      for (const command of commandMatches) pushRow({ kind: 'command', command })
+    }
+    return { nodes, rows }
+  }, [trimmed, candidates, localOnly, grouped, commandMatches, cappedLimit, t])
 
+  const display = rows
   React.useEffect(() => { setActive(0) }, [query])
 
   // Toggling the scope must not steal focus from the query: after the click the
@@ -219,26 +296,43 @@ export function SearchOverlay({
     }
   }
 
-  const openAt = (index: number): void => {
+  const activate = (index: number): void => {
     const row = display[index]
     if (!row) return
-    onOpen(row.id)
+    if (row.kind === 'command') {
+      try { row.command.run() } catch (error) { console.warn('[dsh-workspace-plus] search command failed', error) }
+      onClose()
+      return
+    }
+    if (row.kind === 'hit') {
+      if (typeof onJump === 'function') onJump(row.hit.sessionId, row.hit, query)
+      else onOpen(row.hit.sessionId)
+      onClose()
+      return
+    }
+    onOpen(row.candidate.id)
     onClose()
   }
 
   // Pointer hover is styled by CSS (:hover), so moving the mouse never runs a
   // React update — the highlight tracks the cursor on the next paint and the
   // continuous mouse events cannot be coalesced behind other render work.
-  // Enter therefore opens the row under the pointer when there is one, and
+  // Enter therefore runs the row under the pointer when there is one, and
   // falls back to the keyboard-active row otherwise.
-  const openHovered = (): boolean => {
+  const activateHovered = (): boolean => {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false
     let hovered: Element | null = null
     try { hovered = document.querySelector('.bw-search-row:hover') } catch { hovered = null }
-    const id = hovered === null ? null : hovered.getAttribute('data-session-id')
-    if (id === null) return false
-    onOpen(id)
-    onClose()
+    if (hovered === null) return false
+    const rawIndex = hovered.getAttribute('data-row-index')
+    const index = rawIndex === null ? NaN : Number(rawIndex)
+    if (Number.isInteger(index)) { activate(index); return true }
+    // Hosts/tests that only expose the session id: resolve the row by id.
+    const sessionId = hovered.getAttribute('data-session-id')
+    if (sessionId === null) return false
+    const fallback = display.findIndex((row) => row.kind === 'session' ? row.candidate.id === sessionId : row.kind === 'hit' ? row.hit.sessionId === sessionId : false)
+    if (fallback < 0) return false
+    activate(fallback)
     return true
   }
 
@@ -260,38 +354,86 @@ export function SearchOverlay({
       setActive((index: number) => display.length === 0 ? 0 : (index - 1 + display.length) % display.length)
       return
     }
-    if (event.key === 'Enter') { event.preventDefault(); if (!openHovered()) openAt(active); return }
-    if ((event.ctrlKey || event.metaKey) && /^[1-9]$/.test(event.key)) { event.preventDefault(); openAt(Number(event.key) - 1) }
+    if (event.key === 'Enter') {
+      // A focused native row owns its own Enter: activating that row is what
+      // the user pointed at, not the keyboard-highlighted one. Group headers
+      // are plain buttons — let their native click run untouched.
+      const closest = target && typeof target.closest === 'function' ? target : null
+      const focusedRow = closest === null ? null : closest.closest('[data-row-index]')
+      if (focusedRow !== null) {
+        const index = Number(focusedRow.getAttribute('data-row-index'))
+        if (Number.isInteger(index)) { event.preventDefault(); activate(index); return }
+      }
+      if (closest !== null && closest.closest('.bw-search-group-head') !== null) return
+      event.preventDefault()
+      // While arrows own the highlight, Enter follows the keyboard. A pointer
+      // resting over another row must not hijack the choice the user just
+      // navigated to; without keyboard navigation the hovered row wins.
+      if (keyboardNav || !activateHovered()) activate(active)
+      return
+    }
+    if ((event.ctrlKey || event.metaKey) && /^[1-9]$/.test(event.key)) { event.preventDefault(); activate(Number(event.key) - 1) }
   }
 
   if (!open) return null
-  const trimmed = normalizeQuery(query)
   const pending = remote.status === 'loading'
-  const rows = display.map((row, index) => E('button', {
-    key: row.id,
-    type: 'button',
-    role: 'option',
-    'aria-selected': index === active,
-    'data-session-id': row.id,
-    className: cls('bw-search-row', index === active && 'bw-search-row-active'),
-    onClick: () => { onOpen(row.id); onClose() },
-  },
-    E('span', { className: 'bw-search-row-main' },
-      E('span', { className: 'bw-search-row-title', title: row.title }, row.title),
-      row.snippet ? E('span', { className: 'bw-search-row-snippet' }, row.snippet) : null,
-    ),
-    row.workspace ? E('span', { className: 'bw-search-row-ws', title: row.workspace }, row.workspace) : null,
-    index < 9 ? E('span', { className: 'bw-search-row-idx', 'aria-hidden': 'true' }, '⌃' + (index + 1)) : null,
-  ))
-
   const empty = display.length === 0
   const statusText = trimmed === ''
     ? ''
     : pending
       ? (slow ? t('search.indexing') : t('search.pending'))
-      : remote.hasMore || merged.hasMore
+      : remote.hasMore || grouped.hasMore || localHasMore
         ? t('search.hasMore', { n: cappedLimit })
         : ''
+
+  const rowElement = (row: Row, index: number) => {
+    const selected = index === active
+    const base = {
+      key: row.kind === 'command' ? 'cmd-' + row.command.id : row.kind === 'session' ? 's-' + row.candidate.id : row.hit.id,
+      type: 'button',
+      role: 'option',
+      'aria-selected': selected,
+      'data-row-index': index,
+      className: cls('bw-search-row', selected && 'bw-search-row-active'),
+      onClick: () => activate(index),
+    }
+    if (row.kind === 'command') {
+      return E('button', {
+        ...base,
+        'data-search-command': row.command.id,
+        className: cls('bw-search-row', 'bw-search-command', selected && 'bw-search-row-active'),
+      },
+        E('span', { className: 'bw-search-command-icon' }, icon('IconSettingsOutline16', 14)),
+        E('span', { className: 'bw-search-row-title' }, row.command.label),
+        row.command.hint ? E('span', { className: 'bw-search-command-hint' }, row.command.hint) : null,
+      )
+    }
+    if (row.kind === 'session') {
+      return E('button', { ...base, 'data-session-id': row.candidate.id },
+        E('span', { className: 'bw-search-row-main' },
+          E('span', { className: 'bw-search-row-title', title: row.candidate.title }, row.candidate.title),
+        ),
+        row.candidate.workspace ? E('span', { className: 'bw-search-row-ws', title: row.candidate.workspace }, row.candidate.workspace) : null,
+        index < 9 ? E('span', { className: 'bw-search-row-idx', 'aria-hidden': 'true' }, '⌃' + (index + 1)) : null,
+      )
+    }
+    // One matched message: the role chip says whether this is the question or
+    // one of its answer paragraphs, and the marked runs carry the highlight.
+    const time = row.hit.time > 0 ? new Date(row.hit.time).toLocaleDateString() : ''
+    return E('button', {
+      ...base,
+      'data-session-id': row.hit.sessionId,
+      className: cls('bw-search-row', 'bw-search-hit-row', row.nested && 'bw-search-hit-row-sub', selected && 'bw-search-row-active'),
+    },
+      E('span', { className: 'bw-search-hit-role' }, row.question ? t('search.role.user') : t('search.role.assistant')),
+      E('span', { className: 'bw-search-hit-text' },
+        ...row.hit.parts.map((part, partIndex) => part.mark
+          ? E('mark', { key: partIndex, className: 'bw-search-mark' }, part.text)
+          : part.text),
+      ),
+      time !== '' ? E('span', { className: 'bw-search-hit-time' }, time) : null,
+    )
+  }
 
   return E('div', {
     className: 'bw-search-overlay',
@@ -347,15 +489,41 @@ export function SearchOverlay({
         // false the handler is a no-op, so pointer movement stays render-free.
         onMouseMove: () => { if (keyboardNav) setKeyboardNav(false) },
       },
-        E('div', { className: 'bw-search-section' },
-          E('span', null, t('search.section.chats')),
-          statusText !== '' ? E('span', { className: 'bw-search-status', role: 'status' }, statusText) : null,
-        ),
-        empty
+        nodes.length === 0
           // While the content index is still answering, the header already says
           // "searching"; an empty body must not claim there are no matches yet.
           ? (pending ? null : E('div', { className: 'bw-search-empty' }, trimmed === '' ? t('search.emptyRecent') : t('search.empty')))
-          : rows,
+          : nodes.map((node: Node, nodeIndex: number) => {
+            if (node.kind === 'section') {
+              return E('div', { key: 'section-' + nodeIndex, className: 'bw-search-section' },
+                E('span', null, node.label),
+                nodeIndex === 0 && statusText !== ''
+                  ? E('span', { className: 'bw-search-status', role: 'status' }, statusText)
+                  : (nodeIndex === 0 ? null : null),
+              )
+            }
+            if (node.kind === 'group') {
+              const group = node.group
+              return E('div', { key: 'group-' + group.session.id, className: 'bw-search-group' },
+                E('button', {
+                  type: 'button',
+                  className: 'bw-search-group-head',
+                  title: group.session.title,
+                  onClick: () => { onOpen(group.session.id); onClose() },
+                },
+                  E('span', { className: 'bw-search-group-title' }, group.session.title),
+                  group.session.workspace ? E('span', { className: 'bw-search-group-ws' }, group.session.workspace) : null,
+                  E('span', { className: 'bw-search-group-count' }, t('search.hitCount', { n: group.hits.length })),
+                ),
+              )
+            }
+            return rowElement(node.row, node.index)
+          }),
+        // The status line lives in the first section header; when no section
+        // exists (no results yet) keep it visible above the empty state.
+        nodes.length === 0 && statusText !== ''
+          ? E('div', { className: 'bw-search-status bw-search-status-standalone', role: 'status' }, statusText)
+          : null,
       ),
       contentEnabled && typeof searchSessions === 'function' && (unavailable || failure !== null)
         ? E('div', { className: 'bw-search-hint', role: 'note' }, unavailable ? t('search.scope.offlineHint') : t('search.failed', { reason: failure ?? '' }))
@@ -379,7 +547,9 @@ export function SearchOverlaySeat() {
     searchSessions: host.searchSessions,
     contentEnabled: host.contentEnabled,
     onContentToggle: host.setContentEnabled,
+    commands: host.commands,
     onOpen: (sessionId: string) => { if (host.openSession) host.openSession(sessionId) },
+    onJump: host.onJump,
     onClose: () => searchHost.hide(),
     t,
   })

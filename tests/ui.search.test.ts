@@ -303,6 +303,64 @@ test('Enter opens the row under the pointer when one is hovered', () => {
   assert.equal(closed, 1)
 })
 
+test('keyboard navigation wins over a pointer resting on another row', () => {
+  const opened: string[] = []
+  const { runtime, tree } = renderOverlay({
+    onOpen: (sessionId: string) => { opened.push(sessionId) },
+    onClose: () => {},
+  })
+  // Empty query lists recent sessions newest-first: b, c, a.
+  pressKey(tree, 'ArrowDown')
+  const current = runtime.render(runtime.props)
+  const previous = (globalThis as any).document
+  ;(globalThis as any).document = {
+    querySelector: () => ({ getAttribute: (name: string) => (name === 'data-row-index' ? '2' : null) }),
+  }
+  try {
+    pressKey(current, 'Enter')
+  } finally {
+    ;(globalThis as any).document = previous
+  }
+  assert.deepEqual(opened, ['c'], 'the navigated row wins over the resting pointer')
+})
+
+test('Enter on a focused row activates that row, not the highlighted one', () => {
+  const opened: string[] = []
+  const { tree } = renderOverlay({
+    onOpen: (sessionId: string) => { opened.push(sessionId) },
+    onClose: () => {},
+  })
+  const root = byClass(tree, 'bw-search-overlay')[0]
+  // Empty query lists b, c, a: focus sits on the third row while the keyboard
+  // highlight is still on the first.
+  const focused = { getAttribute: (name: string) => (name === 'data-row-index' ? '2' : null) }
+  const target = { closest: (selector: string) => (selector === '[data-row-index]' ? focused : null), getAttribute: () => null }
+  root.props.onKeyDown({ key: 'Enter', target, preventDefault: () => {}, stopPropagation: () => {} })
+  assert.deepEqual(opened, ['a'], 'the focused row wins')
+})
+
+test('Enter on a group header is left to the native button', () => {
+  const opened: string[] = []
+  const { runtime, tree } = renderOverlay({
+    searchSessions: async () => ({
+      items: [{ sessionId: 'b', seq: 1, role: 'user', snippet: 'plan' }],
+      hasMore: false,
+    }),
+    onOpen: (sessionId: string) => { opened.push(sessionId) },
+    onClose: () => {},
+  })
+  typeQuery(runtime, tree, 'plan')
+  return new Promise<void>((resolve) => setTimeout(resolve, 260)).then(async () => {
+    await runtime.settle()
+    const root = byClass(runtime.tree, 'bw-search-overlay')[0]
+    const target = { closest: (selector: string) => (selector === '.bw-search-group-head' ? {} : null), getAttribute: () => null }
+    let prevented = false
+    root.props.onKeyDown({ key: 'Enter', target, preventDefault: () => { prevented = true }, stopPropagation: () => {} })
+    assert.equal(prevented, false, 'the header click handles Enter itself')
+    assert.deepEqual(opened, [], 'nothing else was activated')
+  })
+})
+
 test('the overlay renders nothing while closed', () => {
   const runtime = new Runtime()
   runtime.component = SearchOverlay
@@ -345,15 +403,15 @@ test('a workspace label match also returns the session', () => {
   assert.equal(textOf(byClass(rows[0], 'bw-search-row-title')), 'Plan review')
 })
 
-test('the Host content page is merged behind local matches, snippets included', async () => {
+test('content hits group under their session with their passages', async () => {
   const calls: Array<{ query: string; signal: any }> = []
   const { runtime, tree } = renderOverlay({
     searchSessions: async (query: string, signal: any) => {
       calls.push({ query, signal })
       return {
         items: [
-          { sessionId: 'b', snippet: '…plan review…' },
-          { sessionId: 'a', snippet: '…git commit…' },
+          { sessionId: 'b', seq: 7, time: 100, role: 'user', snippet: '…plan review…' },
+          { sessionId: 'a', seq: 9, time: 200, role: 'assistant', snippet: '…\u0001git\u0002 commit…' },
         ],
         hasMore: false,
       }
@@ -365,10 +423,12 @@ test('the Host content page is merged behind local matches, snippets included', 
   await runtime.settle()
   assert.equal(calls.length, 1)
   assert.equal(calls[0].query, 'plan')
+  const heads = byClass(runtime.tree, 'bw-search-group-title')
+  assert.deepEqual(heads.map(textOf), ['Plan review', 'Git commit and push'], 'one group header per matched session, in backend order')
   const rows = byClass(runtime.tree, 'bw-search-row')
-  assert.deepEqual(rows.map((row) => textOf(byClass(row, 'bw-search-row-title'))), ['Plan review', 'Git commit and push'])
-  assert.equal(textOf(byClass(rows[0], 'bw-search-row-snippet')), '…plan review…', 'a local match receives the content snippet in place')
-  assert.equal(textOf(byClass(rows[1], 'bw-search-row-snippet')), '…git commit…')
+  assert.equal(rows.length, 2, 'the session is not repeated as a plain title row')
+  assert.match(textOf(byClass(rows[0], 'bw-search-hit-text')), /plan review/)
+  assert.deepEqual(byClass(runtime.tree, 'bw-search-mark').map(textOf), ['git'], 'FTS markers render as highlighted runs')
 })
 
 test('content-only hits appear in Host order and unknown sessions are dropped', async () => {
@@ -385,9 +445,9 @@ test('content-only hits appear in Host order and unknown sessions are dropped', 
   typeQuery(runtime, tree, 'deploy')
   await new Promise((resolve) => setTimeout(resolve, 260))
   await runtime.settle()
-  const rows = byClass(runtime.tree, 'bw-search-row')
-  assert.deepEqual(rows.map((row) => row.props.key), ['c', 'a'])
-  assert.equal(textOf(byClass(rows[0], 'bw-search-row-snippet')), '…deploy notes…')
+  const heads = byClass(runtime.tree, 'bw-search-group-title')
+  assert.deepEqual(heads.map(textOf), ['Ordinary chat', 'Git commit and push'], 'unknown sessions are dropped, known ones keep backend order')
+  assert.deepEqual(byClass(runtime.tree, 'bw-search-hit-text').map(textOf), ['…deploy notes…', '…deploy script…'])
 })
 
 test('a Host search failure keeps the local title matches', async () => {
@@ -422,12 +482,12 @@ test('query keeps updating the local matches when the content backend answers la
   await new Promise((resolve) => setTimeout(resolve, 220))
   assert.equal(resolvers.length, 2, 'each settled query asked the Host once')
   // The first (stale) answer must not paint over the newer query.
-  resolvers[0]({ items: [{ sessionId: 'b', snippet: 'stale plan' }], hasMore: false })
+  resolvers[0]({ items: [{ sessionId: 'b', seq: 1, role: 'user', snippet: 'stale plan' }], hasMore: false })
   await runtime.settle()
-  resolvers[1]({ items: [{ sessionId: 'a', snippet: 'fresh git' }], hasMore: false })
+  resolvers[1]({ items: [{ sessionId: 'a', seq: 2, role: 'assistant', snippet: 'fresh git' }], hasMore: false })
   await runtime.settle()
-  const rows = byClass(runtime.tree, 'bw-search-row')
-  assert.deepEqual(rows.map((row) => row.props.key), ['a'])
+  assert.deepEqual(byClass(runtime.tree, 'bw-search-group-title').map(textOf), ['Git commit and push'])
+  assert.deepEqual(byClass(runtime.tree, 'bw-search-hit-text').map(textOf), ['fresh git'])
 })
 
 test('keyboard: ArrowDown/ArrowUp wrap the highlight, Enter opens the active row', () => {
@@ -576,14 +636,14 @@ test('the content switch off keeps title matches and never asks the Host', async
   await runtime.settle()
   assert.deepEqual(calls, [])
   assert.deepEqual(byClass(runtime.tree, 'bw-search-row').map((row) => textOf(byClass(row, 'bw-search-row-title'))), ['Plan review'])
-  assert.equal(byClass(runtime.tree, 'bw-search-row-snippet').length, 0)
+  assert.equal(byClass(runtime.tree, 'bw-search-group').length, 0, 'no content groups while the switch is off')
 
   runtime.props = { ...runtime.props, contentEnabled: true }
   runtime.render(runtime.props)
   await wait(260)
   await runtime.settle()
   assert.deepEqual(calls, ['plan'], 'turning content back on re-runs the current query')
-  assert.equal(textOf(byClass(runtime.tree, 'bw-search-row-snippet')), '…content…')
+  assert.deepEqual(byClass(runtime.tree, 'bw-search-hit-text').map(textOf), ['…content…'])
 })
 
 test('a disabled host index is reported once and title matches stay', async () => {
@@ -658,7 +718,7 @@ test('a repeated query is served from the in-panel cache', async () => {
   await wait(260)
   await runtime.settle()
   assert.deepEqual(calls, ['plan', 'git'], 'backspacing to a cached query costs no Host call')
-  assert.equal(textOf(byClass(runtime.tree, 'bw-search-row-snippet')), '…plan…')
+  assert.deepEqual(byClass(runtime.tree, 'bw-search-hit-text').map(textOf), ['…plan…'])
 })
 
 test('Enter on the content switch does not open a result', () => {

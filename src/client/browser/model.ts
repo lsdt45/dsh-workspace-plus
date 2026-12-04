@@ -96,6 +96,20 @@ export interface BrowserModelInput {
   userTitleIds?: ReadonlySet<string>
   /** Last real title per Session, used when a cold list omits the title. */
   titleMemory?: Record<string, string> | null
+  /**
+   * The archive filter that applies to one workspace (its override, else the
+   * global one). Absent means every workspace follows the global filter.
+   */
+  resolveArchived?: (workspaceId: string | null | undefined) => ArchivedFilter
+  /**
+   * Whether a workspace has its own archive-filter override (even one that
+   * currently hides every row). Such a workspace stays visible even when its
+   * override matches nothing: the row carries the only way back to "follow
+   * global", so hiding it would lock the choice in.
+   */
+  hasArchivedOverride?: (workspaceId: string) => boolean
+  /** Workspace pins, most recent first: these rows leave the tree. */
+  pinnedWorkspaces?: ReadonlyArray<string | null | undefined> | null
 }
 
 export function createBrowserModel(input: BrowserModelInput) {
@@ -105,6 +119,14 @@ export function createBrowserModel(input: BrowserModelInput) {
     workspaceGroupOf, statusPulse, expandedMap, sessionsExpandedMap, sessionGroupsMap,
     userTitleIds, titleMemory, stateFilter, pendingArchived,
   } = input
+// Per-workspace archive override: the model asks this resolver for the filter
+// that applies to the workspace a session lives in, so one workspace can show
+// its archive while the rest of the tree hides it.
+const filterOf = (workspaceId: string | null | undefined): ArchivedFilter =>
+  typeof input.resolveArchived === 'function' ? input.resolveArchived(workspaceId) : archivedFilter
+const pinnedWorkspaceSet = new Set<string>(
+  (Array.isArray(input.pinnedWorkspaces) ? input.pinnedWorkspaces : []).map(id => String(id)),
+)
 // The shell marks the session on screen with a mainView retention, not with a
 // list-level `current` field; deriving it once per render keeps blank-session
 // visibility (only the current blank shows) and the read-already relay correct.
@@ -146,7 +168,7 @@ const buildRow = (id: string, summary: BrowserSessionSummary): BrowserSessionRow
 /** Visibility only: the row every view would draw for this session. */
 const rowOf = (id: string): BrowserSessionRow | null => {
   const summary = list && list.byId ? list.byId[id] : undefined
-  if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, archivedFilter)) return null
+  if (!summary || !sessionVisible(summary, currentSessionId, archivedSet, filterOf(workspaceIndexOf.get(id)))) return null
   return buildRow(id, summary)
 }
 /**
@@ -205,13 +227,36 @@ const sectionedSessions = ((list && list.ids) || []).filter(id => sessionSection
 // their drop targets live inside workspace rows, which compression merges.
 const draggingWorkspace = drag !== null && drag.kind === 'workspace'
 const workspaceRecency = new Map<string, number>()
-const visibleItems = (items || []).filter(workspace => {
+const workspaceRowsOf = (workspace: WorkspaceInput): BrowserSessionRow[] => {
   const rows = (workspace.sessionIds || []).filter(id => sessionSectionOf(id) === null).map(sessionRowOf).filter(Boolean) as BrowserSessionRow[]
   workspaceRecency.set(workspace.workspaceId, rows.reduce((latest, row) => Math.max(latest, row.updatedAt), 0))
+  return rows
+}
+// Pinned workspaces leave the folder tree and render in their own section at
+// the top, in pin order (most recent first); they keep their session tree and
+// expansion state, so a pinned workspace behaves exactly like the row it
+// replaced.
+const pinnedWorkspaceRows = (() => {
+  const ids = Array.from(pinnedWorkspaceSet)
+  if (ids.length === 0) return []
+  const byId = new Map((items || []).map(workspace => [String(workspace.workspaceId), workspace]))
+  const chosen = ids.map(id => byId.get(id)).filter(Boolean) as WorkspaceInput[]
+  return buildWorkspaceList(chosen, undefined).workspaces
+})()
+const visibleItems = (items || []).filter(workspace => {
+  if (pinnedWorkspaceSet.has(String(workspace.workspaceId))) return false
+  const rows = workspaceRowsOf(workspace)
+  const filter = filterOf(workspace.workspaceId)
   // A state chip hides a workspace only when nothing inside it matches, so the
   // tree thins down to the sessions the chip names instead of empty branches.
   if (stateFilter && rows.length === 0) return false
-  return archivedFilter !== 'only' || rows.length > 0
+  // Empty workspaces stay visible under 'hide' / 'show' (the old behaviour:
+  // only 'archived only' hides a branch with nothing archived in it). A
+  // workspace whose OWN override is 'only' also stays visible when it has no
+  // archived rows: this row is the only place to switch the override back, so
+  // hiding it would be a one-way door. A global 'only' may still hide it.
+  if (filter !== 'only' || rows.length > 0) return true
+  return typeof input.hasArchivedOverride === 'function' && input.hasArchivedOverride(workspace.workspaceId)
 })
 const recency = sortOrder === 'latest' ? workspaceRecency : undefined
 const projectItems = visibleItems.filter(workspace => !workspaceGroupOf(workspace.workspaceId))
@@ -336,7 +381,7 @@ const sessionGroupOpen = (key: string) => (sessionGroupsMap ? sessionGroupsMap[k
 
   return {
     accounted, workspaceIndexOf, sessionRowOf, stateOfRow, stateCounts, pendingRows, rowsCounts, isUserTitle, ungrouped,
-    sectionedSessions, visibleItems, workspaceRecency, recency, projectItems, tree,
+    sectionedSessions, visibleItems, pinnedWorkspaceRows, workspaceRecency, recency, projectItems, tree,
     sessionsOf, nodePulseOf, wsPulseOf, wsAllPulseOf, nodeCountsOf, wsAllCountsOf, wsCountsOf,
     folderPulseOf, folderCountsOf, folderCountsShown, nodeCountsShown,
     folderExpanded, sessionsOpenOf, sessionGroupOpen,

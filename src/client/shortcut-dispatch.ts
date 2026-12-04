@@ -96,13 +96,21 @@ export function installShortcutDispatch(
 ): () => void {
   const modalSelector = options.modalSelector || DEFAULT_MODAL_SELECTOR
   const allowedModals = options.allowedModals || DEFAULT_ALLOWED_MODALS
-  /** Shared arbitration: null means "this sidebar does not take the key". */
-  const blocked = (): boolean => {
-    const active = document.activeElement
-    if (regionOf(active instanceof Element ? active : null) === 'terminal') return true
+  /**
+   * True when the topmost layer is not one this sidebar serves. Only asked
+   * AFTER a stroke matched a command: an unmatched key belongs to the focused
+   * field, and a menu or dialog must not lose it.
+   */
+  const modalBlocked = (): boolean => {
     const modals = document.querySelectorAll<HTMLElement>(modalSelector)
     const top = modals[modals.length - 1]
     return top !== undefined && !allowedModals.includes(top.dataset.shortcutModal ?? 'other')
+  }
+  /** The desktop bridge's arbitration: a terminal and a foreign layer take the gesture. */
+  const blocked = (): boolean => {
+    const active = document.activeElement
+    if (regionOf(active instanceof Element ? active : null) === 'terminal') return true
+    return modalBlocked()
   }
   const onKey = (event: KeyboardEvent): void => {
     // A held key repeats: the host's registry skips repeats, and without this a
@@ -116,14 +124,9 @@ export function installShortcutDispatch(
     // A terminal keeps its own keys: the shipped commands are not registered
     // there, so the sidebar must not take them either.
     if (regionOf(target instanceof Element ? target : null) === 'terminal') return
-    const modals = document.querySelectorAll<HTMLElement>(modalSelector)
-    const top = modals[modals.length - 1]
-    if (top !== undefined) {
-      const kind = top.dataset.shortcutModal ?? 'other'
-      // Blocked (and consumed, exactly like the shipped adapter) so the dialog
-      // keeps its own keyboard handling and no second layer opens on top.
-      if (!allowedModals.includes(kind)) { event.preventDefault(); event.stopPropagation(); return }
-    }
+    // Match BEFORE arbitrating. An unmatched key is ordinary text (a letter in
+    // the menu's search field, Backspace, ⌘V) and must reach the focused input;
+    // consuming it here is what made every field inside a layer dead.
     const command = commandOfGesture(readCatalog(), {
       code: event.code,
       metaKey: event.metaKey,
@@ -132,8 +135,13 @@ export function installShortcutDispatch(
       shiftKey: event.shiftKey,
     })
     if (command === null) return
+    // From here on the stroke is ours, exactly like the shipped adapter: it is
+    // consumed so the host does not run the same command again (⌘N would open
+    // two Sessions). A foreign layer still keeps the command from running and
+    // from stacking a second layer on top.
     event.preventDefault()
     event.stopPropagation()
+    if (modalBlocked()) return
     actions[command]()
   }
   window.addEventListener('keydown', onKey, true)

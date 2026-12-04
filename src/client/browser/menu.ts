@@ -73,11 +73,17 @@ export interface MenuInput {
   togglePendingOverview: () => void
   unarchiveSession: any
   viewMode: ViewMode
+  /** This workspace's archive-filter override, or null when it follows the global filter. */
+  workspaceArchivedOf: (workspaceId: string) => ArchivedFilter | null
+  /** Workspace pin membership, and its toggle. */
+  pinnedWorkspaceSet: ReadonlySet<string>
+  toggleWorkspacePin?: (workspaceId: string) => void
 }
 
 export function createMenu(input: MenuInput) {
   const {
-    actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pendingArchived, pendingOverview, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, togglePendingArchived, togglePendingOverview, toggleSessionPin, unarchiveSession, viewMode
+    actions, archiveSession, archivedFilter, assignSessionSection, assignWorkspaceGroup, automaticSort, copySessionText, ctx, deleteAvailable, deleting, fail, forkSession, items, keyOf, openDirectory, pendingArchived, pendingOverview, pinnedSet, refreshPage, renameSession, restoreSession, setCtx, setCtxSubmenu, setCustomize, setDialog, setDrag, setFlowOpen, setFlowParent, storeFolders, t, timeDirection, timeSorted, togglePendingArchived, togglePendingOverview, toggleSessionPin, unarchiveSession, viewMode,
+    workspaceArchivedOf, pinnedWorkspaceSet, toggleWorkspacePin,
   } = input
 
 /* ------------------------- context menu ------------------------ */
@@ -127,13 +133,34 @@ const ctxItems = (): CtxItem[] => {
     items.push({ id: 'customize', label: t('custom.title') })
     return items
   }
-  if (ctx.kind === 'workspace') return [
-    { id: 'rename', label: t('menu.rename'), leading: icon('IconEditOutline16', 14) },
-    { id: 'group-workspace', label: t('wgroup.menu'), leading: icon('IconFolderOpenOutline16', 14), submenu: true },
-    { id: 'delete', label: t('menu.delete'), leading: icon('IconTrashOutline16', 14), danger: true },
-    { sep: true },
-    { id: 'customize', label: t('custom.title'), leading: icon('IconPersonalizationOutline16', 14) },
-  ]
+  if (ctx.kind === 'workspace') {
+    const workspaceId = String(ctx.payload.workspaceId)
+    const pinned = pinnedWorkspaceSet.has(workspaceId)
+    const override = workspaceArchivedOf(workspaceId)
+    const wsChoice = (id: string, label: string, checked: boolean): CtxItem => ({
+      id, label: t(label), role: 'menuitemradio', checked,
+      leading: checked ? icon('IconCheckOutline16', 14) : null,
+    })
+    const menu: CtxItem[] = [
+      { id: 'rename', label: t('menu.rename'), leading: icon('IconEditOutline16', 14) },
+      { id: 'group-workspace', label: t('wgroup.menu'), leading: icon('IconFolderOpenOutline16', 14), submenu: true },
+    ]
+    if (typeof toggleWorkspacePin === 'function') {
+      menu.push({ id: 'pin-workspace', label: pinned ? t('menu.unpinWorkspace') : t('menu.pinWorkspace'), leading: E(PinIcon16, { size: 14 }) })
+    }
+    menu.push(
+      { sep: true },
+      { heading: t('view.filter') },
+      wsChoice('ws-filter-follow', 'wsFilter.follow', override === null),
+      wsChoice('ws-filter-hide', 'view.filter.hide', override === 'hide'),
+      wsChoice('ws-filter-show', 'view.filter.show', override === 'show'),
+      wsChoice('ws-filter-only', 'view.filter.only', override === 'only'),
+      { sep: true },
+      { id: 'delete', label: t('menu.delete'), leading: icon('IconTrashOutline16', 14), danger: true },
+      { id: 'customize', label: t('custom.title'), leading: icon('IconPersonalizationOutline16', 14) },
+    )
+    return menu
+  }
   if (ctx.kind === 'wgroup') {
     const items: CtxItem[] = [{ id: 'new-workspace-group', label: t('wgroup.new'), leading: icon('IconPlusOutline16', 14) }]
     if (ctx.payload.id) items.push(
@@ -229,6 +256,17 @@ const handleCtxPick = (id: string) => {
     else if (id.startsWith('view-filter-')) actions.setArchivedFilter(id.slice('view-filter-'.length))
     setCtx(null)
     setDrag(null)
+    return
+  }
+  if (current.kind === 'workspace' && id === 'pin-workspace') {
+    if (typeof toggleWorkspacePin === 'function') toggleWorkspacePin(String(current.payload.workspaceId))
+    setCtx(null)
+    return
+  }
+  if (current.kind === 'workspace' && id.startsWith('ws-filter-')) {
+    const kind = id.slice('ws-filter-'.length)
+    actions.setWorkspaceArchived(String(current.payload.workspaceId), kind === 'follow' ? null : kind)
+    setCtx(null)
     return
   }
   if (id === 'customize') {

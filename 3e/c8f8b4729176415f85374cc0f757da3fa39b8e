@@ -1,0 +1,80 @@
+README.md
+  h_87b3838b753bd2 128-130,132,135,139,188-189,200-201,217-218,246
+README_EN.md
+  h_87b3838b753bd2 126-128,130,133,137,186-187,198-199,215-216,244
+src/client/browser/actions.ts
+  h_87b3838b753bd2 8,54-55,60,118-122,213-218
+src/client/browser/layout.ts
+  h_87b3838b753bd2 84-89,94,328,330-333,363
+src/client/browser/menu.ts
+  h_87b3838b753bd2 76-80,85-86,136-163,261-271
+src/client/browser/model.ts
+  h_87b3838b753bd2 99-112,122-129,171,230,233-249,253-259,384
+src/client/browser/tree-view.ts
+  h_87b3838b753bd2 7,55-68,132-133,142-143,166-197,223,226,229,246-257,326,334,351-354,357-361,384,410-424,571
+src/client/core/appearance.ts
+  h_87b3838b753bd2 1-26
+src/client/core/search.ts
+  h_87b3838b753bd2 17-22,114-240
+src/client/core/view.ts
+  h_87b3838b753bd2 9-39
+src/client/customize.ts
+  h_87b3838b753bd2 8,11-12,15,19-27,57,59,68,70,99,102,108,111,116-117,120-127,220-229,236,239,242-257,267-268,271-273
+src/client/i18n/en.ts
+  h_87b3838b753bd2 229-257
+src/client/i18n/zh.ts
+  h_87b3838b753bd2 229-257
+src/client/index.ts
+  h_87b3838b753bd2 45,50,57,62,282-319,452-454,459,461-463,465,468-469,605,615-617,633-639,641,649-745,757-758,761,803,827-828,835,851,969-971
+src/client/rows.ts
+  h_87b3838b753bd2 3,22,27-29,81-82,89,91,165-166,172-179,183-185,190,202-207,211-218,504-505,509-510,635,651,655,668-725
+src/client/settings.ts
+  h_87b3838b753bd2 5,21-22,40-41,64-67,86-94
+src/client/shortcut-dispatch.ts
+  h_87b3838b753bd2 99-104,109-114,127-129,138-141,144
+src/client/store.ts
+  h_87b3838b753bd2 22-24,26-27,41-51,67-72,89,184-224
+src/client/styles.ts
+  h_87b3838b753bd2 19,441-502
+src/client/ui/flow.ts
+  h_87b3838b753bd2 5,56-57,111,385-396
+src/client/ui/search-host.ts
+  h_87b3838b753bd2 12,17,32-35,47-48
+src/client/ui/search-jump.ts
+  h_87b3838b753bd2 1-110
+src/client/ui/search-overlay.ts
+  h_87b3838b753bd2 3-4,9-14,22,26,30,40,43-45,63-64,66-67,72-85,101,103,107,225-240,242-283,285,299,302-313,320,322,326-335,357-375,385,389-437,492,496-526,550,552
+src/search-index.ts
+  h_87b3838b753bd2 35-38,149,152-157,202,229,299,360-362,368-376,379,422,427,539-573,575-585,587-589
+tests/browser.render.test.ts
+  h_87b3838b753bd2 27,108-111,114,116-117,120-121,185-192,579-580,589-606,691-809
+tests/browser.status.test.ts
+  h_87b3838b753bd2 122-124,201-269
+tests/bundle.contract.test.ts
+  h_87b3838b753bd2 37
+tests/core.appearance.test.ts
+  h_87b3838b753bd2 1-16
+tests/core.search.test.ts
+  h_87b3838b753bd2 8,180-232
+tests/host.search-index.test.ts
+  h_87b3838b753bd2 14,102-105,111-113,126-194
+tests/shortcut-dispatch.test.ts
+  h_87b3838b753bd2 2,4-14,19-24,36,40-246
+tests/tabs.overflow.test.ts
+  h_87b3838b753bd2 95
+tests/ui.search-jump.test.ts
+  h_87b3838b753bd2 1-65
+tests/ui.search.test.ts
+  h_87b3838b753bd2 306-363,406,413-414,426-427,429-431,448-450,485,487,489-490,639,646,721
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "3ec8f8b4729176415f85374cc0f757da3fa39b8e",
+  "prompts": {},
+  "humans": {
+    "h_87b3838b753bd2": {
+      "author": "monokuro <42729729+lsdt45@users.noreply.github.com>"
+    }
+  }
+}

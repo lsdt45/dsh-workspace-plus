@@ -332,7 +332,7 @@ dsh plugin --profile desktop add https://github.com/lsdt45/dsh-workspace-plus.gi
 >
 > 浏览器侧的视图、分区、置顶、标签页与外观数据都存在 `dsh.betterWorkspace.*` 命名空间下，**不随包名变化**，重装后原样沿用。
 
-> 插件在 [package.json](package.json) 的 `engines.dsh` 中声明兼容 DSH `>=0.2.0-rc.1 <0.3.0-0`；运行时版本不满足时，DSH 会在安装或加载时提示不兼容（可用 `dsh plugin allow-version` 按精确版本豁免）。
+> 插件在 [package.json](package.json) 的 `engines.dsh` 中声明兼容 DSH `>=0.2.2 <0.4.0-0`；运行时版本不满足时，DSH 会在安装或加载时提示不兼容（可用 `dsh plugin allow-version` 按精确版本豁免）。
 
 ### 安装时的 WARN
 

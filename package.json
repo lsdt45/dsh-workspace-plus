@@ -1,6 +1,6 @@
 {
   "name": "@lsdt45-dal/dsh-workspace-plus",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": "lsdt45",
   "description": "DSH web plugin: a hierarchical workspace tree for the sidebar with browser-style session tabs, time-bucket sorting and session pinning. Workspace titles containing \"/\" group into virtual folders (web/前端 · web/后端); sessions open in replaceable tabs (Shift+click for a new one, drag to reorder), sort by recency buckets (today/yesterday/7d/30d/earlier) or pin to the top of the sidebar.",
   "type": "module",
@@ -21,7 +21,7 @@
   },
   "engines": {
     "node": ">=18",
-    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2 <0.4.0-0"
   },
   "dsh": {
     "bundle": {
@@ -29,11 +29,15 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-runtime",
         "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-modules",
+        "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-modules"
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-workspace"
       ],
       "platform": "web"
     }

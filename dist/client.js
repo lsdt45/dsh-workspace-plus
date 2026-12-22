@@ -4619,7 +4619,6 @@
   function createActions(input) {
     const {
       actions,
-      deleteAvailable,
       deleteSession,
       deleteWorkspace,
       deletingRef,
@@ -4711,7 +4710,7 @@
       Promise.resolve().then(() => renameByUser(session.id, title)).then(() => setDialog(null)).catch(fail);
     };
     const submitSessionDelete = async (session) => {
-      if (deletingRef.current || !deleteAvailable || typeof deleteSession !== "function" || session.blank) return;
+      if (deletingRef.current || typeof deleteSession !== "function" || session.blank) return;
       deletingRef.current = true;
       setDeleting(true);
       try {
@@ -8557,7 +8556,6 @@
           submitWorkspaceRename
         } = createActions({
           actions,
-          deleteAvailable,
           deleteSession,
           deleteWorkspace,
           deletingRef,

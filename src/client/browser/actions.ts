@@ -28,7 +28,6 @@ export interface SessionGroupTarget {
 /** Everything the handlers read: shell actions, host callbacks, snapshots and stores. */
 export interface BrowserActionsInput {
   actions: any
-  deleteAvailable: boolean
   deleteSession?: ((sessionId: string) => Promise<DeleteSessionResult | null | undefined>) | null
   deleteWorkspace?: ((workspaceId: string) => unknown) | null
   deletingRef: { current: boolean }
@@ -57,7 +56,7 @@ export interface BrowserActionsInput {
 
 export function createActions(input: BrowserActionsInput) {
   const {
-    actions, deleteAvailable, deleteSession, deleteWorkspace, deletingRef, fail, items, list, pinnedList, refreshSessions, renameByUser, renameWorkspace, sessionsOf, setDeleting, setDialog, setErrorText, setNotice, storeFolders, t, tree, workspaceGroupIds, workspaceGroupOf, workspaceGroups, workspaceIndexOf, autoColor
+    actions, deleteSession, deleteWorkspace, deletingRef, fail, items, list, pinnedList, refreshSessions, renameByUser, renameWorkspace, sessionsOf, setDeleting, setDialog, setErrorText, setNotice, storeFolders, t, tree, workspaceGroupIds, workspaceGroupOf, workspaceGroups, workspaceIndexOf, autoColor
   } = input
 
 /* --------------------------- actions --------------------------- */
@@ -132,7 +131,11 @@ const submitSessionRename = (session: { id: string; title?: string }, nextTitle:
     .catch(fail)
 }
 const submitSessionDelete = async (session: { id: string; blank?: boolean }): Promise<void> => {
-  if (deletingRef.current || !deleteAvailable || typeof deleteSession !== 'function' || session.blank) return
+  // The shared context menu probes delete availability before it opens this
+  // dialog, but that probe does not update the sidebar's fallback-menu flag.
+  // Do not let that cached flag veto a confirmation the host already offered;
+  // the delete request itself is authoritative and reports failures via fail().
+  if (deletingRef.current || typeof deleteSession !== 'function' || session.blank) return
   deletingRef.current = true
   setDeleting(true)
   try {

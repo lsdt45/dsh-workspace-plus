@@ -13,9 +13,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { installPlatform } from '../src/client/platform.ts'
-import { StatusDot } from '../src/client/rows.ts'
+import { SessionRow, StatusDot } from '../src/client/rows.ts'
 import { CSS_TEXT } from '../src/client/styles.ts'
-import { TabsOverflowMenu } from '../src/client/tabs-strip.ts'
+import { TabsOverflowMenu, TabsStrip } from '../src/client/tabs-strip.ts'
 
 // ------------------------------------------------------------- hook runtime
 interface EffectRecord { deps?: any[]; cleanup?: (() => void) | undefined }
@@ -26,6 +26,7 @@ class Runtime {
   hookIndex = 0
   pendingEffects: Array<{ index: number; fn: () => any }> = []
   dirty = false
+  writes = 0
   component: (props: any) => any = () => null
   props: any = null
   tree: any = null
@@ -37,6 +38,7 @@ class Runtime {
     }
     const record = this.records[index]
     const setter = (next: any): void => {
+      this.writes++
       const value = typeof next === 'function' ? next(record.value) : next
       if (Object.is(value, record.value)) return
       record.value = value
@@ -143,6 +145,89 @@ const textOf = (node: any): string => {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
   if (Array.isArray(node)) return node.map(textOf).join('')
   return textOf(node.children)
+}
+
+// Both hosts recreate the card resolver on every render. Attach a mock DOM
+// node before effects run, just as React attaches refs during commit.
+for (const host of ['bw-session-row', 'bw-tab']) {
+  test(host + ' hover settles, tracks card resizes and reopens without redundant updates', ctx => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] })
+    const runtime = new Runtime()
+    activeRuntime = runtime
+    let width = 150
+    let reads = 0
+    const bubble = { getBoundingClientRect: () => { reads++; return { width, height: 60 } } }
+    const anchor = { getBoundingClientRect: () => ({ left: 700, right: 790, top: 50, bottom: 80, width: 90, height: 30 }) }
+    const t = (key: string) => key
+    const sessions = { ids: ['a'], byId: { a: { id: 'a', displayTitle: 'Alpha' } } }
+    runtime.component = () => {
+      const tree = host === 'bw-tab'
+        ? TabsStrip({ sessionId: 'a', useSessions: () => sessions, t } as any)
+        : SessionRow({ node: { id: 'a', title: 'Alpha' }, tooltip: true, depth: 0, t } as any)
+      const tip = byClass(tree, 'bw-tip')[0]
+      if (tip) tip.props.ref.current = bubble
+      return tree
+    }
+    const render = () => runtime.render({})
+    const target = () => byClass(runtime.tree, host)[0].props
+    const tip = () => byClass(runtime.tree, 'bw-tip')[0]
+    let resize: (() => void) | undefined
+    const globals = globalThis as any
+    const keys = ['window', 'document', 'ResizeObserver']
+    const previous = keys.map(key => Object.getOwnPropertyDescriptor(globals, key))
+    ctx.after(() => {
+      for (const effect of runtime.effects) effect?.cleanup?.()
+      keys.forEach((key, i) => {
+        const descriptor = previous[i]
+        if (descriptor) Object.defineProperty(globals, key, descriptor)
+        else delete globals[key]
+      })
+      activeRuntime = null
+    })
+    render()
+    globals.window = Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 })
+    globals.document = new EventTarget()
+    globals.ResizeObserver = class {
+      constructor(callback: () => void) { resize = callback }
+      observe(el: unknown) { assert.equal(el, bubble) }
+      disconnect() { resize = undefined }
+    }
+    for (let i = 0; i < 3; i++) {
+      runtime.writes = 0
+      render()
+      assert.equal(runtime.writes, 0, 'closed rerender must not dispatch state')
+      const props = target()
+      if (props.ref) props.ref.current = anchor
+      props.onMouseEnter({ currentTarget: anchor, clientX: 720, clientY: 60 })
+      ctx.mock.timers.tick(300)
+      render()
+      assert.equal(tip().props.style.visibility, 'visible')
+      const left = tip().props.style.left
+      const before = reads
+      render()
+      assert.equal(reads, before, 'a fresh resolver alone does not trigger measurement')
+      assert.ok(resize)
+      runtime.writes = 0
+      resize()
+      assert.equal(runtime.writes, 0, 'same-size notifications must not dispatch state')
+      width += 10
+      resize()
+      render()
+      assert.notEqual(tip().props.style.left, left)
+      target().onMouseLeave()
+      render()
+      assert.equal(tip(), undefined)
+      assert.equal(resize, undefined)
+      assert.ok(target())
+    }
+    delete globals.ResizeObserver
+    target().onMouseEnter({ currentTarget: anchor, clientX: 720, clientY: 60 })
+    ctx.mock.timers.tick(300)
+    render()
+    assert.equal(tip().props.style.visibility, 'visible', 'initial measurement works without ResizeObserver')
+    target().onMouseLeave()
+    render()
+  })
 }
 
 // --------------------------------------------------------------- fixtures
@@ -302,7 +387,8 @@ test('the strip stylesheet carries the overflow contract', () => {
   const chip = CSS_TEXT.match(/\.bw-tab\{[^}]*\}/)
   assert.ok(chip, 'the .bw-tab rule is missing')
   assert.match(chip[0], /flex:0 1 auto/, 'chips size to their own title and shrink at the floor')
-  assert.match(chip[0], /min-width:\d+px/, 'chips keep a readable floor when shrinking')
+  assert.match(chip[0], /min-width:var\(--bw-tab-min,72px\)/, 'chips default to a 72px floor')
+  assert.match(chip[0], /max-width:var\(--bw-tab-max,200px\)/, 'chips default to a 200px cap')
   // Edge fades: all three scroll positions (none/left/right/both) are covered.
   assert.match(CSS_TEXT, /\.bw-tabs\[data-bw-fade-right="1"\]:not\(\[data-bw-fade-left="1"\]\)\{[^}]*mask-image:linear-gradient\(to left/, 'right fade')
   assert.match(CSS_TEXT, /\.bw-tabs\[data-bw-fade-left="1"\]:not\(\[data-bw-fade-right="1"\]\)\{[^}]*mask-image:linear-gradient\(to right/, 'left fade')

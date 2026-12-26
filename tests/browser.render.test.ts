@@ -572,6 +572,31 @@ function renderSettings(prefs: Record<string, unknown>, calls: Array<[string, un
   return deepRender(inner.type(inner.props))
 }
 
+test('tab width controls save numeric bounds and restore an empty field', () => {
+  const calls: Array<[string, unknown]> = []
+  const fields = findByClass(renderSettings({}, calls), /bw-tab-width/)
+  assert.deepEqual(fields.map(({ props: p }) => [p.min, p.defaultValue, p.max]), [[56, 72, 120], [120, 200, 480]])
+  const edit = (i: number, value: string) => {
+    const currentTarget = { value }
+    fields[i].props.onBlur({ currentTarget })
+    return currentTarget.value
+  }
+  assert.equal(edit(0, ''), '72')
+  edit(0, '62')
+  edit(1, '260')
+  assert.equal(edit(1, '999'), '480')
+  assert.deepEqual(calls, [['minTabWidth', 62], ['maxTabWidth', 260], ['maxTabWidth', 480]])
+})
+
+test('the tab strip applies saved widths and tolerates missing or malformed preferences', () => {
+  const widths = (prefs: Record<string, unknown>) =>
+    findByClass(renderStrip({ byId: {}, ids: [] }, undefined, prefs), /^bw-tabs$/)[0].props.style
+  assert.deepEqual(widths({}), { '--bw-tab-min': '72px', '--bw-tab-max': '200px' })
+  assert.deepEqual(widths({ minTabWidth: 62, maxTabWidth: 260 }), { '--bw-tab-min': '62px', '--bw-tab-max': '260px' })
+  assert.deepEqual(widths({ minTabWidth: 900, maxTabWidth: -1 }), { '--bw-tab-min': '120px', '--bw-tab-max': '120px' })
+  assert.deepEqual(widths({ minTabWidth: null, maxTabWidth: 'bad' }), widths({}))
+})
+
 test('the plugin settings page exposes the native-fallback switches', () => {
   const calls: Array<[string, unknown]> = []
   const tree = renderSettings({}, calls)

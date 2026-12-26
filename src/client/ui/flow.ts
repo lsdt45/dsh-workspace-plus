@@ -4,6 +4,7 @@ import { React, E, ui } from '../platform.ts'
 import { cls, basename, splitTitleSegs, normPath } from '../core/text.ts'
 import { autoColorFor } from '../core/appearance.ts'
 import { isBrowseOnlyPicker } from '../core/picker.ts'
+import { folderPaths } from '../core/tree.ts'
 import { messageOf } from '../host.ts'
 import { zh } from '../i18n/zh.ts'
 import { icon } from '../icons.ts'
@@ -138,7 +139,7 @@ export function BetterFlow(props: BetterFlowProps) {
   // All hooks run before any early return: the flow unmounts its dialog
   // while closed, but its hook sequence must stay stable.
   const snapshotItems = typeof useWorkspaces === 'function' ? useWorkspaces(s => s.items) : []
-  const storeFolders = typeof useStore === 'function' ? (useStore(s => s.folders) || []) : []
+  const storeFolders = folderPaths(typeof useStore === 'function' ? useStore(s => s.folders) : undefined)
   const storedSections = typeof useStore === 'function' ? (useStore(s => s.workspaceGroups) || []) : []
   const sections: FlowSection[] = React.useMemo(() => (
     Array.isArray(storedSections)

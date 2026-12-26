@@ -189,9 +189,8 @@ export const CSS_TEXT = [
   '.bw-tabs[data-bw-fade-left="1"][data-bw-fade-right="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent)}',
   // A chip sizes to its own title (browser-style): flex-grow off, so a short
   // title stays short, while max-width caps long titles and shrink floors the
-  // chip before the row scrolls. The max-width therefore is the only fixed
-  // dimension a chip has.
-  '.bw-tab{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:72px;max-width:200px;padding:5px 4px 5px 8px;border-radius:6px;color:var(--dsw-alias-label-secondary,#b6b6b6);cursor:pointer;user-select:none}',
+  // chip before the row scrolls. Both limits come from the tab settings.
+  '.bw-tab{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:var(--bw-tab-min,72px);max-width:var(--bw-tab-max,200px);padding:5px 4px 5px 8px;border-radius:6px;color:var(--dsw-alias-label-secondary,#b6b6b6);cursor:pointer;user-select:none}',
   '.bw-tab:hover{background:var(--dsw-alias-bg-layer-3,rgba(127,127,127,.08))}',
   '.bw-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#5b8def);outline-offset:-2px}',
   '.bw-tab-active{box-shadow:inset 0 -2px 0 var(--dsw-alias-brand-primary,#5b8def)}',

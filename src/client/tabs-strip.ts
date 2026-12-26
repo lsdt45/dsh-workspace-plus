@@ -23,7 +23,7 @@ import { React, E, ui } from './platform.ts'
 import { abbreviateHome, cls } from './core/text.ts'
 import { agoLabel } from './core/time.ts'
 import type { Translate } from './core/time.ts'
-import { currentSessionIdOf, sessionTitleOf } from './core/view.ts'
+import { currentSessionIdOf, sessionTitleOf, tabWidth } from './core/view.ts'
 import { StyleNode } from './ui/base.ts'
 import { IDLE_DOT, PULSE_COLORS, SessionHoverCard, StatusDot, sessionStateOf } from './rows.ts'
 import { failedTurnOf } from './core/view.ts'
@@ -203,7 +203,7 @@ function useStripOverflow(stripRef: any, deps: any[]): StripOverflow {
  * after the switch — a chip whose label or the strip's overflow controls appear
  * late shifts every later chip, and the active one must still end up visible.
  */
-function useRevealActive(stripRef: any, sessionId: string | null, tabCount: number) {
+function useRevealActive(stripRef: any, sessionId: string | null, tabCount: number, minWidth: number, maxWidth: number) {
   React.useLayoutEffect(() => {
     const reveal = () => {
       const el = stripRef.current
@@ -217,7 +217,7 @@ function useRevealActive(stripRef: any, sessionId: string | null, tabCount: numb
     if (typeof setTimeout !== 'function') return undefined
     const timer = setTimeout(reveal, 120)
     return () => clearTimeout(timer)
-  }, [sessionId, tabCount])
+  }, [sessionId, tabCount, minWidth, maxWidth])
 }
 
 /**
@@ -679,6 +679,8 @@ export function TabsStrip(props: TabsStripProps) {
   const prefs = typeof useStore === 'function' ? (useStore((s: any) => s.prefs) || {}) : {}
   const workspaceItems = typeof useWorkspaces === 'function' ? useWorkspaces((s: any) => s.items) : null
   const showTabs = prefs.showTabs !== false
+  const minWidth = tabWidth('minTabWidth', prefs.minTabWidth)
+  const maxWidth = tabWidth('maxTabWidth', prefs.maxTabWidth)
   const statusDots = prefs.statusDots !== false
   useTabsSurface(showTabs)
   useChipsAfterNav(showTabs)
@@ -721,11 +723,11 @@ export function TabsStrip(props: TabsStripProps) {
   // tracked in chipTipState below, which the delayed show() reads.
   const [hovered, setHovered] = React.useState({ id: '', cwd: '' })
   const hoverBranch = useGitBranch(hovered.cwd)
-  const overflow = useStripOverflow(stripRef, [tabs.length, sessionId, showTabs])
+  const overflow = useStripOverflow(stripRef, [tabs.length, sessionId, showTabs, minWidth, maxWidth])
   // The row is capped to the room before the window utilities; chips size to
   // their own titles and only shrink/scroll when that room runs out.
-  const roomWidth = useStripFill(barRef, [tabs.length, sessionId, showTabs])
-  useRevealActive(stripRef, sessionId, tabs.length)
+  const roomWidth = useStripFill(barRef, [tabs.length, sessionId, showTabs, minWidth, maxWidth])
+  useRevealActive(stripRef, sessionId, tabs.length, minWidth, maxWidth)
   useWheelScroll(stripRef)
   // The trigger only exists while chips are hidden; a row that suddenly fits
   // (tabs closed from the list) must not leave an anchored panel behind.
@@ -892,6 +894,7 @@ export function TabsStrip(props: TabsStripProps) {
     E('div', {
       ref: stripRef,
       className: 'bw-tabs',
+      style: { '--bw-tab-min': minWidth + 'px', '--bw-tab-max': maxWidth + 'px' },
       role: 'tablist',
       'aria-label': t('tabs.label'),
       'data-bw-tabs': String(tabs.length),

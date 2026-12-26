@@ -279,27 +279,37 @@ export function useHoverTip(options?: HoverTipOptions) {
     }
   }, [open])
 
-  // Measure the bubble once it is in the DOM, then place it beside the row:
-  // its width decides whether it fits on the right (else the left), and its
-  // height centres it on the row before the viewport clamp.
-  React.useEffect(() => {
-    if (!open) { setSize(null); return }
-    const el = bubbleRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    setSize((prev: TipSize | null) => (prev && prev.width === rect.width && prev.height === rect.height) ? prev : { width: rect.width, height: rect.height })
-  }, [open, anchor, label, content])
-
   const card = open && content !== null ? content() : null
   const text = open && card === null && label !== null
     ? (typeof label === 'function' ? label() : String(label))
     : null
+  const tag = card !== null ? 'div' : text !== null ? 'span' : null
+  // The row and tab resolvers change on every render. Follow the mounted
+  // bubble instead, including late content such as the git branch.
+  React.useEffect(() => {
+    const el = bubbleRef.current
+    if (!tag || !el) return
+    let last: TipSize | null = null
+    const measureBubble = () => {
+      if (!openRef.current || bubbleRef.current !== el) return
+      const { width, height } = el.getBoundingClientRect()
+      if (last && last.width === width && last.height === height) return
+      last = { width, height }
+      setSize(last)
+    }
+    measureBubble()
+    if (typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(measureBubble)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [tag])
+
   let bubble = null
-  if (text !== null || card !== null) {
+  if (tag) {
     const placement = anchor && size
       ? placeTip(anchor, size, { width: window.innerWidth, height: window.innerHeight }, gap, prefer)
       : { left: 0, top: 0, side: 'bottom' }
-    bubble = E(card === null ? 'span' : 'div', {
+    bubble = E(tag, {
       ref: bubbleRef,
       className: card === null ? 'bw-tip' : 'bw-tip bw-tip-card',
       'data-side': placement.side,

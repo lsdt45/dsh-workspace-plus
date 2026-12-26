@@ -1,7 +1,7 @@
 /** core/tree.js — virtual folder projection, chain compression and counting. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildSessionTree, countSessionTree, collectSessionRows, findSessionGroup, buildTree, buildWorkspaceList, countWorkspaces, materializeChain, compressTree } from '../src/client/core/tree.ts'
+import { buildSessionTree, countSessionTree, collectSessionRows, findSessionGroup, buildTree, buildWorkspaceList, countWorkspaces, materializeChain, compressTree, folderPaths } from '../src/client/core/tree.ts'
 
 const ws = (title: string, extra: Record<string, unknown> = {}) => ({ workspaceId: 'id:' + title, title, path: '/p/' + title, sessionIds: [], ...extra })
 
@@ -14,6 +14,20 @@ test('buildTree nests on "/" and derives each leaf', () => {
   assert.equal(frontend.workspaces[0].leaf, 'app')
   assert.equal(frontend.workspaces[0].folderPath, 'web/frontend')
   assert.equal(frontend.workspaces[0].title, 'web/frontend/app', 'the full title is never rewritten')
+})
+
+test('folderPaths keeps current arrays intact and ignores legacy or missing values', () => {
+  const paths = ['web/test']
+  assert.equal(folderPaths(paths), paths)
+  for (const value of [{ ws: {}, sess: {} }, null, undefined, 'web/test']) {
+    assert.deepEqual(folderPaths(value), [])
+  }
+})
+
+test('buildTree ignores legacy dsh-better-workspace folders and preserves title-derived paths', () => {
+  const legacy = JSON.parse('{"folders":{"ws":{},"sess":{}}}')
+  const items = [ws('web/app'), ws('solo')]
+  assert.deepEqual(buildTree(items, legacy.folders, undefined), buildTree(items, [], undefined))
 })
 
 test('buildTree materializes explicit empty folders', () => {
@@ -71,6 +85,21 @@ test('buildSessionTree keeps an automatic title on one flat row', () => {
   assert.deepEqual(tree.groups.map((group) => group.name), ['项目'])
   assert.deepEqual(tree.sessions.map((row) => row.leaf), ['修复 a/b 的报错'])
   assert.deepEqual(collectSessionRows(tree).map((row) => row.leaf).sort(), ['修复 a/b 的报错', '前端'])
+})
+
+test('materializeChain names folder rows with multiple workspaces', () => {
+  const tree = buildTree([ws('parent/one'), ws('parent/two')], [], undefined)
+  const display = materializeChain(compressTree(tree.folders[0]))
+  assert.equal(display.kind, 'folder')
+  assert.equal(display.name, 'parent')
+})
+
+test('compressed folder labels are relative while expansion paths stay absolute', () => {
+  const tree = buildTree([ws('a/X'), ws('a/b/c/one'), ws('a/b/c/two')], [], undefined)
+  const display = materializeChain(compressTree(tree.folders[0]))
+  const child = display.folders[0]
+  assert.equal(child.name, 'b/c')
+  assert.equal(child.path, 'a/b/c')
 })
 
 test('compressTree merges a single-child chain into one workspace row', () => {

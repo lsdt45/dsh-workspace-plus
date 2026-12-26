@@ -164,6 +164,8 @@
     "settings.expand": "\u5C55\u5F00",
     "settings.collapse": "\u6536\u8D77",
     "settings.showTabs": "\u5C55\u793A\u4F1A\u8BDD\u6807\u7B7E\u9875",
+    "settings.minTabWidth": "\u6807\u7B7E\u9875\u6700\u5C0F\u5BBD\u5EA6",
+    "settings.maxTabWidth": "\u6807\u7B7E\u9875\u6700\u5927\u5BBD\u5EA6",
     "settings.showTabs.hint": "\u5728\u5BF9\u8BDD\u9876\u680F\u663E\u793A\u4F1A\u8BDD\u6807\u7B7E\u9875;\u5173\u95ED\u540E\u9690\u85CF\u6807\u7B7E\u6761,\u9876\u680F\u8FD8\u539F\u4E3A\u5BBF\u4E3B\u539F\u751F\u5E03\u5C40(\u4F1A\u8BDD\u6807\u9898\u4E0E\u64CD\u4F5C\u533A\u56DE\u5230\u539F\u4F4D\u7F6E)\u3002",
     "settings.newTabOnClick": "\u70B9\u51FB\u4F1A\u8BDD\u5373\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00",
     "settings.newTabOnClick.hint": "\u9ED8\u8BA4\u5F00\u542F:\u70B9\u51FB\u5DE6\u4FA7\u4F1A\u8BDD\u603B\u662F\u65B0\u5F00\u4E00\u4E2A\u6807\u7B7E\u9875,\u4E0D\u4F1A\u9876\u6389\u6B63\u5728\u770B\u7684\u9875\u9762;\u5173\u95ED\u540E\u6062\u590D\u300C\u66FF\u6362\u5F53\u524D\u6807\u7B7E\u300D\u7684\u65E7\u884C\u4E3A\u3002\u4E24\u79CD\u65B9\u5F0F\u4E0B Shift + \u70B9\u51FB\u90FD\u53CD\u8F6C\u624B\u52BF\u2014\u2014\u5F00\u7740\u65F6 Shift+\u70B9\u51FB\u66FF\u6362\u5F53\u524D\u6807\u7B7E,\u5173\u6389\u65F6 Shift+\u70B9\u51FB\u65B0\u5F00\u6807\u7B7E\u3002",
@@ -422,6 +424,8 @@
     "settings.expand": "Expand",
     "settings.collapse": "Collapse",
     "settings.showTabs": "Show session tabs",
+    "settings.minTabWidth": "Minimum tab width",
+    "settings.maxTabWidth": "Maximum tab width",
     "settings.showTabs.hint": "Draw the session tab strip in the conversation header; turning it off hides the strip and restores the shell's native header layout (the session title and actions return to their original spots).",
     "settings.newTabOnClick": "Open sidebar clicks in a new tab",
     "settings.newTabOnClick.hint": "On by default: clicking a sidebar session always opens its own tab, so it never throws away the page you are reading. Turn it off to restore replace-in-place. Shift+click inverts the gesture either way: replace while this is on, open a new tab while it is off.",
@@ -633,6 +637,15 @@
   var ARCHIVED_FILTERS = ["hide", "show", "only"];
   var DENSITY_MODES = ["comfortable", "compact", "dense"];
   var SESSION_LIMIT_CHOICES = [5, 10, 20, 0];
+  var TAB_WIDTHS = {
+    minTabWidth: { min: 56, max: 120, fallback: 72 },
+    maxTabWidth: { min: 120, max: 480, fallback: 200 }
+  };
+  function tabWidth(key, value) {
+    const { min, max, fallback } = TAB_WIDTHS[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(value)));
+  }
   var densityOf = (prefs) => {
     const value = (prefs || {}).density;
     return DENSITY_MODES.includes(value) ? value : "comfortable";
@@ -788,6 +801,9 @@
     }
     return null;
   };
+  function folderPaths(value) {
+    return Array.isArray(value) ? value : [];
+  }
   function buildTree(items, explicitFolders, recency) {
     const root = { path: "", name: "", folders: [], workspaces: [] };
     const byPath = /* @__PURE__ */ new Map([["", root]]);
@@ -806,7 +822,7 @@
       }
       return node;
     };
-    for (const folder of explicitFolders || []) {
+    for (const folder of folderPaths(explicitFolders)) {
       const segs = splitTitleSegs(normPath(folder));
       if (segs.length > 0) ensure(segs);
     }
@@ -860,7 +876,7 @@
     },
     folders: [],
     workspaces: []
-  } : { kind: "folder", path: chain.path, segs: chain.segs, folders: chain.folders, workspaces: chain.workspaces };
+  } : { ...chain, name: chain.segs.join("/") };
   function compressTree(node) {
     const folders = (node.folders || []).map(compressTree);
     const workspaces = node.workspaces || [];
@@ -1586,9 +1602,8 @@
     '.bw-tabs[data-bw-fade-left="1"][data-bw-fade-right="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent)}',
     // A chip sizes to its own title (browser-style): flex-grow off, so a short
     // title stays short, while max-width caps long titles and shrink floors the
-    // chip before the row scrolls. The max-width therefore is the only fixed
-    // dimension a chip has.
-    ".bw-tab{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:72px;max-width:200px;padding:5px 4px 5px 8px;border-radius:6px;color:var(--dsw-alias-label-secondary,#b6b6b6);cursor:pointer;user-select:none}",
+    // chip before the row scrolls. Both limits come from the tab settings.
+    ".bw-tab{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:var(--bw-tab-min,72px);max-width:var(--bw-tab-max,200px);padding:5px 4px 5px 8px;border-radius:6px;color:var(--dsw-alias-label-secondary,#b6b6b6);cursor:pointer;user-select:none}",
     ".bw-tab:hover{background:var(--dsw-alias-bg-layer-3,rgba(127,127,127,.08))}",
     ".bw-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#5b8def);outline-offset:-2px}",
     ".bw-tab-active{box-shadow:inset 0 -2px 0 var(--dsw-alias-brand-primary,#5b8def)}",
@@ -3489,22 +3504,30 @@
         window.removeEventListener("blur", hide);
       };
     }, [open]);
-    React.useEffect(() => {
-      if (!open) {
-        setSize(null);
-        return;
-      }
-      const el = bubbleRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setSize((prev) => prev && prev.width === rect.width && prev.height === rect.height ? prev : { width: rect.width, height: rect.height });
-    }, [open, anchor, label, content]);
     const card = open && content !== null ? content() : null;
     const text = open && card === null && label !== null ? typeof label === "function" ? label() : String(label) : null;
+    const tag = card !== null ? "div" : text !== null ? "span" : null;
+    React.useEffect(() => {
+      const el = bubbleRef.current;
+      if (!tag || !el) return;
+      let last = null;
+      const measureBubble = () => {
+        if (!openRef.current || bubbleRef.current !== el) return;
+        const { width, height } = el.getBoundingClientRect();
+        if (last && last.width === width && last.height === height) return;
+        last = { width, height };
+        setSize(last);
+      };
+      measureBubble();
+      if (typeof ResizeObserver !== "function") return;
+      const observer = new ResizeObserver(measureBubble);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [tag]);
     let bubble = null;
-    if (text !== null || card !== null) {
+    if (tag) {
       const placement = anchor && size ? placeTip(anchor, size, { width: window.innerWidth, height: window.innerHeight }, gap, prefer) : { left: 0, top: 0, side: "bottom" };
-      bubble = E(card === null ? "span" : "div", {
+      bubble = E(tag, {
         ref: bubbleRef,
         className: card === null ? "bw-tip" : "bw-tip bw-tip-card",
         "data-side": placement.side,
@@ -5421,7 +5444,7 @@
     }, []);
     return state2;
   }
-  function useRevealActive(stripRef, sessionId, tabCount) {
+  function useRevealActive(stripRef, sessionId, tabCount, minWidth, maxWidth) {
     React.useLayoutEffect(() => {
       const reveal = () => {
         const el = stripRef.current;
@@ -5435,7 +5458,7 @@
       if (typeof setTimeout !== "function") return void 0;
       const timer = setTimeout(reveal, 120);
       return () => clearTimeout(timer);
-    }, [sessionId, tabCount]);
+    }, [sessionId, tabCount, minWidth, maxWidth]);
   }
   function useWheelScroll(stripRef) {
     React.useEffect(() => {
@@ -5760,6 +5783,8 @@
     const prefs = typeof useStore === "function" ? useStore((s) => s.prefs) || {} : {};
     const workspaceItems = typeof useWorkspaces === "function" ? useWorkspaces((s) => s.items) : null;
     const showTabs = prefs.showTabs !== false;
+    const minWidth = tabWidth("minTabWidth", prefs.minTabWidth);
+    const maxWidth = tabWidth("maxTabWidth", prefs.maxTabWidth);
     const statusDots = prefs.statusDots !== false;
     useTabsSurface(showTabs);
     useChipsAfterNav(showTabs);
@@ -5784,9 +5809,9 @@
     const [menuOpen, setMenuOpen] = React.useState(false);
     const [hovered, setHovered] = React.useState({ id: "", cwd: "" });
     const hoverBranch = useGitBranch(hovered.cwd);
-    const overflow = useStripOverflow(stripRef, [tabs.length, sessionId, showTabs]);
-    const roomWidth = useStripFill(barRef, [tabs.length, sessionId, showTabs]);
-    useRevealActive(stripRef, sessionId, tabs.length);
+    const overflow = useStripOverflow(stripRef, [tabs.length, sessionId, showTabs, minWidth, maxWidth]);
+    const roomWidth = useStripFill(barRef, [tabs.length, sessionId, showTabs, minWidth, maxWidth]);
+    useRevealActive(stripRef, sessionId, tabs.length, minWidth, maxWidth);
     useWheelScroll(stripRef);
     React.useEffect(() => {
       if (menuOpen && !overflow.overflowing) setMenuOpen(false);
@@ -5929,6 +5954,7 @@
         {
           ref: stripRef,
           className: "bw-tabs",
+          style: { "--bw-tab-min": minWidth + "px", "--bw-tab-max": maxWidth + "px" },
           role: "tablist",
           "aria-label": t("tabs.label"),
           "data-bw-tabs": String(tabs.length),
@@ -6616,7 +6642,7 @@
     const officialRef = React.useRef(readOfficialFlow);
     officialRef.current = readOfficialFlow;
     const snapshotItems = typeof useWorkspaces === "function" ? useWorkspaces((s) => s.items) : [];
-    const storeFolders = typeof useStore === "function" ? useStore((s) => s.folders) || [] : [];
+    const storeFolders = folderPaths(typeof useStore === "function" ? useStore((s) => s.folders) : void 0);
     const storedSections = typeof useStore === "function" ? useStore((s) => s.workspaceGroups) || [] : [];
     const sections = React.useMemo(() => Array.isArray(storedSections) ? storedSections.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh")) : [], [storedSections]);
     const canAssignSection = !!(actions && typeof actions.assignWorkspaceGroup === "function");
@@ -7874,8 +7900,37 @@
         }, t(key)))
       )
     );
+    const widthRow = (key) => {
+      const { min, max } = TAB_WIDTHS[key];
+      const width = tabWidth(key, prefs[key]);
+      return E(
+        "label",
+        { className: "bw-setting-row", style: { marginTop: 10, alignItems: "center" } },
+        E("span", { className: "bw-setting-label" }, t("settings." + key) + " (" + min + "\u2013" + max + " px)"),
+        E("input", {
+          key: key + width,
+          type: "number",
+          min,
+          max,
+          step: 1,
+          defaultValue: width,
+          className: "bw-input bw-tab-width",
+          style: { width: 80 },
+          onKeyDown: (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          },
+          onBlur: ({ currentTarget }) => {
+            const next = currentTarget.value === "" ? width : tabWidth(key, Number(currentTarget.value));
+            currentTarget.value = String(next);
+            if (next !== width) actions.setPref(key, next);
+          }
+        })
+      );
+    };
     const switches = [
-      ["showTabs", prefs.showTabs !== false],
       // The click gesture: on (default) a sidebar click opens a new tab, off it
       // replaces the current one. Shift always means the other gesture.
       ["newTabOnClick", prefs.newTabOnClick !== false],
@@ -7909,7 +7964,10 @@
       "div",
       { className: "bw-settings" },
       StyleNode(),
-      ...switches.flatMap(switchRow),
+      ...switchRow(["showTabs", prefs.showTabs !== false], 0),
+      widthRow("minTabWidth"),
+      widthRow("maxTabWidth"),
+      ...switches.flatMap((entry, i) => switchRow(entry, i + 1)),
       // B10: row density. Three tiers, applied as one class on the sidebar root.
       choices("settings.density", DENSITY_MODES.map((mode) => [mode, "settings.density." + mode]), density, (mode) => actions.setPref("density", mode)),
       E("div", { className: "bw-hint" }, t("settings.density.hint")),
@@ -8002,7 +8060,7 @@
         }
         const pending = useSessionPendingInteraction ? useSessionPendingInteraction((s) => s) : null;
         const storeTabs = useStore ? useStore((s) => s.tabs) || [] : [];
-        const storeFolders = useStore ? useStore((s) => s.folders) || [] : [];
+        const storeFolders = folderPaths(useStore?.((s) => s.folders));
         const workspaceGroups = useStore ? useStore((s) => s.workspaceGroups) || [] : [];
         const workspaceGroupById = useStore ? useStore((s) => s.workspaceGroupById) || {} : {};
         const sessionSectionById = useStore ? useStore((s) => s.sessionSectionById) || {} : {};

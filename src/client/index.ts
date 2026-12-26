@@ -43,7 +43,7 @@ import { en } from './i18n/en.ts'
 import { cls, basename, splitPlainSegs, splitTitleSegs, normPath } from './core/text.ts'
 import { bucketOf, BUCKET_ORDER, timeLabel } from './core/time.ts'
 import { VIEW_MODES, ARCHIVED_FILTERS, viewStateOf, sessionVisible, orderRows, pendingKindOf, sessionTitleOf, hasActiveScheduleOf, subagentRunningCounts, archivedFilterOf, densityOf, currentSessionIdOf } from './core/view.ts'
-import { buildSessionTree, countSessionTree, collectSessionRows, findSessionGroup, buildTree, buildWorkspaceList, countWorkspaces, materializeChain, compressTree } from './core/tree.ts'
+import { buildSessionTree, countSessionTree, collectSessionRows, findSessionGroup, buildTree, buildWorkspaceList, countWorkspaces, materializeChain, compressTree, folderPaths } from './core/tree.ts'
 import { messageOf, SESSION_DELETE_ROUTE, checkSessionDelete, deleteSessionRecord, writeClipboardText, openSessionDirectory, requestTitleSources } from './host.ts'
 import { mergeTitleSources, pendingTitleSourceIds, staleTitleIds, titleTextOf, userTitleIdsOf } from './core/title-source.ts'
 import type { TitleSourceAnswer } from './core/title-source.ts'
@@ -209,7 +209,7 @@ window.__ModuleLoader__.load({
       }
       const pending = useSessionPendingInteraction ? useSessionPendingInteraction(s => s) : null
       const storeTabs = useStore ? (useStore(s => s.tabs) || []) : []
-      const storeFolders = useStore ? (useStore(s => s.folders) || []) : []
+      const storeFolders = folderPaths(useStore?.(s => s.folders))
       const workspaceGroups = useStore ? (useStore(s => s.workspaceGroups) || []) : []
       const workspaceGroupById = useStore ? (useStore(s => s.workspaceGroupById) || {}) : {}
       const sessionSectionById = useStore ? (useStore(s => s.sessionSectionById) || {}) : {}

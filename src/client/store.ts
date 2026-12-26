@@ -31,6 +31,8 @@ export interface StoredStyling {
 /** Persisted on/off and view preferences (unknown keys from older versions tolerated). */
 export interface ViewPrefs {
   showTabs?: boolean
+  minTabWidth?: number
+  maxTabWidth?: number
   statusDots?: boolean
   compactChains?: boolean
   statusPulse?: boolean

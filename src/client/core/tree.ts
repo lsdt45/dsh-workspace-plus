@@ -131,6 +131,11 @@ export interface FolderNode {
   updatedAt?: number
 }
 
+// dsh-better-workspace shared our storage key but persisted { ws, sess }.
+export function folderPaths(value: unknown): readonly string[] {
+  return Array.isArray(value) ? value : []
+}
+
 /**
  * Build the folder tree. Folders are virtual: they exist where workspace
  * titles contain "/", plus the explicit empty folders the user created.
@@ -161,7 +166,7 @@ export function buildTree(
     }
     return node
   }
-  for (const folder of explicitFolders || []) {
+  for (const folder of folderPaths(explicitFolders)) {
     const segs = splitTitleSegs(normPath(folder))
     if (segs.length > 0) ensure(segs)
   }
@@ -225,6 +230,7 @@ export const countWorkspaces = (node: CountableNode): number =>
 export interface ChainNode {
   kind: 'ws' | 'folder'
   path: string
+  name?: string
   segs: string[]
   pure?: string
   workspace?: WorkspaceRow
@@ -247,7 +253,7 @@ export const materializeChain = (chain: ChainNode): ChainNode => chain.kind === 
     folders: [],
     workspaces: [],
   }
-  : { kind: 'folder', path: chain.path, segs: chain.segs, folders: chain.folders, workspaces: chain.workspaces }
+  : { ...chain, name: chain.segs.join('/') }
 
 /**
  * VS Code-style single-child chain compression (preference-controlled):

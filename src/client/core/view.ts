@@ -13,6 +13,17 @@ export type DensityMode = (typeof DENSITY_MODES)[number]
 /** The three tier widths the "sessions per workspace" control offers (0 = all). */
 export const SESSION_LIMIT_CHOICES = [5, 10, 20, 0] as const
 
+export const TAB_WIDTHS = {
+  minTabWidth: { min: 56, max: 120, fallback: 72 },
+  maxTabWidth: { min: 120, max: 480, fallback: 200 },
+} as const
+
+export function tabWidth(key: keyof typeof TAB_WIDTHS, value: unknown): number {
+  const { min, max, fallback } = TAB_WIDTHS[key]
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.max(min, Math.min(max, Math.round(value)))
+}
+
 /**
  * Row density from prefs. Older states answer 'comfortable', which is the
  * layout the plugin shipped before the setting existed.

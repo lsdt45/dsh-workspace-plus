@@ -2,7 +2,7 @@
 
 import { E } from './platform.ts'
 import { cls } from './core/text.ts'
-import { VIEW_MODES, ARCHIVED_FILTERS, DENSITY_MODES, SESSION_LIMIT_CHOICES, viewStateOf, densityOf } from './core/view.ts'
+import { VIEW_MODES, ARCHIVED_FILTERS, DENSITY_MODES, SESSION_LIMIT_CHOICES, TAB_WIDTHS, tabWidth, viewStateOf, densityOf } from './core/view.ts'
 import { StyleNode } from './ui/base.ts'
 import type { ViewPrefs } from './core/view.ts'
 import type { Translate } from './core/time.ts'
@@ -51,10 +51,26 @@ export function BetterWorkspaceSettings({ useStore, actions, t }: BetterWorkspac
       }, t(key))),
     ),
   )
-  // Every on/off preference is one switch + hint pair; the first two are the
-  // "restore the host-native UI" escape hatches (tab strip, plugin-drawn dots).
+  const widthRow = (key: keyof typeof TAB_WIDTHS) => {
+    const { min, max } = TAB_WIDTHS[key]
+    const width = tabWidth(key, prefs[key])
+    return E('label', { className: 'bw-setting-row', style: { marginTop: 10, alignItems: 'center' } },
+      E('span', { className: 'bw-setting-label' }, t('settings.' + key) + ' (' + min + '–' + max + ' px)'),
+      E('input', {
+        key: key + width, type: 'number', min, max, step: 1, defaultValue: width,
+        className: 'bw-input bw-tab-width', style: { width: 80 },
+        onKeyDown: (e: any) => {
+          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+        },
+        onBlur: ({ currentTarget }: { currentTarget: HTMLInputElement }) => {
+          const next = currentTarget.value === '' ? width : tabWidth(key, Number(currentTarget.value))
+          currentTarget.value = String(next)
+          if (next !== width) actions.setPref(key, next)
+        },
+      }),
+    )
+  }
   const switches: Array<[string, boolean]> = [
-    ['showTabs', prefs.showTabs !== false],
     // The click gesture: on (default) a sidebar click opens a new tab, off it
     // replaces the current one. Shift always means the other gesture.
     ['newTabOnClick', prefs.newTabOnClick !== false],
@@ -82,7 +98,10 @@ export function BetterWorkspaceSettings({ useStore, actions, t }: BetterWorkspac
   ]
   return E('div', { className: 'bw-settings' },
     StyleNode(),
-    ...switches.flatMap(switchRow),
+    ...switchRow(['showTabs', prefs.showTabs !== false], 0),
+    widthRow('minTabWidth'),
+    widthRow('maxTabWidth'),
+    ...switches.flatMap((entry, i) => switchRow(entry, i + 1)),
     // B10: row density. Three tiers, applied as one class on the sidebar root.
     choices('settings.density', DENSITY_MODES.map(mode => [mode, 'settings.density.' + mode]), density, mode => actions.setPref('density', mode)),
     E('div', { className: 'bw-hint' }, t('settings.density.hint')),

@@ -620,6 +620,7 @@ export function SessionRow({ node, depth, current, onOpen, onContextMenu, onMenu
   const row = E('div', {
     className: cls('bw-row', 'bw-session-row', node.archived && 'bw-session-row-archived', current && 'bw-row-current', pinned && 'bw-session-row-pinned', workspaceTag && !tagOnHover && 'bw-tray-row', dropHalf === 'before' && 'bw-drop-before', dropHalf === 'after' && 'bw-drop-after'),
     'data-bw-context': 'session',
+    'data-bw-session-id': node.id,
     // Read by the shipped AnimatedRows (FLIP) — a row without the attribute is
     // simply not animated.
     'data-row-key': rowKey,

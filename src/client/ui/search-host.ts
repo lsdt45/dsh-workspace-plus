@@ -9,7 +9,7 @@
  */
 
 import { React } from '../platform.ts'
-import type { SearchCandidate, SearchCommand, SearchContentItem, SearchHit } from '../core/search.ts'
+import type { SearchCandidate, SearchCommand, SearchContentItem, SearchHit, SearchPaletteItem } from '../core/search.ts'
 import type { Translate } from '../core/time.ts'
 
 /** One Host content-search page the overlay understands. */
@@ -31,8 +31,18 @@ export interface SearchHostState {
   openSession: ((sessionId: string) => void) | null
   /** Settings / quick actions the panel offers alongside session hits. */
   commands: ReadonlyArray<SearchCommand>
+  /** Multi-entity palette items (projects, plugins, skills, shortcuts). */
+  paletteItems: ReadonlyArray<SearchPaletteItem>
+  /** Quick actions shown in the empty-query state under "Actions". */
+  quickActions: ReadonlyArray<SearchCommand>
   /** Open a session at one matched passage (best effort; see ui/search-jump). */
   onJump: ((sessionId: string, hit: SearchHit, query: string) => void) | null
+  /** Restore an archived session in place without closing the panel. */
+  onUnarchive: ((sessionId: string) => void | Promise<void>) | null
+  /** Whether the user has permission to unarchive the given session. */
+  canUnarchive: ((sessionId: string) => boolean) | null
+  /** Notify the host/sidebar when the user tries to open an archived row. */
+  onArchivedNotice: ((sessionId: string) => void) | null
   t: Translate | null
 }
 
@@ -45,7 +55,12 @@ const initial: SearchHostState = {
   setContentEnabled: null,
   openSession: null,
   commands: [],
+  paletteItems: [],
+  quickActions: [],
   onJump: null,
+  onUnarchive: null,
+  canUnarchive: null,
+  onArchivedNotice: null,
   t: null,
 }
 let state: SearchHostState = initial

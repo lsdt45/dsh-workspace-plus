@@ -120,8 +120,8 @@ test('isContentQueryReady needs two code points and ignores surrounding blanks',
   assert.equal(isContentQueryReady(' a '), false)
   assert.equal(isContentQueryReady('ab'), true)
   assert.equal(isContentQueryReady('git'), true)
-  // A CJK character is one code point, so a single character stays local.
-  assert.equal(isContentQueryReady('模'), false)
+  // A single CJK character is a complete word (#22) and is ready for content search.
+  assert.equal(isContentQueryReady('模'), true)
   assert.equal(isContentQueryReady('模型'), true)
 })
 
@@ -229,4 +229,60 @@ test('matchCommands matches labels and keywords and honours the cap', () => {
   assert.deepEqual(matchCommands(commands, 'refr', 5).map((command) => command.id), ['refresh'])
   assert.deepEqual(matchCommands(commands, '', 5), [], 'an empty query is not a command search')
   assert.deepEqual(matchCommands(commands, 'density', 1).map((command) => command.id), ['dense'], 'the cap keeps the first matches')
+})
+
+test('#8/#10/#14/#15/#17/#18/#19/#20 official local search parity matrix', () => {
+  const parityList = {
+    ids: ['w1', 'w2', 'a7b9', 'ws-hier', 'orphan', 'refactor', 'side-1', 'sub-1', 'branch-1'],
+    byId: {
+      w1: { id: 'w1', title: 'Weekly sync notes', updatedAt: 2000 },
+      w2: { id: 'w2', title: 'Sync dashboard', updatedAt: 1000 },
+      a7b9: { id: 'a7b9', title: 'Café ＡＢＣ', updatedAt: 1500 },
+      'ws-hier': { id: 'ws-hier', title: 'Landing page', updatedAt: 1200 },
+      orphan: { id: 'orphan', title: 'Inbox', cwd: '/Users/dev/projectX/', updatedAt: 1100 },
+      refactor: { id: 'refactor', title: 'Refactor build', updatedAt: 1050 },
+      'side-1': { id: 'side-1', title: 'SideNote', origin: 'side', updatedAt: 3000 },
+      'sub-1': { id: 'sub-1', title: 'ChildNote', origin: 'subagent', updatedAt: 3000 },
+      'branch-1': { id: 'branch-1', title: 'BranchNote', origin: 'rewind', updatedAt: 3000 },
+    },
+  }
+  const rows = searchCandidates(parityList, (id) => {
+    if (id === 'w1' || id === 'w2') return 'ops'
+    if (id === 'ws-hier') return '前端'
+    return ''
+  }).map((row) => row.id === 'ws-hier' ? { ...row, workspaceFull: 'web/前端' } : row)
+
+  // #10 origin filtering: side & subagent excluded, rewind branch kept.
+  assert.deepEqual(localSearch(rows, 'SideNote'), [])
+  assert.deepEqual(localSearch(rows, 'ChildNote'), [])
+  assert.deepEqual(localSearch(rows, 'BranchNote').map((r) => r.id), ['branch-1'])
+
+  // #20 relevance ranking: older prefix match beats newer substring match.
+  assert.deepEqual(localSearch(rows, 'sync').map((r) => r.id), ['w2', 'w1'])
+
+  // #17 word-start fuzzy subsequence: wksn hits Weekly sync notes, fab does NOT match Refactor build.
+  assert.deepEqual(localSearch(rows, 'wksn').map((r) => r.id), ['w1'])
+  assert.deepEqual(localSearch(rows, 'fab'), [])
+
+  // #18 multi-term cross-field AND.
+  assert.deepEqual(localSearch(rows, 'ops weekly').map((r) => r.id), ['w1'])
+  assert.deepEqual(localSearch(rows, 'ops missing'), [])
+
+  // #15 session ID contiguous substring only.
+  assert.deepEqual(localSearch(rows, '7B9').map((r) => r.id), ['a7b9'])
+  assert.deepEqual(localSearch(rows, '79'), [])
+
+  // #19 diacritic & width folding.
+  assert.deepEqual(localSearch(rows, 'cafe').map((r) => r.id), ['a7b9'])
+  assert.deepEqual(localSearch(rows, 'abc').map((r) => r.id), ['a7b9'])
+
+  // #14 full hierarchical workspace name and unassigned cwd leaf.
+  assert.deepEqual(localSearch(rows, 'web').map((r) => r.id), ['ws-hier'])
+  assert.deepEqual(localSearch(rows, '前端').map((r) => r.id), ['ws-hier'])
+  assert.deepEqual(localSearch(rows, 'projectX').map((r) => r.id), ['orphan'])
+
+  // #8 NUL removal & 500 UTF-16 clamp without splitting surrogate pairs.
+  assert.equal(normalizeQuery('  a\0b  '), 'ab')
+  const clamped = normalizeQuery('a'.repeat(499) + '😀')
+  assert.equal(clamped.length, 499)
 })

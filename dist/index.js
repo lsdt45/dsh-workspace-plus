@@ -137,7 +137,8 @@ import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import * as zlib from "node:zlib";
 var MAX_DOCUMENT_CHARS = 2e4;
-var REFRESH_INTERVAL_MS = 3e4;
+var CHUNK_OVERLAP_CHARS = 128;
+var REFRESH_INTERVAL_MS = 5e3;
 var YIELD_EVERY = 4;
 var SEARCH_SCAN_BATCH = 400;
 var SEARCH_SCAN_MAX = 4e3;
@@ -239,7 +240,12 @@ function contentText(parts) {
   for (const part of parts) {
     if (part === null || typeof part !== "object") continue;
     const typed = part;
-    if (typeof typed.text === "string" && typed.text !== "" && (typed.type === "text" || typed.type === "input-text")) chunks.push(typed.text);
+    if (typeof typed.text === "string" && typed.text !== "" && (typed.type === "text" || typed.type === "input-text")) {
+      chunks.push(typed.text);
+    } else if (typed.type === "tool-call") {
+      if (typeof typed.name === "string" && typed.name.trim() !== "") chunks.push(typed.name.trim());
+      if (typeof typed.arguments === "string" && typed.arguments.trim() !== "") chunks.push(typed.arguments.trim());
+    }
   }
   return chunks.join("\n");
 }
@@ -258,11 +264,40 @@ function documentOfRecord(record) {
   }
   return null;
 }
+function currentSurfaceSeqs(records) {
+  let usesSurface = false;
+  const nodes = [];
+  for (const record of records) {
+    if (record === null || typeof record !== "object") continue;
+    const typed = record;
+    const op = typed.surfaceOp;
+    if (op === void 0) continue;
+    usesSurface = true;
+    const seq = Number.isInteger(typed.seq) ? Number(typed.seq) : null;
+    if (seq === null) continue;
+    if (op === "append") {
+      nodes.push(seq);
+      continue;
+    }
+    if (typeof op === "object" && op !== null && op.op === "replace") {
+      const startSeq = Number(op.startSeq);
+      const endSeq = Number(op.endSeq);
+      const startIdx = nodes.indexOf(startSeq);
+      const endIdx = nodes.indexOf(endSeq);
+      if (startIdx >= 0 && endIdx >= startIdx) {
+        nodes.splice(startIdx, endIdx - startIdx + 1, seq);
+      } else {
+        nodes.push(seq);
+      }
+    }
+  }
+  return usesSurface ? new Set(nodes) : null;
+}
 function extractSession(path) {
   const raw = readFileSync(path);
   const text = path.endsWith(".zstd") ? decodeZstdContainer(raw) : raw.toString("utf8");
   let sessionId = "";
-  const documents = [];
+  const parsed = [];
   for (const line of text.split("\n")) {
     if (line === "") continue;
     let record;
@@ -271,14 +306,28 @@ function extractSession(path) {
     } catch {
       continue;
     }
+    parsed.push(record);
     if (sessionId === "" && record !== null && typeof record === "object") {
       const header = record;
       if (header.type === "session" && typeof header.id === "string" && header.id !== "") sessionId = header.id;
     }
+  }
+  const currentSeqs = currentSurfaceSeqs(parsed);
+  const documents = [];
+  for (const record of parsed) {
     const document = documentOfRecord(record);
     if (document === null) continue;
-    const body = document.text.length > MAX_DOCUMENT_CHARS ? document.text.slice(0, MAX_DOCUMENT_CHARS) : document.text;
-    documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(body) });
+    if (currentSeqs !== null && !currentSeqs.has(document.seq)) continue;
+    if (document.text.length <= MAX_DOCUMENT_CHARS) {
+      documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(document.text) });
+    } else {
+      const step = MAX_DOCUMENT_CHARS - CHUNK_OVERLAP_CHARS;
+      for (let start = 0; start < document.text.length && documents.length < 2e4; start += step) {
+        const slice = document.text.slice(start, start + MAX_DOCUMENT_CHARS);
+        documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(slice) });
+        if (start + MAX_DOCUMENT_CHARS >= document.text.length) break;
+      }
+    }
     if (documents.length >= 2e4) break;
   }
   if (sessionId === "") sessionId = basename(dirname(path));
@@ -336,7 +385,7 @@ function collectStoredLogs(sessionsRoot) {
   logs.sort((left, right) => left.path.localeCompare(right.path));
   return logs;
 }
-var SCHEMA_VERSION = "2";
+var SCHEMA_VERSION = "3";
 function openDatabase(path) {
   const require2 = createRequire(import.meta.url);
   const sqlite = require2("node:sqlite");
@@ -489,7 +538,7 @@ function createSessionSearchIndex(options) {
     const pending = buildPromise;
     if (pending !== null) await pending;
   };
-  const search = (query, limit) => {
+  const search = (query, limit, allowedSessionIds) => {
     const capped = Math.max(1, Math.min(50, Math.trunc(limit) || 20));
     if (state === "failed") return { state: "failed", message: error ?? "content index failed" };
     if (state !== "ready" || db === null) {
@@ -497,6 +546,7 @@ function createSessionSearchIndex(options) {
       return { state: "building", progress: progress() };
     }
     if (builtAt !== null && now() - builtAt > REFRESH_INTERVAL_MS && buildPromise === null) kick();
+    if (allowedSessionIds !== void 0 && allowedSessionIds.size === 0) return { state: "ready", items: [], hasMore: false };
     const expression = queryExpression(query);
     if (expression === "") return { state: "ready", items: [], hasMore: false };
     try {
@@ -516,6 +566,7 @@ function createSessionSearchIndex(options) {
           const sessionId = String(row.session_id);
           if (seenSessions.has(sessionId)) continue;
           seenSessions.add(sessionId);
+          if (allowedSessionIds !== void 0 && !allowedSessionIds.has(sessionId)) continue;
           sessionIds.push(sessionId);
           if (sessionIds.length >= capped) break;
         }
@@ -909,6 +960,63 @@ function resolveSessionsRoot(ctx) {
   const home = process.env.DSH_HOME && process.env.DSH_HOME !== "" ? process.env.DSH_HOME : join2(homedir(), ".dsh");
   return resolve(home, "sessions");
 }
+var SEARCH_QUERY_MAX_UNITS = 500;
+function sanitizeSearchQuery(raw) {
+  const cleaned = String(raw ?? "").replace(/\0/g, "").trim();
+  if (cleaned.length <= SEARCH_QUERY_MAX_UNITS) return cleaned;
+  const cut = cleaned.charCodeAt(SEARCH_QUERY_MAX_UNITS - 1);
+  const end = cut >= 55296 && cut <= 56319 ? SEARCH_QUERY_MAX_UNITS - 1 : SEARCH_QUERY_MAX_UNITS;
+  return cleaned.slice(0, end).trim();
+}
+function isVisiblePrimaryHeader(header) {
+  if (!header || typeof header.id !== "string" || header.id === "") return false;
+  if (header.cwd === void 0) return false;
+  if (header.origin === "subagent" || header.origin === "side") return false;
+  return true;
+}
+async function resolveVisibleSessionIds(ctx) {
+  const queryProvider = ctx.get("sessionQuery");
+  if (queryProvider && typeof queryProvider.listSessions === "function") {
+    try {
+      const visible = await queryProvider.listSessions();
+      if (Array.isArray(visible)) {
+        const ids2 = /* @__PURE__ */ new Set();
+        for (const record of visible) {
+          const header = record?.header ?? record;
+          if (isVisiblePrimaryHeader(header)) ids2.add(header.id);
+        }
+        return ids2;
+      }
+    } catch (error) {
+      ctx.logger.warn("[dsh-workspace-plus] sessionQuery.listSessions failed; falling back to persistence visibility:", error);
+    }
+  }
+  const persistence = ctx.get("sessionPersistence");
+  const sessions = ctx.get("sessions");
+  const hasPersistence = persistence && typeof persistence.list === "function";
+  const hasLive = sessions && typeof sessions.list === "function";
+  if (!hasPersistence && !hasLive) return null;
+  const ids = /* @__PURE__ */ new Set();
+  if (hasPersistence) {
+    const snapshots = await persistence.list();
+    if (Array.isArray(snapshots)) {
+      for (const snapshot of snapshots) {
+        const header = snapshot?.header ?? snapshot;
+        if (isVisiblePrimaryHeader(header)) ids.add(header.id);
+      }
+    }
+  }
+  if (hasLive) {
+    const liveList = sessions.list();
+    if (Array.isArray(liveList)) {
+      for (const session of liveList) {
+        const header = session?.header ?? session;
+        if (isVisiblePrimaryHeader(header)) ids.add(header.id);
+      }
+    }
+  }
+  return ids;
+}
 function registerSessionSearchRoute(ctx) {
   let index = null;
   let indexRoot = "";
@@ -943,14 +1051,21 @@ function registerSessionSearchRoute(ctx) {
       } catch {
         return respond(response, 400, { ok: false, error: "bad-request" });
       }
-      const query = typeof body?.query === "string" ? body.query.trim() : "";
+      const query = sanitizeSearchQuery(body?.query);
       if (query === "") return respond(response, 400, { ok: false, error: "invalid-query" });
       const requested = Number(body?.limit);
       const limit = Number.isFinite(requested) ? Math.max(1, Math.min(SEARCH_MAX_LIMIT, Math.trunc(requested))) : SEARCH_DEFAULT_LIMIT;
       const content = ensureIndex();
       if (content === null) return respond(response, 503, { ok: false, status: "failed", error: "sessions-root-unavailable" });
+      let allowedSessionIds;
+      try {
+        allowedSessionIds = await resolveVisibleSessionIds(ctx);
+      } catch (error) {
+        ctx.logger.warn("[dsh-workspace-plus] failed to resolve visible sessions for search:", error);
+        return respond(response, 503, { ok: false, status: "failed", error: "visible-sessions-unavailable" });
+      }
       content.kick();
-      const result = content.search(query, limit);
+      const result = content.search(query, limit, allowedSessionIds ?? void 0);
       if (result.state === "building") return respond(response, 200, { ok: true, status: "building", progress: result.progress });
       if (result.state === "failed") return respond(response, 200, { ok: false, status: "failed", error: result.message });
       return respond(response, 200, { ok: true, status: "ready", items: result.items, hasMore: result.hasMore });
@@ -1045,5 +1160,7 @@ function apply(ctx) {
 }
 export {
   apply,
-  name
+  name,
+  resolveVisibleSessionIds,
+  sanitizeSearchQuery
 };

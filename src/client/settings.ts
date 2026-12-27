@@ -74,6 +74,7 @@ export function BetterWorkspaceSettings({ useStore, actions, t }: BetterWorkspac
     // The click gesture: on (default) a sidebar click opens a new tab, off it
     // replaces the current one. Shift always means the other gesture.
     ['newTabOnClick', prefs.newTabOnClick !== false],
+    ['enhancedSearch', prefs.enhancedSearch !== false],
     ['statusDots', prefs.statusDots !== false],
     ['compactChains', compactChains],
     ['statusPulse', statusPulse],

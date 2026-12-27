@@ -427,6 +427,77 @@ function resolveSessionsRoot(ctx: HostContext): string | null {
   return resolve(home, 'sessions')
 }
 
+/** Maximum UTF-16 code units accepted by the search route (matches official DSH). */
+const SEARCH_QUERY_MAX_UNITS = 500
+
+/** Sanitize a search query: strip NULs, trim, and clamp UTF-16 length without splitting surrogate pairs. */
+export function sanitizeSearchQuery(raw: unknown): string {
+  const cleaned = String(raw ?? '').replace(/\0/g, '').trim()
+  if (cleaned.length <= SEARCH_QUERY_MAX_UNITS) return cleaned
+  const cut = cleaned.charCodeAt(SEARCH_QUERY_MAX_UNITS - 1)
+  const end = cut >= 0xd800 && cut <= 0xdbff ? SEARCH_QUERY_MAX_UNITS - 1 : SEARCH_QUERY_MAX_UNITS
+  return cleaned.slice(0, end).trim()
+}
+
+/** True when a session header represents a primary sidebar-visible session. */
+function isVisiblePrimaryHeader(header: SessionHeader | null | undefined): boolean {
+  if (!header || typeof header.id !== 'string' || header.id === '') return false
+  if (header.cwd === undefined) return false
+  if (header.origin === 'subagent' || header.origin === 'side') return false
+  return true
+}
+
+/**
+ * Resolve the set of session ids visible to this host deployment, matching
+ * official `session-controller` visibility rules (must have `cwd` and must not
+ * be `subagent` or `side`). Prefers `sessionQuery.listSessions()`, then falls
+ * back to `sessionPersistence.list()` + live `sessions.list()`. Returns `null`
+ * only when the host exposes none of those services.
+ */
+export async function resolveVisibleSessionIds(ctx: Pick<HostContext, 'get' | 'logger'>): Promise<Set<string> | null> {
+  const queryProvider = ctx.get('sessionQuery')
+  if (queryProvider && typeof queryProvider.listSessions === 'function') {
+    try {
+      const visible = await queryProvider.listSessions()
+      if (Array.isArray(visible)) {
+        const ids = new Set<string>()
+        for (const record of visible) {
+          const header: SessionHeader | undefined = record?.header ?? record
+          if (isVisiblePrimaryHeader(header)) ids.add(header!.id!)
+        }
+        return ids
+      }
+    } catch (error) {
+      ctx.logger.warn('[dsh-workspace-plus] sessionQuery.listSessions failed; falling back to persistence visibility:', error)
+    }
+  }
+  const persistence = ctx.get('sessionPersistence')
+  const sessions = ctx.get('sessions')
+  const hasPersistence = persistence && typeof persistence.list === 'function'
+  const hasLive = sessions && typeof sessions.list === 'function'
+  if (!hasPersistence && !hasLive) return null
+  const ids = new Set<string>()
+  if (hasPersistence) {
+    const snapshots = await persistence.list()
+    if (Array.isArray(snapshots)) {
+      for (const snapshot of snapshots) {
+        const header: SessionHeader | undefined = snapshot?.header ?? snapshot
+        if (isVisiblePrimaryHeader(header)) ids.add(header!.id!)
+      }
+    }
+  }
+  if (hasLive) {
+    const liveList = sessions.list()
+    if (Array.isArray(liveList)) {
+      for (const session of liveList) {
+        const header: SessionHeader | undefined = session?.header ?? session
+        if (isVisiblePrimaryHeader(header)) ids.add(header!.id!)
+      }
+    }
+  }
+  return ids
+}
+
 /**
  * Register the exact search route; returns its disposer.
  *
@@ -461,14 +532,21 @@ function registerSessionSearchRoute(ctx: HostContext): () => void {
       if (!validation.ok) return respond(response, validation.status, { ok: false, error: validation.error })
       let body: any
       try { body = await readJsonBody(request) } catch { return respond(response, 400, { ok: false, error: 'bad-request' }) }
-      const query = typeof body?.query === 'string' ? body.query.trim() : ''
+      const query = sanitizeSearchQuery(body?.query)
       if (query === '') return respond(response, 400, { ok: false, error: 'invalid-query' })
       const requested = Number(body?.limit)
       const limit = Number.isFinite(requested) ? Math.max(1, Math.min(SEARCH_MAX_LIMIT, Math.trunc(requested))) : SEARCH_DEFAULT_LIMIT
       const content = ensureIndex()
       if (content === null) return respond(response, 503, { ok: false, status: 'failed', error: 'sessions-root-unavailable' })
+      let allowedSessionIds: Set<string> | null
+      try {
+        allowedSessionIds = await resolveVisibleSessionIds(ctx)
+      } catch (error) {
+        ctx.logger.warn('[dsh-workspace-plus] failed to resolve visible sessions for search:', error)
+        return respond(response, 503, { ok: false, status: 'failed', error: 'visible-sessions-unavailable' })
+      }
       content.kick()
-      const result = content.search(query, limit)
+      const result = content.search(query, limit, allowedSessionIds ?? undefined)
       if (result.state === 'building') return respond(response, 200, { ok: true, status: 'building', progress: result.progress })
       if (result.state === 'failed') return respond(response, 200, { ok: false, status: 'failed', error: result.message })
       return respond(response, 200, { ok: true, status: 'ready', items: result.items, hasMore: result.hasMore })

@@ -32,16 +32,49 @@ export interface SearchResultRow {
   snippet?: string
 }
 
-/** One session eligible for search (already filtered by blank/archive rules). */
+/** One session eligible for search (already filtered by blank/origin/archive rules). */
 export interface SearchCandidate {
   id: string
   title: string
   workspace: string
   updatedAt: number
+  /** True when the session is currently archived (must not open directly). */
+  archived?: boolean
+  /** Full hierarchical workspace title (e.g. `web/前端`) when `workspace` is leaf-only. */
+  workspaceFull?: string
+  /** Last path segment of `summary.cwd` when the session is unassigned to a workspace. */
+  cwdLeaf?: string
+  /** Raw `summary.title` when distinct from `displayTitle`. */
+  rawTitle?: string
+  /** True when this session is the one currently open in the main view (#40). */
+  isCurrent?: boolean
+  /** Primary live status of the session (#40). */
+  status?: 'warning' | 'ongoing' | 'failed' | 'done'
 }
 
-/** Whitespace-trimmed query; every matcher below treats '' as "no query". */
-export const normalizeQuery = (text: unknown): string => String(text ?? '').trim()
+/** Maximum UTF-16 code units accepted for a search query (matches official DSH). */
+export const SEARCH_QUERY_MAX_UNITS = 500
+
+/** Strip NUL characters and clamp to `maxUnits` UTF-16 code units without splitting a surrogate pair. */
+export function sanitizeQuery(text: unknown, maxUnits: number = SEARCH_QUERY_MAX_UNITS): string {
+  const cleaned = String(text ?? '').replace(/\0/g, '')
+  if (cleaned.length <= maxUnits) return cleaned
+  const cut = cleaned.charCodeAt(maxUnits - 1)
+  const end = cut >= 0xd800 && cut <= 0xdbff ? maxUnits - 1 : maxUnits
+  return cleaned.slice(0, end)
+}
+
+/** Sanitized, whitespace-trimmed query; every matcher below treats '' as "no query". */
+export const normalizeQuery = (text: unknown): string => sanitizeQuery(text).trim()
+
+/** Extract the final path segment of a working directory, ignoring trailing slashes. */
+function basenameOfCwd(cwd: unknown): string {
+  if (typeof cwd !== 'string') return ''
+  const trimmed = cwd.trim().replace(/[\\/]+$/, '')
+  if (trimmed === '') return ''
+  const slash = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
+  return slash >= 0 ? trimmed.slice(slash + 1) : trimmed
+}
 
 /** Build candidates from the session snapshot, in the caller's visibility order. */
 export function searchCandidates(list: SessionListLike | null | undefined, workspaceLabelOf: (id: string) => string): SearchCandidate[] {
@@ -51,24 +84,193 @@ export function searchCandidates(list: SessionListLike | null | undefined, works
   for (const id of ids) {
     const summary = byId[id]
     if (!summary || summary.blank === true) continue
-    out.push({
-      id: String(id),
-      title: String(summary.displayTitle || summary.title || '') || String(id),
-      workspace: workspaceLabelOf(String(id)),
+    if (summary.origin === 'subagent' || summary.origin === 'side') continue
+    const sid = String(id)
+    const workspace = workspaceLabelOf(sid)
+    const title = String(summary.displayTitle || summary.title || '') || sid
+    const candidate: SearchCandidate = {
+      id: sid,
+      title,
+      workspace,
       updatedAt: Number(summary.updatedAt) || 0,
-    })
+    }
+    if (typeof summary.title === 'string' && summary.title !== '' && summary.title !== title) {
+      candidate.rawTitle = summary.title
+    }
+    if (workspace === '') {
+      const leaf = basenameOfCwd(summary.cwd)
+      if (leaf !== '') candidate.cwdLeaf = leaf
+    }
+    out.push(candidate)
   }
   return out
 }
 
-/** Title and workspace-label substring matches, newest first ('' query matches none). */
+/* --------------- multilingual text folding & ranked local search --------------- */
+
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/
+const DIACRITIC = /[\u0300-\u036f]/gu
+const STROKED: Readonly<Record<string, string>> = {
+  'ø': 'o', 'Ø': 'O', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ð': 'd', 'Ð': 'D', 'ı': 'i', 'ħ': 'h', 'Ħ': 'H', 'ŧ': 't', 'Ŧ': 'T',
+}
+const STROKED_CHAR = /[øØłŁđĐðÐıħĦŧŦ]/gu
+const WORD_CHAR = /[\p{L}\p{N}]/u
+const UPPER = /\p{Lu}/u
+const LOWER = /\p{Ll}/u
+const UNSPACED = /[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}]/u
+
+const TIER_FUZZY_PREFIX = 4
+const TIER_FUZZY_SUBSTRING = 3
+const TIER_FUZZY_SUBSEQUENCE = 2
+const TIER_SUBSTRING_ID = 1
+
+/** Width- and diacritic-insensitive form preserving case for camelCase word starts. */
+export function stripDiacritics(value: string): string {
+  if (PRINTABLE_ASCII.test(value)) return value
+  return value.normalize('NFKD').replace(DIACRITIC, '').normalize('NFKC').replace(STROKED_CHAR, ch => STROKED[ch] || ch)
+}
+
+/** Case-, width-, and diacritic-insensitive form used for matching. */
+export function foldText(value: string): string {
+  return stripDiacritics(value).toLowerCase()
+}
+
+function codePointAtOffset(text: string, index: number): string {
+  const cp = text.codePointAt(index)
+  return cp === undefined ? '' : String.fromCodePoint(cp)
+}
+
+function codePointBeforeOffset(text: string, index: number): string {
+  const low = text.charCodeAt(index - 1)
+  const start = low >= 0xdc00 && low <= 0xdfff && index >= 2 ? index - 2 : index - 1
+  return codePointAtOffset(text, start)
+}
+
+/** True when UTF-16 offset `index` begins a word (after separator, camelCase hump, or CJK). */
+function isWordStart(text: string, index: number): boolean {
+  if (index === 0) return true
+  const char = codePointAtOffset(text, index)
+  const prev = codePointBeforeOffset(text, index)
+  return !WORD_CHAR.test(prev) || UNSPACED.test(char) || (UPPER.test(char) && LOWER.test(prev))
+}
+
+/**
+ * Word-start subsequence matcher over `stripped` / `folded`.
+ * The match must begin at a word start whose folded character matches the first
+ * character of `termFolded`; remaining characters match in order, preferring
+ * word starts and contiguous runs. Returns a score in (0, 0.99] or undefined.
+ */
+function wordStartFuzzyScore(termFolded: string, stripped: string, folded: string): number | undefined {
+  if (termFolded.length === 0 || termFolded.length > folded.length) return undefined
+  // Quick in-order precheck.
+  let scan = 0
+  for (const ch of termFolded) {
+    scan = folded.indexOf(ch, scan)
+    if (scan < 0) return undefined
+    scan += ch.length
+  }
+  const termChars = Array.from(termFolded)
+  const starts: number[] = []
+  let offset = 0
+  for (const ch of stripped) {
+    if (isWordStart(stripped, offset)) starts.push(offset)
+    offset += ch.length
+  }
+  let best: number | undefined
+  const firstChar = termChars[0]
+  for (const start of starts) {
+    if (codePointAtOffset(folded, start) !== firstChar) continue
+    // Greedy alignment from this word start, preferring word-start hits for subsequent chars.
+    let pos = start + firstChar.length
+    let prevPos = start
+    let consecutive = 0
+    let wordHits = 1
+    let matched = true
+    for (let i = 1; i < termChars.length; i += 1) {
+      const target = termChars[i]
+      // Prefer a contiguous next char, then a word-start match, else earliest occurrence.
+      let nextPos = -1
+      if (pos < folded.length && codePointAtOffset(folded, pos) === target) {
+        nextPos = pos
+      } else {
+        for (const ws of starts) {
+          if (ws < pos) continue
+          if (codePointAtOffset(folded, ws) === target) { nextPos = ws; break }
+        }
+        if (nextPos < 0) nextPos = folded.indexOf(target, pos)
+      }
+      if (nextPos < 0) { matched = false; break }
+      if (nextPos === prevPos + codePointAtOffset(folded, prevPos).length) consecutive += 1
+      if (isWordStart(stripped, nextPos)) wordHits += 1
+      prevPos = nextPos
+      pos = nextPos + target.length
+    }
+    if (!matched) continue
+    const span = Math.max(1, pos - start)
+    const compactness = termFolded.length / span
+    const bonus = (wordHits / termChars.length) * 0.45 + (consecutive / Math.max(1, termChars.length - 1)) * 0.3 + compactness * 0.24
+    const score = Math.min(0.99, Math.max(0.01, bonus))
+    if (best === undefined || score > best) best = score
+  }
+  return best
+}
+
+/** Score one folded query term against one candidate's fuzzy & substring keys. */
+function scoreCandidateTerm(termFolded: string, fuzzyKeys: readonly string[], substringKeys: readonly string[]): number | undefined {
+  let best: number | undefined
+  const take = (score: number): void => { if (best === undefined || score > best) best = score }
+  for (const raw of fuzzyKeys) {
+    if (!raw) continue
+    const stripped = stripDiacritics(raw)
+    const folded = stripped.toLowerCase()
+    const at = folded.indexOf(termFolded)
+    if (at === 0) take(TIER_FUZZY_PREFIX)
+    else if (at > 0) take(TIER_FUZZY_SUBSTRING)
+    else {
+      const fuzzy = wordStartFuzzyScore(termFolded, stripped, folded)
+      if (fuzzy !== undefined) take(TIER_FUZZY_SUBSEQUENCE + fuzzy)
+    }
+  }
+  for (const raw of substringKeys) {
+    if (!raw) continue
+    if (foldText(raw).includes(termFolded)) take(TIER_SUBSTRING_ID)
+  }
+  return best
+}
+
+/**
+ * Ranked local search matching official DSH semantics:
+ * - width/diacritic/case folding (#19)
+ * - multi-term cross-field AND (#18)
+ * - word-start fuzzy subsequence on title & workspace (#17)
+ * - contiguous substring on session ID (#15)
+ * - full workspace name + unassigned cwd leaf fallback (#14)
+ * - relevance tiering (prefix > substring > fuzzy > ID), newest first on ties (#20)
+ */
 export function localSearch(candidates: ReadonlyArray<SearchCandidate>, query: string): SearchCandidate[] {
-  const needle = normalizeQuery(query).toLowerCase()
-  if (needle === '') return []
-  return candidates
-    .filter(candidate => candidate.title.toLowerCase().includes(needle) || candidate.workspace.toLowerCase().includes(needle))
-    .slice()
-    .sort((a, b) => b.updatedAt - a.updatedAt)
+  const normalized = normalizeQuery(query)
+  if (normalized === '') return []
+  const terms = normalized.split(/\s+/u).map(foldText).filter(term => term !== '')
+  if (terms.length === 0) return []
+  const ranked: Array<{ candidate: SearchCandidate; score: number }> = []
+  for (const candidate of candidates) {
+    const fuzzyKeys: string[] = [candidate.title]
+    if (candidate.rawTitle) fuzzyKeys.push(candidate.rawTitle)
+    if (candidate.workspaceFull) fuzzyKeys.push(candidate.workspaceFull)
+    if (candidate.workspace) fuzzyKeys.push(candidate.workspace)
+    if (candidate.cwdLeaf) fuzzyKeys.push(candidate.cwdLeaf)
+    const substringKeys: string[] = [candidate.id]
+    let total = 0
+    let ok = true
+    for (const term of terms) {
+      const score = scoreCandidateTerm(term, fuzzyKeys, substringKeys)
+      if (score === undefined) { ok = false; break }
+      total += score
+    }
+    if (ok) ranked.push({ candidate, score: total })
+  }
+  ranked.sort((a, b) => b.score - a.score || b.candidate.updatedAt - a.candidate.updatedAt)
+  return ranked.map(entry => entry.candidate)
 }
 
 /** Newest-first candidates, for the overlay's initial (empty-query) list. */
@@ -146,7 +348,7 @@ export interface SearchHit {
   sessionId: string
   seq: number
   time: number
-  role: 'user' | 'assistant'
+  role: 'user' | 'assistant' | 'unknown'
   snippet: string
   parts: SearchSnippetPart[]
 }
@@ -193,12 +395,17 @@ export function groupContentHits(
     if (seenHits.has(id)) continue
     seenHits.add(id)
     const snippet = typeof item.snippet === 'string' ? item.snippet : ''
+    const role: 'user' | 'assistant' | 'unknown' = item.role === 'user'
+      ? 'user'
+      : item.role === 'assistant'
+        ? 'assistant'
+        : 'unknown'
     group.hits.push({
       id,
       sessionId: item.sessionId,
       seq,
       time: Number(item.time) || 0,
-      role: item.role === 'user' ? 'user' : 'assistant',
+      role,
       snippet,
       parts: snippetParts(snippet),
     })
@@ -213,9 +420,61 @@ export interface SearchCommand {
   label: string
   /** Optional right-aligned hint (current value, shortcut, …). */
   hint?: string
+  /** Optional shortcut keycaps shown on the right. */
+  keys?: readonly string[]
   /** Extra match text (keywords the label does not contain). */
   keywords?: string
   run: () => void
+}
+
+/** Non-session entity categories shown in the command palette tabs. */
+export type SearchEntityCategory = 'project' | 'plugin' | 'skill' | 'shortcut'
+
+/** Active filter tab of the search command palette. */
+export type SearchTab = 'all' | 'session' | SearchEntityCategory | 'command'
+
+/** One project / plugin / skill / shortcut row in the command palette. */
+export interface SearchPaletteItem {
+  id: string
+  category: SearchEntityCategory
+  title: string
+  detail?: string
+  keywords?: string
+  keys?: readonly string[]
+  run: () => void
+}
+
+/** Filter and rank palette items using the same multilingual folding & word-start fuzzy matcher. */
+export function matchPaletteItems(
+  items: ReadonlyArray<SearchPaletteItem> | null | undefined,
+  query: string,
+  limit: number,
+): SearchPaletteItem[] {
+  const source = items || []
+  const max = Math.max(0, Math.trunc(limit))
+  if (max === 0 || source.length === 0) return []
+  const normalized = normalizeQuery(query)
+  if (normalized === '') return source.slice(0, max)
+  const terms = normalized.split(/\s+/u).map(foldText).filter(term => term !== '')
+  if (terms.length === 0) return source.slice(0, max)
+  const ranked: Array<{ item: SearchPaletteItem; score: number; index: number }> = []
+  for (let index = 0; index < source.length; index += 1) {
+    const item = source[index]
+    const fuzzyKeys = [item.title]
+    const substringKeys: string[] = []
+    if (item.detail) substringKeys.push(item.detail)
+    if (item.keywords) substringKeys.push(item.keywords)
+    let total = 0
+    let ok = true
+    for (const term of terms) {
+      const score = scoreCandidateTerm(term, fuzzyKeys, substringKeys)
+      if (score === undefined) { ok = false; break }
+      total += score
+    }
+    if (ok) ranked.push({ item, score: total, index })
+  }
+  ranked.sort((a, b) => b.score - a.score || a.index - b.index)
+  return ranked.slice(0, max).map(entry => entry.item)
 }
 
 /** Commands whose label or keywords contain the query ('' matches none). */
@@ -244,14 +503,16 @@ export function matchCommands(
 export const CONTENT_QUERY_MIN_CODE_POINTS = 2
 
 /**
- * True when a query is long enough for a content search. One letter or one CJK
- * character matches too much and would cost a Host round trip per keystroke, so
- * the panel keeps those to local title matches.
+ * True when a query is long enough for a content search. Single Latin/ASCII
+ * letters match too broadly on every keystroke, while a single CJK character
+ * (e.g. "猫") is a complete word and should hit the content index (#22).
  */
 export function isContentQueryReady(query: string): boolean {
   const normalized = normalizeQuery(query)
   if (normalized === '') return false
-  return Array.from(normalized).length >= CONTENT_QUERY_MIN_CODE_POINTS
+  const chars = Array.from(normalized)
+  if (chars.length >= CONTENT_QUERY_MIN_CODE_POINTS) return true
+  return chars.length === 1 && UNSPACED.test(chars[0])
 }
 
 /** One cached Host content page. */

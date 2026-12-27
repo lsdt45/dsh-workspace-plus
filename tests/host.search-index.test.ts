@@ -246,3 +246,140 @@ test('the first query reports building, then polls until the index is ready', as
     f.cleanup()
   }
 })
+
+test('#24 search filters to allowedSessionIds before counting toward limit', async () => {
+  const f = fixture()
+  try {
+    f.write('ws', 'hidden-1', [HEADER('hidden-1'), USER('shared-token alpha', 1)])
+    f.write('ws', 'hidden-2', [HEADER('hidden-2'), USER('shared-token beta', 1)])
+    f.write('ws', 'visible-1', [HEADER('visible-1'), USER('shared-token gamma', 1)])
+    const index = indexFor(f)
+    await index.build()
+
+    const restricted = index.search('shared-token', 1, new Set(['visible-1']))
+    assert.equal(restricted.state, 'ready')
+    if (restricted.state !== 'ready') return
+    assert.deepEqual(restricted.items.map((hit) => hit.sessionId), ['visible-1'])
+
+    const empty = index.search('shared-token', 5, new Set())
+    assert.equal(empty.state, 'ready')
+    if (empty.state !== 'ready') return
+    assert.deepEqual(empty.items, [])
+    assert.equal(empty.hasMore, false)
+    index.close()
+  } finally {
+    f.cleanup()
+  }
+})
+
+test('#25 surfaceOp replacement shadows old messages and omits log-only events', async () => {
+  const f = fixture()
+  try {
+    f.write('ws', 'session-surface', [
+      HEADER('session-surface'),
+      { type: 'user/message', seq: 1, time: 1000, surfaceOp: 'append', data: { content: [{ type: 'text', text: 'old-shadowed-text' }] } },
+      { type: 'assistant/message', seq: 2, time: 1001, surfaceOp: 'append', data: { message: { content: [{ type: 'text', text: 'old-reply-text' }] } } },
+      { type: 'user/message', seq: 3, time: 1002, data: { content: [{ type: 'text', text: 'log-only-secret' }] } },
+      { type: 'user/message', seq: 4, time: 1003, surfaceOp: { op: 'replace', startSeq: 1, endSeq: 2 }, data: { content: [{ type: 'text', text: 'new-current-text' }] } },
+    ])
+    const index = indexFor(f)
+    await index.build()
+
+    const oldHit = index.search('old-shadowed-text', 10)
+    assert.equal(oldHit.state, 'ready')
+    if (oldHit.state === 'ready') assert.deepEqual(oldHit.items, [], 'replaced user message is excluded')
+
+    const oldReply = index.search('old-reply-text', 10)
+    assert.equal(oldReply.state, 'ready')
+    if (oldReply.state === 'ready') assert.deepEqual(oldReply.items, [], 'replaced assistant message is excluded')
+
+    const logOnly = index.search('log-only-secret', 10)
+    assert.equal(logOnly.state, 'ready')
+    if (logOnly.state === 'ready') assert.deepEqual(logOnly.items, [], 'log-only message without surfaceOp is excluded')
+
+    const currentHit = index.search('new-current-text', 10)
+    assert.equal(currentHit.state, 'ready')
+    if (currentHit.state === 'ready') assert.deepEqual(currentHit.items.map((h) => h.sessionId), ['session-surface'])
+    index.close()
+  } finally {
+    f.cleanup()
+  }
+})
+
+test('#24 resolveVisibleSessionIds enforces cwd and primary origin', async () => {
+  const { resolveVisibleSessionIds, sanitizeSearchQuery } = await import('../src/index.ts')
+  const warn = () => {}
+  const fromQuery = await resolveVisibleSessionIds({
+    logger: { info: () => {}, warn },
+    get: (name: string) => name === 'sessionQuery' ? {
+      listSessions: async () => [
+        { header: { id: 'ok-1', cwd: '/proj', origin: 'user' } },
+        { header: { id: 'ok-branch', cwd: '/proj', origin: 'rewind' } },
+        { header: { id: 'no-cwd', origin: 'user' } },
+        { header: { id: 'child', cwd: '/proj', origin: 'subagent' } },
+        { header: { id: 'side', cwd: '/proj', origin: 'side' } },
+      ],
+    } : undefined,
+  })
+  assert.deepEqual(Array.from(fromQuery ?? []).sort(), ['ok-1', 'ok-branch'])
+
+  // Surrogate pair boundary + NUL stripping (#8)
+  assert.equal(sanitizeSearchQuery('a\0b'), 'ab')
+  const emoji = '😀' // 2 UTF-16 code units
+  const clamped = sanitizeSearchQuery('a'.repeat(499) + emoji)
+  assert.equal(clamped.length, 499, 'must not split a trailing surrogate pair at 500')
+})
+
+test('#26/#28 indexes assistant tool-call blocks and preserves tails of long messages', async () => {
+  const f = fixture()
+  try {
+    f.write('ws', 'session-tools', [
+      HEADER('session-tools'),
+      {
+        type: 'assistant/message',
+        seq: 1,
+        time: 1000,
+        data: {
+          message: {
+            content: [
+              { type: 'reasoning', text: 'hiddenReasoningSecret' },
+              { type: 'tool-call', name: 'uniqueToolName', arguments: '{"target":"alphaArg"}' },
+            ],
+          },
+        },
+      },
+      {
+        type: 'tool/result',
+        seq: 2,
+        time: 1001,
+        data: { message: { content: [{ type: 'text', text: 'independentToolResultSecret' }] } },
+      },
+      USER('x'.repeat(20_500) + ' tailwordMarker', 3),
+    ])
+    const index = indexFor(f)
+    await index.build()
+
+    const toolHit = index.search('uniqueToolName', 10)
+    assert.equal(toolHit.state, 'ready')
+    if (toolHit.state === 'ready') assert.deepEqual(toolHit.items.map((h) => h.sessionId), ['session-tools'])
+
+    const argHit = index.search('alphaArg', 10)
+    assert.equal(argHit.state, 'ready')
+    if (argHit.state === 'ready') assert.deepEqual(argHit.items.map((h) => h.sessionId), ['session-tools'])
+
+    const reasoningHit = index.search('hiddenReasoningSecret', 10)
+    assert.equal(reasoningHit.state, 'ready')
+    if (reasoningHit.state === 'ready') assert.deepEqual(reasoningHit.items, [])
+
+    const resultHit = index.search('independentToolResultSecret', 10)
+    assert.equal(resultHit.state, 'ready')
+    if (resultHit.state === 'ready') assert.deepEqual(resultHit.items, [])
+
+    const tailHit = index.search('tailwordMarker', 10)
+    assert.equal(tailHit.state, 'ready')
+    if (tailHit.state === 'ready') assert.deepEqual(tailHit.items.map((h) => h.sessionId), ['session-tools'])
+    index.close()
+  } finally {
+    f.cleanup()
+  }
+})

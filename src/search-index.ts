@@ -26,10 +26,12 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
 import * as zlib from 'node:zlib'
 
-/** Chars kept per message document (CJK spacing can triple the stored size). */
+/** Chars kept per FTS chunk (long messages are split with overlap instead of truncated). */
 const MAX_DOCUMENT_CHARS = 20_000
+/** Overlap between adjacent chunks of a long message so boundary phrases stay searchable. */
+const CHUNK_OVERLAP_CHARS = 128
 /** How often a ready index re-scans file metadata for changes. */
-const REFRESH_INTERVAL_MS = 30_000
+const REFRESH_INTERVAL_MS = 5_000
 /** Sessions indexed between event-loop yields so the host stays responsive. */
 const YIELD_EVERY = 4
 /** Rows read per FTS page while filling one result set (see search()). */
@@ -183,7 +185,7 @@ export interface SessionSearchIndex {
   kick(): void
   /** Run one build to completion (tests and the route's background job). */
   build(): Promise<void>
-  search(query: string, limit: number): SessionSearchIndexResult
+  search(query: string, limit: number, allowedSessionIds?: ReadonlySet<string>): SessionSearchIndexResult
   close(): void
 }
 
@@ -246,14 +248,19 @@ export function collapseSnippet(snippet: string): string {
   return out.replace(/\s+/g, ' ').trim()
 }
 
-/** Concatenate the text parts of one model content array. */
+/** Concatenate the searchable parts of one model content array (text, input-text, and tool-call). */
 function contentText(parts: unknown): string {
   if (!Array.isArray(parts)) return ''
   const chunks: string[] = []
   for (const part of parts) {
     if (part === null || typeof part !== 'object') continue
-    const typed = part as { type?: unknown; text?: unknown }
-    if (typeof typed.text === 'string' && typed.text !== '' && (typed.type === 'text' || typed.type === 'input-text')) chunks.push(typed.text)
+    const typed = part as { type?: unknown; text?: unknown; name?: unknown; arguments?: unknown }
+    if (typeof typed.text === 'string' && typed.text !== '' && (typed.type === 'text' || typed.type === 'input-text')) {
+      chunks.push(typed.text)
+    } else if (typed.type === 'tool-call') {
+      if (typeof typed.name === 'string' && typed.name.trim() !== '') chunks.push(typed.name.trim())
+      if (typeof typed.arguments === 'string' && typed.arguments.trim() !== '') chunks.push(typed.arguments.trim())
+    }
   }
   return chunks.join('\n')
 }
@@ -279,24 +286,74 @@ export function documentOfRecord(record: unknown): { role: 'user' | 'assistant';
   return null
 }
 
-/** Decode one stored log file into its session id and message documents. */
+/**
+ * Fold `surfaceOp` transitions in a raw session log and return the set of
+ * `current` event sequence numbers, or `null` when the log predates surfaceOp
+ * metadata (v0–v2 / minimal fixtures) so legacy logs remain searchable.
+ */
+export function currentSurfaceSeqs(records: ReadonlyArray<unknown>): Set<number> | null {
+  let usesSurface = false
+  const nodes: number[] = []
+  for (const record of records) {
+    if (record === null || typeof record !== 'object') continue
+    const typed = record as { seq?: unknown; surfaceOp?: unknown }
+    const op = typed.surfaceOp
+    if (op === undefined) continue
+    usesSurface = true
+    const seq = Number.isInteger(typed.seq) ? Number(typed.seq) : null
+    if (seq === null) continue
+    if (op === 'append') {
+      nodes.push(seq)
+      continue
+    }
+    if (typeof op === 'object' && op !== null && (op as { op?: unknown }).op === 'replace') {
+      const startSeq = Number((op as { startSeq?: unknown }).startSeq)
+      const endSeq = Number((op as { endSeq?: unknown }).endSeq)
+      const startIdx = nodes.indexOf(startSeq)
+      const endIdx = nodes.indexOf(endSeq)
+      if (startIdx >= 0 && endIdx >= startIdx) {
+        nodes.splice(startIdx, endIdx - startIdx + 1, seq)
+      } else {
+        nodes.push(seq)
+      }
+    }
+  }
+  return usesSurface ? new Set(nodes) : null
+}
+
+/** Decode one stored log file into its session id and current-surface message documents. */
 export function extractSession(path: string): ExtractedSession {
   const raw = readFileSync(path)
   const text = path.endsWith('.zstd') ? decodeZstdContainer(raw) : raw.toString('utf8')
   let sessionId = ''
-  const documents: ExtractedDocument[] = []
+  const parsed: unknown[] = []
   for (const line of text.split('\n')) {
     if (line === '') continue
     let record: unknown
     try { record = JSON.parse(line) } catch { continue }
+    parsed.push(record)
     if (sessionId === '' && record !== null && typeof record === 'object') {
       const header = record as { type?: unknown; id?: unknown }
       if (header.type === 'session' && typeof header.id === 'string' && header.id !== '') sessionId = header.id
     }
+  }
+  const currentSeqs = currentSurfaceSeqs(parsed)
+  const documents: ExtractedDocument[] = []
+  for (const record of parsed) {
     const document = documentOfRecord(record)
     if (document === null) continue
-    const body = document.text.length > MAX_DOCUMENT_CHARS ? document.text.slice(0, MAX_DOCUMENT_CHARS) : document.text
-    documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(body) })
+    if (currentSeqs !== null && !currentSeqs.has(document.seq)) continue
+    if (document.text.length <= MAX_DOCUMENT_CHARS) {
+      documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(document.text) })
+    } else {
+      // Split long messages into overlapping chunks instead of dropping the tail (#28).
+      const step = MAX_DOCUMENT_CHARS - CHUNK_OVERLAP_CHARS
+      for (let start = 0; start < document.text.length && documents.length < 20_000; start += step) {
+        const slice = document.text.slice(start, start + MAX_DOCUMENT_CHARS)
+        documents.push({ seq: document.seq, time: document.time, role: document.role, text: spaceCjk(slice) })
+        if (start + MAX_DOCUMENT_CHARS >= document.text.length) break
+      }
+    }
     if (documents.length >= 20_000) break
   }
   if (sessionId === '') sessionId = basename(dirname(path))
@@ -357,8 +414,8 @@ interface SqliteDatabase {
   close(): void
 }
 
-/** Bumped when the docs table layout changes; older tables are dropped and rebuilt. */
-const SCHEMA_VERSION = '2'
+/** Bumped when the docs table layout or extraction semantics change; older tables are dropped and rebuilt. */
+const SCHEMA_VERSION = '3'
 
 /** Load node:sqlite without breaking the plugin on runtimes that lack it. */
 function openDatabase(path: string): SqliteDatabase {
@@ -523,7 +580,7 @@ export function createSessionSearchIndex(options: SessionSearchIndexOptions): Se
     if (pending !== null) await pending
   }
 
-  const search = (query: string, limit: number): SessionSearchIndexResult => {
+  const search = (query: string, limit: number, allowedSessionIds?: ReadonlySet<string>): SessionSearchIndexResult => {
     const capped = Math.max(1, Math.min(50, Math.trunc(limit) || 20))
     if (state === 'failed') return { state: 'failed', message: error ?? 'content index failed' }
     if (state !== 'ready' || db === null) {
@@ -533,6 +590,7 @@ export function createSessionSearchIndex(options: SessionSearchIndexOptions): Se
     // The index is usable: answer from it even while a background refresh scans
     // for changed logs (a refresh never blocks the query).
     if (builtAt !== null && now() - builtAt > REFRESH_INTERVAL_MS && buildPromise === null) kick()
+    if (allowedSessionIds !== undefined && allowedSessionIds.size === 0) return { state: 'ready', items: [], hasMore: false }
     const expression = queryExpression(query)
     if (expression === '') return { state: 'ready', items: [], hasMore: false }
     try {
@@ -545,11 +603,11 @@ export function createSessionSearchIndex(options: SessionSearchIndexOptions): Se
       // hundreds of matches would otherwise consume the whole window, the
       // per-session cap would discard the rest, and other sessions that match
       // would never be returned. Batching keeps scanning (bounded) until
-      // enough sessions are collected.
+      // enough visible sessions are collected.
       // Two phases, because one session with thousands of matches must not
       // make us compute a snippet for every one of them:
-      //   1. walk the ranked rows WITHOUT snippet() and collect session ids
-      //      (bounded batches, rowid tiebreaker so paging is stable);
+      //   1. walk the ranked rows WITHOUT snippet() and collect visible session
+      //      ids (bounded batches, rowid tiebreaker so paging is stable);
       //   2. fetch the top three passages for each collected session.
       const sessionStatement = db.prepare('SELECT session_id FROM docs WHERE docs MATCH ? ORDER BY rank, time DESC, rowid LIMIT ? OFFSET ?')
       const hitStatement = db.prepare('SELECT session_id, seq, time, role, snippet(docs, 4, \'\u0001\', \'\u0002\', \'…\', 18) AS snippet FROM docs WHERE docs MATCH ? AND session_id = ? ORDER BY rank, time DESC, rowid LIMIT 3')
@@ -564,6 +622,7 @@ export function createSessionSearchIndex(options: SessionSearchIndexOptions): Se
           const sessionId = String(row.session_id)
           if (seenSessions.has(sessionId)) continue
           seenSessions.add(sessionId)
+          if (allowedSessionIds !== undefined && !allowedSessionIds.has(sessionId)) continue
           sessionIds.push(sessionId)
           if (sessionIds.length >= capped) break
         }

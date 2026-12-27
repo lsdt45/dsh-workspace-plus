@@ -169,6 +169,9 @@
     "settings.showTabs.hint": "\u5728\u5BF9\u8BDD\u9876\u680F\u663E\u793A\u4F1A\u8BDD\u6807\u7B7E\u9875;\u5173\u95ED\u540E\u9690\u85CF\u6807\u7B7E\u6761,\u9876\u680F\u8FD8\u539F\u4E3A\u5BBF\u4E3B\u539F\u751F\u5E03\u5C40(\u4F1A\u8BDD\u6807\u9898\u4E0E\u64CD\u4F5C\u533A\u56DE\u5230\u539F\u4F4D\u7F6E)\u3002",
     "settings.newTabOnClick": "\u70B9\u51FB\u4F1A\u8BDD\u5373\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00",
     "settings.newTabOnClick.hint": "\u9ED8\u8BA4\u5F00\u542F:\u70B9\u51FB\u5DE6\u4FA7\u4F1A\u8BDD\u603B\u662F\u65B0\u5F00\u4E00\u4E2A\u6807\u7B7E\u9875,\u4E0D\u4F1A\u9876\u6389\u6B63\u5728\u770B\u7684\u9875\u9762;\u5173\u95ED\u540E\u6062\u590D\u300C\u66FF\u6362\u5F53\u524D\u6807\u7B7E\u300D\u7684\u65E7\u884C\u4E3A\u3002\u4E24\u79CD\u65B9\u5F0F\u4E0B Shift + \u70B9\u51FB\u90FD\u53CD\u8F6C\u624B\u52BF\u2014\u2014\u5F00\u7740\u65F6 Shift+\u70B9\u51FB\u66FF\u6362\u5F53\u524D\u6807\u7B7E,\u5173\u6389\u65F6 Shift+\u70B9\u51FB\u65B0\u5F00\u6807\u7B7E\u3002",
+    "settings.enhancedSearch": "\u542F\u7528\u589E\u5F3A\u641C\u7D22\u9762\u677F",
+    "settings.enhancedSearch.hint": "\u9ED8\u8BA4\u5F00\u542F\uFF1A\u63A5\u7BA1\u4FA7\u680F\u641C\u7D22\u6309\u94AE\u4E0E Ctrl/\u2318+K\uFF0C\u63D0\u4F9B\u4E2D\u6587\u6B63\u6587\u591A\u7247\u6BB5\u68C0\u7D22\u4E0E\u591A\u5206\u7C7B\u547D\u4EE4\u9762\u677F\u3002\u82E5\u60F3\u4F7F\u7528\u5176\u4ED6\u63D2\u4EF6\uFF08\u5982 Claude Style\uFF09\u7684\u641C\u7D22\u529F\u80FD\uFF0C\u53EF\u5173\u95ED\u6B64\u9879\u3002",
+    "settings.enhancedSearch.disabledNotice": "\u5DF2\u5173\u95ED\u589E\u5F3A\u641C\u7D22\u9762\u677F\uFF0C\u5F53\u524D\u672A\u68C0\u6D4B\u5230\u5176\u4ED6\u63D2\u4EF6\u641C\u7D22\u5165\u53E3\uFF0C\u53EF\u5728\u300C\u66F4\u597D\u7684\u5DE5\u4F5C\u533A\u300D\u8BBE\u7F6E\u4E2D\u91CD\u65B0\u5F00\u542F\u3002",
     "settings.statusDots": "\u542F\u7528\u5706\u70B9\u72B6\u6001",
     "settings.statusDots.hint": "\u4F1A\u8BDD\u884C\u4F7F\u7528\u63D2\u4EF6\u7ED8\u5236\u7684\u7EDF\u4E00 6px \u72B6\u6001\u70B9(\u8FD0\u884C\u6A59 / \u5F85\u4EA4\u4E92\u7425\u73C0 / \u5B8C\u6210\u7EFF);\u5173\u95ED\u540E\u8FD8\u539F\u4E3A\u5BBF\u4E3B\u539F\u751F\u7684\u72B6\u6001\u706F\u6837\u5F0F,\u6807\u7B7E\u9875\u4E5F\u4E0D\u518D\u663E\u793A\u72B6\u6001\u70B9\u3002",
     "settings.compactChains": "\u5355\u94FE\u5206\u7EC4\u6298\u53E0\u663E\u793A",
@@ -274,7 +277,32 @@
     "search.role.user": "\u95EE",
     "search.role.assistant": "\u7B54",
     "search.question": "\u95EE\u9898",
-    "search.jumpMissed": "\u5DF2\u6253\u5F00\u4F1A\u8BDD\uFF0C\u4F46\u6CA1\u6709\u5728\u9875\u9762\u4E0A\u5B9A\u4F4D\u5230\u547D\u4E2D\u6BB5\u843D\u3002"
+    "search.jumpMissed": "\u5DF2\u6253\u5F00\u4F1A\u8BDD\uFF0C\u4F46\u6CA1\u6709\u5728\u9875\u9762\u4E0A\u5B9A\u4F4D\u5230\u547D\u4E2D\u6BB5\u843D\u3002",
+    "search.archived": "\u5DF2\u5F52\u6863",
+    "search.archivedNotOpenable": "\u5DF2\u5F52\u6863\u4F1A\u8BDD\u65E0\u6CD5\u76F4\u63A5\u6253\u5F00\uFF0C\u8BF7\u5148\u53D6\u6D88\u5F52\u6863\u3002",
+    "search.unarchive": "\u53D6\u6D88\u5F52\u6863",
+    "search.clear": "\u6E05\u7A7A\u641C\u7D22",
+    "search.current": "\u5F53\u524D",
+    "search.tab.all": "\u5168\u90E8",
+    "search.tab.session": "\u4F1A\u8BDD",
+    "search.tab.project": "\u9879\u76EE",
+    "search.tab.plugin": "\u63D2\u4EF6",
+    "search.tab.skill": "\u6280\u80FD",
+    "search.tab.shortcut": "\u5FEB\u6377\u952E",
+    "search.tab.command": "\u64CD\u4F5C",
+    "search.section.actions": "\u64CD\u4F5C",
+    "search.section.project": "\u9879\u76EE",
+    "search.section.plugin": "\u63D2\u4EF6",
+    "search.section.skill": "\u6280\u80FD",
+    "search.section.shortcut": "\u5FEB\u6377\u952E",
+    "search.action.plugins": "\u63D2\u4EF6",
+    "search.action.settings": "\u8BBE\u7F6E",
+    "search.action.shortcuts": "\u952E\u76D8\u5FEB\u6377\u952E",
+    "search.foot.close": "\u5173\u95ED",
+    "search.foot.tab": "\u5207\u6362\u5206\u7C7B",
+    "search.foot.open": "\u6253\u5F00",
+    "search.conflict.label": "\u641C\u7D22\u9762\u677F\u5207\u6362\u8BF4\u660E",
+    "search.conflict.tip": "\u5982\u9700\u4F7F\u7528\u5176\u4ED6\u63D2\u4EF6\uFF08\u5982 Claude Style\uFF09\u7684\u641C\u7D22\u529F\u80FD\uFF0C\u53EF\u5728\u300C\u66F4\u597D\u7684\u5DE5\u4F5C\u533A\u300D\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u5173\u95ED\u300C\u542F\u7528\u589E\u5F3A\u641C\u7D22\u9762\u677F\u300D\u3002"
   };
 
   // src/client/i18n/en.ts
@@ -429,6 +457,9 @@
     "settings.showTabs.hint": "Draw the session tab strip in the conversation header; turning it off hides the strip and restores the shell's native header layout (the session title and actions return to their original spots).",
     "settings.newTabOnClick": "Open sidebar clicks in a new tab",
     "settings.newTabOnClick.hint": "On by default: clicking a sidebar session always opens its own tab, so it never throws away the page you are reading. Turn it off to restore replace-in-place. Shift+click inverts the gesture either way: replace while this is on, open a new tab while it is off.",
+    "settings.enhancedSearch": "Enhanced search panel",
+    "settings.enhancedSearch.hint": "On by default: owns the sidebar search button and Ctrl/\u2318+K with CJK full-text snippets and category tabs. Turn this off if you prefer another plugin's search (such as Claude Style).",
+    "settings.enhancedSearch.disabledNotice": "Enhanced search panel is off and no external search trigger was found. Re-enable it in Better Workspaces settings.",
     "settings.statusDots": "Enable status dots",
     "settings.statusDots.hint": "Session rows use the plugin-drawn 6px status dots (running orange / pending amber / done green); turning it off restores the host's native status-light style and hides the dots in the tab strip.",
     "settings.compactChains": "Merge single-child chains",
@@ -534,7 +565,32 @@
     "search.role.user": "Q",
     "search.role.assistant": "A",
     "search.question": "Question",
-    "search.jumpMissed": "Opened the session, but the matching passage could not be located on the page."
+    "search.jumpMissed": "Opened the session, but the matching passage could not be located on the page.",
+    "search.archived": "Archived",
+    "search.archivedNotOpenable": "Archived sessions cannot be opened directly. Unarchive first.",
+    "search.unarchive": "Unarchive",
+    "search.clear": "Clear search",
+    "search.current": "Current",
+    "search.tab.all": "All",
+    "search.tab.session": "Sessions",
+    "search.tab.project": "Projects",
+    "search.tab.plugin": "Plugins",
+    "search.tab.skill": "Skills",
+    "search.tab.shortcut": "Shortcuts",
+    "search.tab.command": "Actions",
+    "search.section.actions": "Actions",
+    "search.section.project": "Projects",
+    "search.section.plugin": "Plugins",
+    "search.section.skill": "Skills",
+    "search.section.shortcut": "Shortcuts",
+    "search.action.plugins": "Plugins",
+    "search.action.settings": "Settings",
+    "search.action.shortcuts": "Keyboard shortcuts",
+    "search.foot.close": "Close",
+    "search.foot.tab": "Filters",
+    "search.foot.open": "Open",
+    "search.conflict.label": "About switching search panels",
+    "search.conflict.tip": `To use another plugin's search (such as Claude Style), turn off "Enhanced search panel" in Better Workspaces settings.`
   };
 
   // src/client/core/text.ts
@@ -1109,10 +1165,12 @@
         shiftKey: event.shiftKey
       });
       if (command === null) return;
+      const handler = actions[command];
+      if (typeof handler !== "function") return;
       event.preventDefault();
       event.stopPropagation();
       if (modalBlocked()) return;
-      actions[command]();
+      handler();
     };
     window.addEventListener("keydown", onKey, true);
     const keyboard = window.dshDesktop?.keyboard;
@@ -1134,7 +1192,8 @@
           shiftKey: input.shift === true
         });
         if (command !== "search" && command !== "add") return;
-        actions[command]();
+        const handler = actions[command];
+        if (typeof handler === "function") handler();
       });
     }
     return () => {
@@ -1530,6 +1589,31 @@
     ".bw-search-row-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".bw-search-row-snippet{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#9a9a9a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".bw-search-row-ws{flex:none;max-width:120px;font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".bw-search-row-archived,.bw-search-group-archived .bw-search-group-head{opacity:.68}",
+    ".bw-search-archived-badge{flex:none;padding:1px 5px;border-radius:4px;font-size:10px;background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.16));color:var(--dsw-alias-label-tertiary,#9a9a9a)}",
+    ".bw-search-unarchive{flex:none;padding:2px 7px;border-radius:5px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.3));background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,#e6e6e6);font-size:11px;cursor:pointer;line-height:1.3}",
+    ".bw-search-unarchive:hover{border-color:var(--dsw-alias-brand-primary,#5b8def);color:var(--dsw-alias-brand-primary,#5b8def)}",
+    ".bw-search-archived-notice{color:var(--dsw-alias-status-warning,#e6a23c)}",
+    ".bw-search-clear{flex:none;width:20px;height:20px;padding:0;border:none;border-radius:50%;background:transparent;color:var(--dsw-alias-label-tertiary,#9a9a9a);font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}",
+    ".bw-search-clear:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.18));color:var(--dsw-alias-label-primary,#e6e6e6)}",
+    ".bw-search-row-current .bw-search-row-title{font-weight:600}",
+    ".bw-search-current-badge{flex:none;padding:1px 5px;border-radius:4px;font-size:10px;background:var(--dsw-alias-brand-primary-alpha,rgba(91,141,239,.18));color:var(--dsw-alias-brand-primary,#5b8def)}",
+    ".bw-search-status-dot{flex:none;width:6px;height:6px;border-radius:50%}",
+    ".bw-search-status-ongoing{background:#f59e0b}",
+    ".bw-search-status-warning{background:#eab308}",
+    ".bw-search-status-failed{background:#ef4444}",
+    ".bw-search-status-done{background:#22c55e}",
+    ".bw-search-tabs{flex:none;display:flex;align-items:center;gap:4px;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));overflow-x:auto}",
+    ".bw-search-tab{flex:none;padding:3px 9px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,#9a9a9a);font-size:12px;font-family:inherit;cursor:pointer;line-height:1.4}",
+    ".bw-search-tab:hover{color:var(--dsw-alias-label-primary,#e6e6e6);background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}",
+    ".bw-search-tab-active{background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.2));color:var(--dsw-alias-label-primary,#e6e6e6);font-weight:500}",
+    ".bw-search-keys{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:3px}",
+    ".bw-search-key{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.26));background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.12));color:var(--dsw-alias-label-tertiary,#9a9a9a);font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1}",
+    ".bw-search-foot{flex:none;display:flex;align-items:center;gap:14px;padding:7px 12px;border-top:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));font-size:11px;color:var(--dsw-alias-label-quaternary,#8a8a8a)}",
+    ".bw-search-foot-item{display:inline-flex;align-items:center;gap:5px}",
+    ".bw-search-info-btn{flex:none;width:22px;height:22px;padding:0;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-quaternary,#8a8a8a);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}",
+    ".bw-search-info-btn:hover,.bw-search-info-btn-active{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.16));color:var(--dsw-alias-label-primary,#e6e6e6)}",
+    ".bw-search-info-tip{flex:none;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.1));font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-secondary,#b8b8b8)}",
     ".bw-search-row-idx{flex:none;min-width:26px;padding:1px 5px;border-radius:6px;background:var(--dsw-alias-bg-layer-2,rgba(127,127,127,.14));font-size:10.5px;text-align:center;color:var(--dsw-alias-label-tertiary,#9a9a9a);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}",
     ".bw-dot{flex:none;width:6px;height:6px;border-radius:50%;background:transparent}",
     // The session title repeats what the active tab already says, so hide just that
@@ -2050,7 +2134,22 @@
   var StyleNode = () => E("style", null, CSS_TEXT);
 
   // src/client/core/search.ts
-  var normalizeQuery = (text) => String(text ?? "").trim();
+  var SEARCH_QUERY_MAX_UNITS = 500;
+  function sanitizeQuery(text, maxUnits = SEARCH_QUERY_MAX_UNITS) {
+    const cleaned = String(text ?? "").replace(/\0/g, "");
+    if (cleaned.length <= maxUnits) return cleaned;
+    const cut = cleaned.charCodeAt(maxUnits - 1);
+    const end = cut >= 55296 && cut <= 56319 ? maxUnits - 1 : maxUnits;
+    return cleaned.slice(0, end);
+  }
+  var normalizeQuery = (text) => sanitizeQuery(text).trim();
+  function basenameOfCwd(cwd) {
+    if (typeof cwd !== "string") return "";
+    const trimmed = cwd.trim().replace(/[\\/]+$/, "");
+    if (trimmed === "") return "";
+    const slash = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
+    return slash >= 0 ? trimmed.slice(slash + 1) : trimmed;
+  }
   function searchCandidates(list, workspaceLabelOf) {
     const ids = Array.isArray(list && list.ids) ? list.ids : Object.keys(list && list.byId || {});
     const byId = list && list.byId || {};
@@ -2058,19 +2157,182 @@
     for (const id of ids) {
       const summary = byId[id];
       if (!summary || summary.blank === true) continue;
-      out.push({
-        id: String(id),
-        title: String(summary.displayTitle || summary.title || "") || String(id),
-        workspace: workspaceLabelOf(String(id)),
+      if (summary.origin === "subagent" || summary.origin === "side") continue;
+      const sid = String(id);
+      const workspace = workspaceLabelOf(sid);
+      const title = String(summary.displayTitle || summary.title || "") || sid;
+      const candidate = {
+        id: sid,
+        title,
+        workspace,
         updatedAt: Number(summary.updatedAt) || 0
-      });
+      };
+      if (typeof summary.title === "string" && summary.title !== "" && summary.title !== title) {
+        candidate.rawTitle = summary.title;
+      }
+      if (workspace === "") {
+        const leaf = basenameOfCwd(summary.cwd);
+        if (leaf !== "") candidate.cwdLeaf = leaf;
+      }
+      out.push(candidate);
     }
     return out;
   }
+  var PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
+  var DIACRITIC = /[\u0300-\u036f]/gu;
+  var STROKED = {
+    "\xF8": "o",
+    "\xD8": "O",
+    "\u0142": "l",
+    "\u0141": "L",
+    "\u0111": "d",
+    "\u0110": "D",
+    "\xF0": "d",
+    "\xD0": "D",
+    "\u0131": "i",
+    "\u0127": "h",
+    "\u0126": "H",
+    "\u0167": "t",
+    "\u0166": "T"
+  };
+  var STROKED_CHAR = /[øØłŁđĐðÐıħĦŧŦ]/gu;
+  var WORD_CHAR = /[\p{L}\p{N}]/u;
+  var UPPER = new RegExp("\\p{Lu}", "u");
+  var LOWER = new RegExp("\\p{Ll}", "u");
+  var UNSPACED = /[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}]/u;
+  var TIER_FUZZY_PREFIX = 4;
+  var TIER_FUZZY_SUBSTRING = 3;
+  var TIER_FUZZY_SUBSEQUENCE = 2;
+  var TIER_SUBSTRING_ID = 1;
+  function stripDiacritics(value) {
+    if (PRINTABLE_ASCII.test(value)) return value;
+    return value.normalize("NFKD").replace(DIACRITIC, "").normalize("NFKC").replace(STROKED_CHAR, (ch) => STROKED[ch] || ch);
+  }
+  function foldText(value) {
+    return stripDiacritics(value).toLowerCase();
+  }
+  function codePointAtOffset(text, index) {
+    const cp = text.codePointAt(index);
+    return cp === void 0 ? "" : String.fromCodePoint(cp);
+  }
+  function codePointBeforeOffset(text, index) {
+    const low = text.charCodeAt(index - 1);
+    const start = low >= 56320 && low <= 57343 && index >= 2 ? index - 2 : index - 1;
+    return codePointAtOffset(text, start);
+  }
+  function isWordStart(text, index) {
+    if (index === 0) return true;
+    const char = codePointAtOffset(text, index);
+    const prev = codePointBeforeOffset(text, index);
+    return !WORD_CHAR.test(prev) || UNSPACED.test(char) || UPPER.test(char) && LOWER.test(prev);
+  }
+  function wordStartFuzzyScore(termFolded, stripped, folded) {
+    if (termFolded.length === 0 || termFolded.length > folded.length) return void 0;
+    let scan = 0;
+    for (const ch of termFolded) {
+      scan = folded.indexOf(ch, scan);
+      if (scan < 0) return void 0;
+      scan += ch.length;
+    }
+    const termChars = Array.from(termFolded);
+    const starts = [];
+    let offset = 0;
+    for (const ch of stripped) {
+      if (isWordStart(stripped, offset)) starts.push(offset);
+      offset += ch.length;
+    }
+    let best;
+    const firstChar = termChars[0];
+    for (const start of starts) {
+      if (codePointAtOffset(folded, start) !== firstChar) continue;
+      let pos = start + firstChar.length;
+      let prevPos = start;
+      let consecutive = 0;
+      let wordHits = 1;
+      let matched = true;
+      for (let i = 1; i < termChars.length; i += 1) {
+        const target = termChars[i];
+        let nextPos = -1;
+        if (pos < folded.length && codePointAtOffset(folded, pos) === target) {
+          nextPos = pos;
+        } else {
+          for (const ws of starts) {
+            if (ws < pos) continue;
+            if (codePointAtOffset(folded, ws) === target) {
+              nextPos = ws;
+              break;
+            }
+          }
+          if (nextPos < 0) nextPos = folded.indexOf(target, pos);
+        }
+        if (nextPos < 0) {
+          matched = false;
+          break;
+        }
+        if (nextPos === prevPos + codePointAtOffset(folded, prevPos).length) consecutive += 1;
+        if (isWordStart(stripped, nextPos)) wordHits += 1;
+        prevPos = nextPos;
+        pos = nextPos + target.length;
+      }
+      if (!matched) continue;
+      const span = Math.max(1, pos - start);
+      const compactness = termFolded.length / span;
+      const bonus = wordHits / termChars.length * 0.45 + consecutive / Math.max(1, termChars.length - 1) * 0.3 + compactness * 0.24;
+      const score = Math.min(0.99, Math.max(0.01, bonus));
+      if (best === void 0 || score > best) best = score;
+    }
+    return best;
+  }
+  function scoreCandidateTerm(termFolded, fuzzyKeys, substringKeys) {
+    let best;
+    const take = (score) => {
+      if (best === void 0 || score > best) best = score;
+    };
+    for (const raw of fuzzyKeys) {
+      if (!raw) continue;
+      const stripped = stripDiacritics(raw);
+      const folded = stripped.toLowerCase();
+      const at = folded.indexOf(termFolded);
+      if (at === 0) take(TIER_FUZZY_PREFIX);
+      else if (at > 0) take(TIER_FUZZY_SUBSTRING);
+      else {
+        const fuzzy = wordStartFuzzyScore(termFolded, stripped, folded);
+        if (fuzzy !== void 0) take(TIER_FUZZY_SUBSEQUENCE + fuzzy);
+      }
+    }
+    for (const raw of substringKeys) {
+      if (!raw) continue;
+      if (foldText(raw).includes(termFolded)) take(TIER_SUBSTRING_ID);
+    }
+    return best;
+  }
   function localSearch(candidates, query) {
-    const needle = normalizeQuery(query).toLowerCase();
-    if (needle === "") return [];
-    return candidates.filter((candidate) => candidate.title.toLowerCase().includes(needle) || candidate.workspace.toLowerCase().includes(needle)).slice().sort((a, b) => b.updatedAt - a.updatedAt);
+    const normalized = normalizeQuery(query);
+    if (normalized === "") return [];
+    const terms = normalized.split(/\s+/u).map(foldText).filter((term) => term !== "");
+    if (terms.length === 0) return [];
+    const ranked = [];
+    for (const candidate of candidates) {
+      const fuzzyKeys = [candidate.title];
+      if (candidate.rawTitle) fuzzyKeys.push(candidate.rawTitle);
+      if (candidate.workspaceFull) fuzzyKeys.push(candidate.workspaceFull);
+      if (candidate.workspace) fuzzyKeys.push(candidate.workspace);
+      if (candidate.cwdLeaf) fuzzyKeys.push(candidate.cwdLeaf);
+      const substringKeys = [candidate.id];
+      let total = 0;
+      let ok = true;
+      for (const term of terms) {
+        const score = scoreCandidateTerm(term, fuzzyKeys, substringKeys);
+        if (score === void 0) {
+          ok = false;
+          break;
+        }
+        total += score;
+      }
+      if (ok) ranked.push({ candidate, score: total });
+    }
+    ranked.sort((a, b) => b.score - a.score || b.candidate.updatedAt - a.candidate.updatedAt);
+    return ranked.map((entry) => entry.candidate);
   }
   function recentSearchRows(candidates, limit) {
     const max = Math.max(0, Math.trunc(limit));
@@ -2121,18 +2383,49 @@
       if (seenHits.has(id)) continue;
       seenHits.add(id);
       const snippet = typeof item.snippet === "string" ? item.snippet : "";
+      const role = item.role === "user" ? "user" : item.role === "assistant" ? "assistant" : "unknown";
       group.hits.push({
         id,
         sessionId: item.sessionId,
         seq,
         time: Number(item.time) || 0,
-        role: item.role === "user" ? "user" : "assistant",
+        role,
         snippet,
         parts: snippetParts(snippet)
       });
     }
     for (const group of groups) group.hits.sort((a, b) => a.seq - b.seq || a.time - b.time);
     return { groups, hasMore };
+  }
+  function matchPaletteItems(items, query, limit) {
+    const source = items || [];
+    const max = Math.max(0, Math.trunc(limit));
+    if (max === 0 || source.length === 0) return [];
+    const normalized = normalizeQuery(query);
+    if (normalized === "") return source.slice(0, max);
+    const terms = normalized.split(/\s+/u).map(foldText).filter((term) => term !== "");
+    if (terms.length === 0) return source.slice(0, max);
+    const ranked = [];
+    for (let index = 0; index < source.length; index += 1) {
+      const item = source[index];
+      const fuzzyKeys = [item.title];
+      const substringKeys = [];
+      if (item.detail) substringKeys.push(item.detail);
+      if (item.keywords) substringKeys.push(item.keywords);
+      let total = 0;
+      let ok = true;
+      for (const term of terms) {
+        const score = scoreCandidateTerm(term, fuzzyKeys, substringKeys);
+        if (score === void 0) {
+          ok = false;
+          break;
+        }
+        total += score;
+      }
+      if (ok) ranked.push({ item, score: total, index });
+    }
+    ranked.sort((a, b) => b.score - a.score || a.index - b.index);
+    return ranked.slice(0, max).map((entry) => entry.item);
   }
   function matchCommands(commands, query, limit) {
     const needle = normalizeQuery(query).toLowerCase();
@@ -2151,7 +2444,9 @@
   function isContentQueryReady(query) {
     const normalized = normalizeQuery(query);
     if (normalized === "") return false;
-    return Array.from(normalized).length >= CONTENT_QUERY_MIN_CODE_POINTS;
+    const chars = Array.from(normalized);
+    if (chars.length >= CONTENT_QUERY_MIN_CODE_POINTS) return true;
+    return chars.length === 1 && UNSPACED.test(chars[0]);
   }
   function createSearchPageCache(options = {}) {
     const max = Math.max(1, Math.trunc(options.max ?? 32));
@@ -2221,7 +2516,12 @@
     setContentEnabled: null,
     openSession: null,
     commands: [],
+    paletteItems: [],
+    quickActions: [],
     onJump: null,
+    onUnarchive: null,
+    canUnarchive: null,
+    onArchivedNotice: null,
     t: null
   };
   var state = initial;
@@ -2267,6 +2567,8 @@
   var SEARCH_SLOW_MS = 600;
   var DEFAULT_LIMIT = 20;
   var COMMAND_LIMIT = 6;
+  var ENTITY_CATEGORIES = ["project", "plugin", "skill", "shortcut"];
+  var ALL_TAB_ENTITY_LIMIT = 3;
   function SearchOverlay({
     open,
     candidates,
@@ -2275,12 +2577,18 @@
     contentEnabled = true,
     onContentToggle,
     commands,
+    paletteItems,
+    quickActions,
     onOpen,
     onJump,
+    onUnarchive,
+    canUnarchive,
+    onArchivedNotice,
     onClose,
     t
   }) {
     const [query, setQuery] = React.useState("");
+    const [tab, setTab] = React.useState("all");
     const [active, setActive] = React.useState(0);
     const [keyboardNav, setKeyboardNav] = React.useState(false);
     const [remote, setRemote] = React.useState({ status: "idle", items: [], hasMore: false });
@@ -2288,6 +2596,8 @@
     const [slow, setSlow] = React.useState(false);
     const [composing, setComposing] = React.useState(false);
     const [failure, setFailure] = React.useState(null);
+    const [archivedNotice, setArchivedNotice] = React.useState(false);
+    const [infoOpen, setInfoOpen] = React.useState(false);
     const inputRef = React.useRef(null);
     const requestRef = React.useRef(0);
     const cappedLimit = Math.max(1, Math.trunc(Number(limit) || DEFAULT_LIMIT));
@@ -2297,7 +2607,9 @@
     React.useEffect(() => {
       if (!open) return void 0;
       const previous = typeof document !== "undefined" ? document.activeElement : null;
+      cache.clear();
       setQuery("");
+      setTab("all");
       setActive(0);
       setKeyboardNav(false);
       setRemote({ status: "idle", items: [], hasMore: false });
@@ -2305,6 +2617,8 @@
       setSlow(false);
       setComposing(false);
       setFailure(null);
+      setArchivedNotice(false);
+      setInfoOpen(false);
       const timer = setTimeout(() => {
         const input = inputRef.current;
         if (input && typeof input.focus === "function") input.focus({ preventScroll: true });
@@ -2319,23 +2633,40 @@
         }
       };
     }, [open]);
+    const availableTabs = React.useMemo(() => {
+      const tabs = ["all", "session"];
+      const items = paletteItems || [];
+      for (const category of ENTITY_CATEGORIES) {
+        if (items.some((item) => item.category === category)) tabs.push(category);
+      }
+      if (commands && commands.length > 0 || quickActions && quickActions.length > 0) {
+        tabs.push("command");
+      }
+      return tabs;
+    }, [paletteItems, commands, quickActions]);
+    const showTabs = availableTabs.length > 2;
+    const activeTab2 = availableTabs.includes(tab) ? tab : "all";
+    const sessionTabActive = activeTab2 === "all" || activeTab2 === "session";
     React.useEffect(() => {
       if (!open) return void 0;
       const trimmed2 = normalizeQuery(query);
-      if (typeof searchSessions !== "function" || !contentEnabled || unavailable || failure !== null || composing || !isContentQueryReady(trimmed2)) {
+      if (!sessionTabActive || typeof searchSessions !== "function" || !contentEnabled || unavailable || composing || !isContentQueryReady(trimmed2)) {
         requestRef.current += 1;
+        setFailure(null);
         setRemote({ status: "idle", items: [], hasMore: false });
         return void 0;
       }
       const cached = cache.get(trimmed2);
       if (cached) {
         requestRef.current += 1;
+        setFailure(null);
         setRemote({ status: "ready", items: cached.items, hasMore: cached.hasMore });
         return void 0;
       }
       const requestId = requestRef.current + 1;
       requestRef.current = requestId;
       const controller = typeof AbortController === "function" ? new AbortController() : null;
+      setFailure(null);
       setRemote({ status: "loading", items: [], hasMore: false });
       const timer = setTimeout(() => {
         searchSessions(trimmed2, controller ? controller.signal : void 0).then((page) => {
@@ -2344,6 +2675,7 @@
           const items = Array.isArray(page && page.items) ? page.items : [];
           const hasMore = !!(page && page.hasMore);
           cache.set(trimmed2, { items, hasMore });
+          setFailure(null);
           setRemote({ status: "ready", items, hasMore });
         }).catch((reason) => {
           if (requestRef.current !== requestId) return;
@@ -2363,7 +2695,7 @@
         clearTimeout(timer);
         if (controller !== null) controller.abort();
       };
-    }, [open, query, contentEnabled, unavailable, failure, composing, searchSessions, cache]);
+    }, [open, query, sessionTabActive, contentEnabled, unavailable, composing, searchSessions, cache]);
     React.useEffect(() => {
       if (remote.status !== "loading") {
         setSlow(false);
@@ -2387,7 +2719,12 @@
     );
     const contentSessionIds = React.useMemo(() => new Set(grouped.groups.map((group) => group.session.id)), [grouped]);
     const localOnly = React.useMemo(() => local.filter((candidate) => !contentSessionIds.has(candidate.id)), [local, contentSessionIds]);
-    const commandMatches = React.useMemo(() => matchCommands(commands, query, COMMAND_LIMIT), [commands, query]);
+    const commandMatches = React.useMemo(() => matchCommands(commands, query, activeTab2 === "command" ? cappedLimit : COMMAND_LIMIT), [commands, query, activeTab2, cappedLimit]);
+    const paletteByCategory = React.useMemo(() => {
+      const map = { project: [], plugin: [], skill: [], shortcut: [] };
+      for (const item of paletteItems || []) map[item.category].push(item);
+      return map;
+    }, [paletteItems]);
     const { nodes, rows } = React.useMemo(() => {
       const rows2 = [];
       const nodes2 = [];
@@ -2395,11 +2732,32 @@
         rows2.push(row);
         nodes2.push({ kind: "row", row, index: rows2.length - 1 });
       };
+      if (activeTab2 === "command") {
+        const list = trimmed === "" ? (commands && commands.length > 0 ? commands : quickActions || []).slice(0, cappedLimit) : commandMatches;
+        if (list.length > 0) {
+          nodes2.push({ kind: "section", label: t("search.section.commands") });
+          for (const command of list) pushRow({ kind: "command", command });
+        }
+        return { nodes: nodes2, rows: rows2 };
+      }
+      if (activeTab2 !== "all" && activeTab2 !== "session") {
+        const matches = matchPaletteItems(paletteByCategory[activeTab2], query, cappedLimit);
+        if (matches.length > 0) {
+          nodes2.push({ kind: "section", label: t("search.section." + activeTab2) });
+          for (const item of matches) pushRow({ kind: "palette", item });
+        }
+        return { nodes: nodes2, rows: rows2 };
+      }
       if (trimmed === "") {
-        const recent = recentSearchRows(candidates, cappedLimit);
+        const hasQuick = activeTab2 === "all" && Array.isArray(quickActions) && quickActions.length > 0;
+        const recent = recentSearchRows(candidates, hasQuick ? Math.min(8, cappedLimit) : cappedLimit);
         if (recent.length > 0) {
           nodes2.push({ kind: "section", label: t("search.section.chats") });
           for (const candidate of recent) pushRow({ kind: "session", candidate });
+        }
+        if (hasQuick) {
+          nodes2.push({ kind: "section", label: t("search.section.actions") });
+          for (const action of quickActions) pushRow({ kind: "command", command: action });
         }
         return { nodes: nodes2, rows: rows2 };
       }
@@ -2419,16 +2777,82 @@
           }
         }
       }
-      if (commandMatches.length > 0) {
-        nodes2.push({ kind: "section", label: t("search.section.commands") });
-        for (const command of commandMatches) pushRow({ kind: "command", command });
+      if (activeTab2 === "all") {
+        for (const category of ENTITY_CATEGORIES) {
+          const matches = matchPaletteItems(paletteByCategory[category], query, ALL_TAB_ENTITY_LIMIT);
+          if (matches.length > 0) {
+            nodes2.push({ kind: "section", label: t("search.section." + category) });
+            for (const item of matches) pushRow({ kind: "palette", item });
+          }
+        }
+        if (commandMatches.length > 0) {
+          nodes2.push({ kind: "section", label: t("search.section.commands") });
+          for (const command of commandMatches) pushRow({ kind: "command", command });
+        }
       }
       return { nodes: nodes2, rows: rows2 };
-    }, [trimmed, candidates, localOnly, grouped, commandMatches, cappedLimit, t]);
+    }, [activeTab2, trimmed, query, candidates, localOnly, grouped, paletteByCategory, commands, quickActions, commandMatches, cappedLimit, t]);
     const display = rows;
+    const activeKeyRef = React.useRef(null);
+    const keyOfRow = (row) => row.kind === "command" ? { key: "cmd-" + row.command.id } : row.kind === "palette" ? { key: "pal-" + row.item.id } : row.kind === "session" ? { key: "s-" + row.candidate.id, sessionId: row.candidate.id } : { key: row.hit.id, sessionId: row.hit.sessionId };
     React.useEffect(() => {
       setActive(0);
-    }, [query]);
+      setArchivedNotice(false);
+      activeKeyRef.current = null;
+    }, [query, activeTab2]);
+    React.useEffect(() => {
+      const prev = activeKeyRef.current;
+      if (prev !== null && prev.query === query && display.length > 0) {
+        const exactIdx = display.findIndex((row) => keyOfRow(row).key === prev.key);
+        if (exactIdx >= 0) {
+          if (exactIdx !== active) setActive(exactIdx);
+          return;
+        }
+        if (prev.sessionId !== void 0) {
+          const sameSessionIdx = display.findIndex((row) => keyOfRow(row).sessionId === prev.sessionId);
+          if (sameSessionIdx >= 0) {
+            if (sameSessionIdx !== active) setActive(sameSessionIdx);
+            return;
+          }
+        }
+      }
+      if (active >= display.length && display.length > 0) setActive(display.length - 1);
+    }, [display, query]);
+    React.useEffect(() => {
+      const row = display[active];
+      if (!row) {
+        activeKeyRef.current = null;
+        return;
+      }
+      activeKeyRef.current = { query, ...keyOfRow(row) };
+    }, [active, display, query]);
+    const mayUnarchive = (sessionId) => {
+      if (typeof onUnarchive !== "function") return false;
+      if (typeof canUnarchive === "function") return canUnarchive(sessionId);
+      return true;
+    };
+    const triggerUnarchive = (sessionId, event) => {
+      if (event) {
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        if (typeof event.stopPropagation === "function") event.stopPropagation();
+      }
+      if (!mayUnarchive(sessionId) || typeof onUnarchive !== "function") return;
+      setArchivedNotice(false);
+      try {
+        const pending2 = onUnarchive(sessionId);
+        if (pending2 && typeof pending2.catch === "function") {
+          pending2.catch((error) => {
+            console.warn("[dsh-workspace-plus] session unarchive rejected", error);
+          });
+        }
+      } catch (error) {
+        console.warn("[dsh-workspace-plus] session unarchive failed", error);
+      }
+    };
+    const blockArchived = (sessionId) => {
+      setArchivedNotice(true);
+      if (typeof onArchivedNotice === "function") onArchivedNotice(sessionId);
+    };
     const toggleContent = () => {
       if (unavailable || typeof onContentToggle !== "function") return;
       onContentToggle(!contentEnabled);
@@ -2452,10 +2876,28 @@
         onClose();
         return;
       }
+      if (row.kind === "palette") {
+        try {
+          row.item.run();
+        } catch (error) {
+          console.warn("[dsh-workspace-plus] search palette item failed", error);
+        }
+        onClose();
+        return;
+      }
       if (row.kind === "hit") {
+        const target = byId.get(row.hit.sessionId);
+        if (target && target.archived === true) {
+          blockArchived(row.hit.sessionId);
+          return;
+        }
         if (typeof onJump === "function") onJump(row.hit.sessionId, row.hit, query);
         else onOpen(row.hit.sessionId);
         onClose();
+        return;
+      }
+      if (row.candidate.archived === true) {
+        blockArchived(row.candidate.id);
         return;
       }
       onOpen(row.candidate.id);
@@ -2490,6 +2932,17 @@
         event.preventDefault();
         event.stopPropagation();
         onClose();
+        return;
+      }
+      if (event.key === "Tab" && showTabs) {
+        event.preventDefault();
+        const delta = event.shiftKey ? -1 : 1;
+        setTab((current) => {
+          const cur = availableTabs.includes(current) ? current : "all";
+          const idx = availableTabs.indexOf(cur);
+          return availableTabs[(idx + delta + availableTabs.length) % availableTabs.length];
+        });
+        setActive(0);
         return;
       }
       if (event.key === "ArrowDown") {
@@ -2529,10 +2982,16 @@
     const pending = remote.status === "loading";
     const empty = display.length === 0;
     const statusText = trimmed === "" ? "" : pending ? slow ? t("search.indexing") : t("search.pending") : remote.hasMore || grouped.hasMore || localHasMore ? t("search.hasMore", { n: cappedLimit }) : "";
+    const keycaps = (keys) => keys && keys.length > 0 ? E(
+      "span",
+      { className: "bw-search-keys", "aria-hidden": "true" },
+      ...keys.filter((k) => k !== "+").map((k, idx) => E("kbd", { key: idx, className: "bw-search-key" }, k))
+    ) : null;
     const rowElement = (row, index) => {
       const selected = index === active;
       const base = {
-        key: row.kind === "command" ? "cmd-" + row.command.id : row.kind === "session" ? "s-" + row.candidate.id : row.hit.id,
+        key: row.kind === "command" ? "cmd-" + row.command.id : row.kind === "palette" ? "pal-" + row.item.id : row.kind === "session" ? "s-" + row.candidate.id : row.hit.id,
+        id: "bw-search-opt-" + index,
         type: "button",
         role: "option",
         "aria-selected": selected,
@@ -2550,23 +3009,76 @@
           },
           E("span", { className: "bw-search-command-icon" }, icon("IconSettingsOutline16", 14)),
           E("span", { className: "bw-search-row-title" }, row.command.label),
-          row.command.hint ? E("span", { className: "bw-search-command-hint" }, row.command.hint) : null
+          row.command.hint ? E("span", { className: "bw-search-command-hint" }, row.command.hint) : null,
+          keycaps(row.command.keys)
+        );
+      }
+      if (row.kind === "palette") {
+        const iconName = row.item.category === "project" ? "IconFolderOpenOutline16" : row.item.category === "plugin" ? "IconPersonalizationOutline16" : row.item.category === "skill" ? "IconListPenOutline16" : "IconSettingsOutline16";
+        return E(
+          "button",
+          {
+            ...base,
+            "data-search-palette": row.item.id,
+            "data-search-category": row.item.category,
+            className: cls("bw-search-row", "bw-search-palette-row", selected && "bw-search-row-active")
+          },
+          E("span", { className: "bw-search-command-icon" }, icon(iconName, 14)),
+          E(
+            "span",
+            { className: "bw-search-row-main" },
+            E("span", { className: "bw-search-row-title", title: row.item.title }, row.item.title),
+            row.item.detail ? E("span", { className: "bw-search-row-snippet", title: row.item.detail }, row.item.detail) : null
+          ),
+          keycaps(row.item.keys)
         );
       }
       if (row.kind === "session") {
+        const archived = row.candidate.archived === true;
+        const current = row.candidate.isCurrent === true;
+        const status = !archived ? row.candidate.status : void 0;
+        const showRestore = archived && mayUnarchive(row.candidate.id);
+        const wsLabel = row.candidate.workspace || row.candidate.cwdLeaf || "";
         return E(
           "button",
-          { ...base, "data-session-id": row.candidate.id },
+          {
+            ...base,
+            "data-session-id": row.candidate.id,
+            "data-archived": archived ? "true" : void 0,
+            "aria-current": current ? "true" : void 0,
+            "aria-description": archived ? t("search.archivedNotOpenable") : void 0,
+            className: cls("bw-search-row", selected && "bw-search-row-active", archived && "bw-search-row-archived", current && "bw-search-row-current")
+          },
+          status ? E("span", { className: cls("bw-search-status-dot", "bw-search-status-" + status), "aria-hidden": "true" }) : null,
           E(
             "span",
             { className: "bw-search-row-main" },
             E("span", { className: "bw-search-row-title", title: row.candidate.title }, row.candidate.title)
           ),
-          row.candidate.workspace ? E("span", { className: "bw-search-row-ws", title: row.candidate.workspace }, row.candidate.workspace) : null,
-          index < 9 ? E("span", { className: "bw-search-row-idx", "aria-hidden": "true" }, "\u2303" + (index + 1)) : null
+          current ? E("span", { className: "bw-search-current-badge" }, t("search.current")) : null,
+          archived ? E("span", { className: "bw-search-archived-badge" }, t("search.archived")) : null,
+          showRestore ? E("span", {
+            role: "button",
+            tabIndex: 0,
+            className: "bw-search-unarchive",
+            "data-search-unarchive": row.candidate.id,
+            "data-search-control": "true",
+            "aria-label": t("search.unarchive"),
+            title: t("search.unarchive"),
+            onMouseDown: (event) => {
+              if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+            },
+            onClick: (event) => triggerUnarchive(row.candidate.id, event),
+            onKeyDown: (event) => {
+              if (event.key === "Enter" || event.key === " ") triggerUnarchive(row.candidate.id, event);
+            }
+          }, t("search.unarchive")) : null,
+          wsLabel ? E("span", { className: "bw-search-row-ws", title: row.candidate.workspaceFull || wsLabel }, wsLabel) : null,
+          index < 9 && !archived ? E("span", { className: "bw-search-row-idx", "aria-hidden": "true" }, "\u2303" + (index + 1)) : null
         );
       }
       const time = row.hit.time > 0 ? new Date(row.hit.time).toLocaleDateString() : "";
+      const roleLabel = row.hit.role === "user" ? t("search.role.user") : row.hit.role === "assistant" ? t("search.role.assistant") : "";
       return E(
         "button",
         {
@@ -2574,7 +3086,7 @@
           "data-session-id": row.hit.sessionId,
           className: cls("bw-search-row", "bw-search-hit-row", row.nested && "bw-search-hit-row-sub", selected && "bw-search-row-active")
         },
-        E("span", { className: "bw-search-hit-role" }, row.question ? t("search.role.user") : t("search.role.assistant")),
+        roleLabel !== "" ? E("span", { className: "bw-search-hit-role" }, roleLabel) : null,
         E(
           "span",
           { className: "bw-search-hit-text" },
@@ -2607,18 +3119,41 @@
             ref: inputRef,
             className: "bw-search-input",
             type: "text",
+            role: "combobox",
+            "aria-expanded": "true",
+            "aria-controls": "bw-search-listbox",
+            "aria-autocomplete": "list",
+            "aria-activedescendant": display.length > 0 && active < display.length ? "bw-search-opt-" + active : void 0,
             value: query,
             placeholder: t("search.placeholder"),
             "aria-label": t("search.label"),
             autoComplete: "off",
             spellCheck: false,
-            onChange: (event) => setQuery(event.target.value),
+            onChange: (event) => setQuery(sanitizeQuery(event.target.value)),
             onCompositionStart: () => setComposing(true),
             onCompositionEnd: (event) => {
               setComposing(false);
-              setQuery(event.target.value);
+              setQuery(sanitizeQuery(event.target.value));
             }
           }),
+          query !== "" ? E("button", {
+            type: "button",
+            className: "bw-search-clear",
+            "data-search-clear": "true",
+            "data-search-control": "true",
+            "aria-label": t("search.clear"),
+            title: t("search.clear"),
+            onClick: () => {
+              setQuery("");
+              const input = inputRef.current;
+              if (input && typeof input.focus === "function") {
+                try {
+                  input.focus({ preventScroll: true });
+                } catch {
+                }
+              }
+            }
+          }, "\xD7") : null,
           showContentSwitch ? E(
             "button",
             {
@@ -2638,11 +3173,58 @@
               { className: "bw-search-scope-track", "aria-hidden": "true" },
               E("span", { className: "bw-search-scope-thumb" })
             )
-          ) : null
+          ) : null,
+          E(
+            "button",
+            {
+              type: "button",
+              className: cls("bw-search-info-btn", infoOpen && "bw-search-info-btn-active"),
+              "data-search-control": "true",
+              "data-search-info": "true",
+              "aria-label": t("search.conflict.label"),
+              "aria-expanded": infoOpen,
+              title: t("search.conflict.tip"),
+              onClick: () => setInfoOpen((prev) => !prev)
+            },
+            E(
+              "svg",
+              { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
+              E("circle", { cx: 8, cy: 8, r: 6.2 }),
+              E("path", { d: "M8 7.4v3.4" }),
+              E("circle", { cx: 8, cy: 5.1, r: 0.6, fill: "currentColor", stroke: "none" })
+            )
+          )
         ),
+        infoOpen ? E("div", { className: "bw-search-info-tip", role: "note" }, t("search.conflict.tip")) : null,
+        showTabs ? E(
+          "div",
+          { className: "bw-search-tabs", role: "radiogroup", "aria-label": t("search.foot.tab") },
+          ...availableTabs.map((tabId) => E("button", {
+            key: tabId,
+            type: "button",
+            role: "radio",
+            tabIndex: -1,
+            "aria-checked": activeTab2 === tabId,
+            "data-search-tab": tabId,
+            "data-search-control": "true",
+            className: cls("bw-search-tab", activeTab2 === tabId && "bw-search-tab-active"),
+            onClick: () => {
+              setTab(tabId);
+              setActive(0);
+              const input = inputRef.current;
+              if (input && typeof input.focus === "function") {
+                try {
+                  input.focus({ preventScroll: true });
+                } catch {
+                }
+              }
+            }
+          }, t("search.tab." + tabId)))
+        ) : null,
         E(
           "div",
           {
+            id: "bw-search-listbox",
             className: cls("bw-search-list", keyboardNav && "bw-search-list-keys"),
             role: "listbox",
             "aria-label": t("search.results"),
@@ -2663,21 +3245,46 @@
             }
             if (node.kind === "group") {
               const group = node.group;
+              const archived = group.session.archived === true;
+              const showRestore = archived && mayUnarchive(group.session.id);
               return E(
                 "div",
-                { key: "group-" + group.session.id, className: "bw-search-group" },
+                { key: "group-" + group.session.id, className: cls("bw-search-group", archived && "bw-search-group-archived") },
                 E(
                   "button",
                   {
                     type: "button",
                     className: "bw-search-group-head",
+                    "data-archived": archived ? "true" : void 0,
+                    "aria-description": archived ? t("search.archivedNotOpenable") : void 0,
                     title: group.session.title,
                     onClick: () => {
+                      if (archived) {
+                        blockArchived(group.session.id);
+                        return;
+                      }
                       onOpen(group.session.id);
                       onClose();
                     }
                   },
                   E("span", { className: "bw-search-group-title" }, group.session.title),
+                  archived ? E("span", { className: "bw-search-archived-badge" }, t("search.archived")) : null,
+                  showRestore ? E("span", {
+                    role: "button",
+                    tabIndex: 0,
+                    className: "bw-search-unarchive",
+                    "data-search-unarchive": group.session.id,
+                    "data-search-control": "true",
+                    "aria-label": t("search.unarchive"),
+                    title: t("search.unarchive"),
+                    onMouseDown: (event) => {
+                      if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+                    },
+                    onClick: (event) => triggerUnarchive(group.session.id, event),
+                    onKeyDown: (event) => {
+                      if (event.key === "Enter" || event.key === " ") triggerUnarchive(group.session.id, event);
+                    }
+                  }, t("search.unarchive")) : null,
                   group.session.workspace ? E("span", { className: "bw-search-group-ws" }, group.session.workspace) : null,
                   E("span", { className: "bw-search-group-count" }, t("search.hitCount", { n: group.hits.length }))
                 )
@@ -2689,7 +3296,14 @@
           // exists (no results yet) keep it visible above the empty state.
           nodes.length === 0 && statusText !== "" ? E("div", { className: "bw-search-status bw-search-status-standalone", role: "status" }, statusText) : null
         ),
-        contentEnabled && typeof searchSessions === "function" && (unavailable || failure !== null) ? E("div", { className: "bw-search-hint", role: "note" }, unavailable ? t("search.scope.offlineHint") : t("search.failed", { reason: failure ?? "" })) : null
+        archivedNotice ? E("div", { className: "bw-search-hint bw-search-archived-notice", role: "status" }, t("search.archivedNotOpenable")) : contentEnabled && sessionTabActive && typeof searchSessions === "function" && (unavailable || failure !== null) ? E("div", { className: "bw-search-hint", role: "note" }, unavailable ? t("search.scope.offlineHint") : t("search.failed", { reason: failure ?? "" })) : null,
+        showTabs ? E(
+          "div",
+          { className: "bw-search-foot" },
+          E("span", { className: "bw-search-foot-item" }, t("search.foot.close"), E("kbd", { className: "bw-search-key" }, "Esc")),
+          E("span", { className: "bw-search-foot-item" }, t("search.foot.tab"), E("kbd", { className: "bw-search-key" }, "Tab")),
+          E("span", { className: "bw-search-foot-item" }, t("search.foot.open"), E("kbd", { className: "bw-search-key" }, "\u21B5"))
+        ) : null
       )
     );
   }
@@ -2705,10 +3319,15 @@
       contentEnabled: host.contentEnabled,
       onContentToggle: host.setContentEnabled,
       commands: host.commands,
+      paletteItems: host.paletteItems,
+      quickActions: host.quickActions,
       onOpen: (sessionId) => {
         if (host.openSession) host.openSession(sessionId);
       },
       onJump: host.onJump,
+      onUnarchive: host.onUnarchive,
+      canUnarchive: host.canUnarchive,
+      onArchivedNotice: host.onArchivedNotice,
       onClose: () => searchHost.hide(),
       t
     });
@@ -2754,10 +3373,25 @@
     }
     return null;
   }
+  function scanRootBySeq(root, seq, scope) {
+    if (!Number.isInteger(seq) || seq <= 0) return null;
+    const seqStr = String(seq);
+    const anchors = root.querySelectorAll("[data-chat-anchor-key], [data-seq]");
+    for (const anchor of Array.from(anchors)) {
+      if (scope !== null && !scope.contains(anchor)) continue;
+      if (anchor.hasAttribute("hidden") || anchor.closest("[hidden]") !== null) continue;
+      if (!isRendered(anchor)) continue;
+      if (anchor.getAttribute("data-seq") === seqStr) return anchor;
+      const key = anchor.getAttribute("data-chat-anchor-key") || "";
+      if (key === seqStr || key.endsWith(":" + seqStr) || key.endsWith("-" + seqStr)) return anchor;
+    }
+    return null;
+  }
   async function locateAndFlash(query, options = {}) {
     if (typeof document === "undefined") return false;
     const needle = needleOf(query);
-    if (needle === "") return false;
+    const seq = typeof options.seq === "number" && Number.isInteger(options.seq) && options.seq > 0 ? options.seq : 0;
+    if (needle === "" && seq === 0) return false;
     const attempts = Math.max(1, options.attempts ?? 3);
     const delay = Math.max(0, options.delayMs ?? 320);
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -2765,14 +3399,14 @@
       const flow = pickChatFlow();
       const scroller = flow === null ? null : scrollParentOf(flow);
       const scope = scroller !== null ? scroller : flow;
-      let match = flow === null ? null : scanRoot(document, needle, scope);
+      let match = flow === null ? null : (seq > 0 ? scanRootBySeq(document, seq, scope) : null) ?? (needle !== "" ? scanRoot(document, needle, scope) : null);
       if (match === null && scroller !== null && attempt > 0) {
         try {
           scroller.scrollTop = 0;
         } catch {
         }
         await wait(delay);
-        match = scanRoot(document, needle, scroller);
+        match = (seq > 0 ? scanRootBySeq(document, seq, scroller) : null) ?? (needle !== "" ? scanRoot(document, needle, scroller) : null);
       }
       if (match !== null) {
         const anchor = anchorOf(match);
@@ -3941,6 +4575,7 @@
       {
         className: cls("bw-row", "bw-session-row", node.archived && "bw-session-row-archived", current && "bw-row-current", pinned && "bw-session-row-pinned", workspaceTag && !tagOnHover && "bw-tray-row", dropHalf === "before" && "bw-drop-before", dropHalf === "after" && "bw-drop-after"),
         "data-bw-context": "session",
+        "data-bw-session-id": node.id,
         // Read by the shipped AnimatedRows (FLIP) — a row without the attribute is
         // simply not animated.
         "data-row-key": rowKey,
@@ -7934,6 +8569,7 @@
       // The click gesture: on (default) a sidebar click opens a new tab, off it
       // replaces the current one. Shift always means the other gesture.
       ["newTabOnClick", prefs.newTabOnClick !== false],
+      ["enhancedSearch", prefs.enhancedSearch !== false],
       ["statusDots", prefs.statusDots !== false],
       ["compactChains", compactChains],
       ["statusPulse", statusPulse],
@@ -8006,6 +8642,9 @@
       let titleSourceRouteUnavailable = false;
       let liveShortcutCatalog = null;
       let liveShortcutsService = null;
+      let liveHostCtx = null;
+      let liveSlotsService = null;
+      let liveSessionsService = null;
       function BetterBrowser(props) {
         const {
           wide,
@@ -8083,6 +8722,7 @@
         const shortcutCatalogRef = React.useRef(null);
         shortcutCatalogRef.current = shortcutCatalog;
         const compactChains = prefsMap.compactChains !== false;
+        const enhancedSearch = prefsMap.enhancedSearch !== false;
         const searchContent = prefsMap.searchContent !== false;
         const { mode: viewMode, dir: timeDirection, sortOrder, archivedFilter } = viewStateOf(prefsMap);
         const timeSorted = viewMode === "time";
@@ -8350,8 +8990,35 @@
           if (titleSourceCache.get(row.id)?.kind !== "auto") userTitleIds.add(row.id);
         }
         void titleTick;
+        const openOwnSearch = React.useCallback(() => {
+          if (typeof document !== "undefined") {
+            try {
+              const foreignClose = document.querySelector(".dsh-claude-search-close");
+              if (foreignClose) foreignClose.click();
+            } catch {
+            }
+          }
+          searchHost.show();
+        }, []);
+        const openExternalSearch = React.useCallback(() => {
+          if (typeof document !== "undefined") {
+            try {
+              const claudeBtn = document.querySelector(".dsh-claude-search-trigger-icon")?.closest("button");
+              if (claudeBtn) {
+                claudeBtn.click();
+                return;
+              }
+            } catch {
+            }
+          }
+          setNotice(t("settings.enhancedSearch.disabledNotice"));
+        }, [t]);
+        const openSearchAction = enhancedSearch ? openOwnSearch : openExternalSearch;
+        React.useEffect(() => {
+          if (!enhancedSearch) searchHost.hide();
+        }, [enhancedSearch]);
         React.useEffect(() => installShortcutDispatch(() => liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === "function" ? liveShortcutCatalog.getSnapshot() : shortcutCatalogRef.current, {
-          search: () => searchHost.show(),
+          ...enhancedSearch ? { search: openOwnSearch } : {},
           add: () => {
             setFlowParent("");
             setFlowOpen(true);
@@ -8370,7 +9037,7 @@
             const snapshot = config && typeof config.getSnapshot === "function" ? config.getSnapshot() : void 0;
             return snapshot && typeof snapshot.revision === "string" ? snapshot.revision : void 0;
           }
-        }), [startSession]);
+        }), [startSession, enhancedSearch, openOwnSearch]);
         const shortcutHint = (id) => shortcutHintOf(shortcutCatalog, id);
         const {
           accounted,
@@ -8436,14 +9103,35 @@
             const workspaceId = workspaceIndexOf.get(id);
             return workspaceId !== void 0 ? workspaceTitleOf(workspaceId) : "";
           };
+          const workspaceFullOf = (id) => {
+            const workspaceId = workspaceIndexOf.get(id);
+            if (workspaceId === void 0) return "";
+            const workspace = (items || []).find((w) => w.workspaceId === workspaceId);
+            return workspace && typeof workspace.title === "string" ? workspace.title : "";
+          };
+          const currentId = currentSessionIdOf(list);
           return searchCandidates(list, workspaceLabelOf).filter((row) => {
             const archived = archivedSet.has(row.id);
             const filter = resolveArchived(workspaceIndexOf.get(row.id));
             if (filter === "only") return archived;
             if (filter === "show") return true;
             return !archived;
+          }).map((row) => {
+            const full = workspaceFullOf(row.id);
+            const archived = archivedSet.has(row.id);
+            const isCurrent = currentId !== null && row.id === currentId;
+            const sRow = sessionRowOf(row.id);
+            const status = !archived && sRow ? stateOfRow(sRow) : null;
+            if (!archived && !isCurrent && !status && (full === "" || full === row.workspace)) return row;
+            return {
+              ...row,
+              ...archived ? { archived: true } : {},
+              ...isCurrent ? { isCurrent: true } : {},
+              ...status ? { status } : {},
+              ...full !== "" && full !== row.workspace ? { workspaceFull: full } : {}
+            };
           });
-        }, [list, items, archivedSessionIds, archivedFilter, workspaceArchivedMap]);
+        }, [list, items, archivedSessionIds, archivedFilter, workspaceArchivedMap, statuses, pending]);
         const setSearchContent = React.useMemo(() => (next) => {
           if (actions && typeof actions.setPref === "function") actions.setPref("searchContent", next);
         }, [actions]);
@@ -8521,6 +9209,7 @@
             });
           }
           list2.push(
+            { id: "toggle-enhanced-search", label: t("settings.enhancedSearch"), hint: stateHint(enhancedSearch), keywords: "search claude-style conflict \u641C\u7D22 \u9762\u677F \u51B2\u7A81 \u5173\u95ED", run: () => setPrefSafe("enhancedSearch", !enhancedSearch) },
             { id: "toggle-badges", label: t("settings.badges"), hint: stateHint(badges), keywords: "badge mark \u89D2\u6807 \u6807\u8BB0", run: () => setPrefSafe("badges", !badges) },
             { id: "toggle-autocolor", label: t("settings.autoColor"), hint: stateHint(autoColor), keywords: "color auto colour \u914D\u8272 \u989C\u8272 \u65B0\u589E", run: () => setPrefSafe("autoColor", !autoColor) },
             { id: "add-workspace", label: t("add"), keywords: "add workspace \u6DFB\u52A0 \u5DE5\u4F5C\u533A", run: () => {
@@ -8533,21 +9222,75 @@
           );
           if (typeof refreshPage === "function") list2.push({ id: "refresh-page", label: t("menu.refresh"), keywords: "reload refresh \u5237\u65B0 \u91CD\u8F7D", run: () => refreshPage() });
           return list2;
-        }, [actions, t, viewMode, sortOrder, timeDirection, archivedFilter, pendingOverview, density, badges, autoColor, startSession, refreshPage]);
+        }, [actions, t, viewMode, sortOrder, timeDirection, archivedFilter, pendingOverview, density, enhancedSearch, badges, autoColor, startSession, refreshPage]);
+        const pendingRevealRef = React.useRef(null);
+        const [revealTick, setRevealTick] = React.useState(0);
+        const revealSidebarSession = React.useCallback((sessionId) => {
+          const sid = String(sessionId);
+          const workspaceId = workspaceIndexOf.get(sid);
+          if (workspaceId !== void 0 && actions) {
+            const workspace = (items || []).find((w) => w.workspaceId === workspaceId);
+            if (workspace && typeof workspace.title === "string" && typeof actions.setExpanded === "function") {
+              const segs = splitTitleSegs(workspace.title);
+              for (let i = 1; i < segs.length; i += 1) {
+                actions.setExpanded(segs.slice(0, i).join("/"), true);
+              }
+            }
+            if (typeof actions.setSessionsExpanded === "function") {
+              actions.setSessionsExpanded(String(workspaceId), true);
+            }
+            if (workspace && sessionLimitDefault > 0 && typeof actions.setSessionLimit === "function") {
+              const listInWs = sessionsOf(workspace);
+              const idx = listInWs.findIndex((row) => String(row.id) === sid);
+              const currentCap = sessionLimitOf(workspaceId);
+              if (idx >= 0 && currentCap > 0 && idx >= currentCap) {
+                actions.setSessionLimit(String(workspaceId), idx + 1);
+              }
+            }
+          }
+          pendingRevealRef.current = sid;
+          setRevealTick((tick) => tick + 1);
+        }, [workspaceIndexOf, items, actions, sessionLimitDefault, sessionsOf, sessionLimitOf]);
+        React.useEffect(() => {
+          const sid = pendingRevealRef.current;
+          if (!sid || typeof document === "undefined") return void 0;
+          let cancelled = false;
+          const timer = setTimeout(() => {
+            if (cancelled || pendingRevealRef.current !== sid) return;
+            const rows = Array.from(document.querySelectorAll("[data-bw-session-id]"));
+            const target = rows.find((el) => el.getAttribute("data-bw-session-id") === sid);
+            if (target && typeof target.scrollIntoView === "function") {
+              try {
+                target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+              } catch {
+              }
+            }
+            pendingRevealRef.current = null;
+          }, 60);
+          return () => {
+            cancelled = true;
+            clearTimeout(timer);
+          };
+        }, [revealTick]);
+        const onSearchOpen = React.useCallback((sessionId) => {
+          revealSidebarSession(sessionId);
+          if (typeof open === "function") open(sessionId);
+        }, [open, revealSidebarSession]);
         const pendingJumpRef = React.useRef(null);
         const [jumpTick, setJumpTick] = React.useState(0);
         const onJump = React.useCallback((sessionId, hit, query) => {
-          pendingJumpRef.current = { sessionId: String(sessionId), needle: String(query || hit.snippet || "") };
+          pendingJumpRef.current = { sessionId: String(sessionId), needle: String(query || hit.snippet || ""), seq: Number(hit.seq) || 0 };
           setJumpTick((tick) => tick + 1);
+          revealSidebarSession(sessionId);
           if (typeof open === "function") open(sessionId);
-        }, [open]);
+        }, [open, revealSidebarSession]);
         React.useEffect(() => {
           const target = pendingJumpRef.current;
           if (target === null) return void 0;
           if (currentSessionIdOf(list) !== target.sessionId) return void 0;
           let cancelled = false;
           const timer = setTimeout(() => {
-            locateAndFlash(target.needle).then((found) => {
+            locateAndFlash(target.needle, { seq: target.seq }).then((found) => {
               if (cancelled) return;
               pendingJumpRef.current = null;
               if (!found) setNotice(t("search.jumpMissed"));
@@ -8560,6 +9303,226 @@
             clearTimeout(timer);
           };
         }, [list, t, jumpTick]);
+        const onSearchArchivedNotice = React.useCallback(() => {
+          setNotice(t("search.archivedNotOpenable"));
+        }, [t]);
+        const onSearchUnarchive = React.useMemo(() => typeof unarchiveSession === "function" ? (sessionId) => unarchiveSession(sessionId) : null, [unarchiveSession]);
+        const [asyncPalette, setAsyncPalette] = React.useState([]);
+        const slotStoreOf = (slotName, id) => {
+          if (!liveSlotsService || typeof liveSlotsService.entries !== "function") return null;
+          try {
+            const entries = liveSlotsService.entries(slotName) || [];
+            for (const entry of entries) {
+              if (id !== void 0 && entry?.options?.id !== id) continue;
+              if (entry && entry.store && typeof entry.store.create === "function") return entry.store.create();
+            }
+          } catch {
+          }
+          return null;
+        };
+        const openShortcutsOverlay = (queryText) => {
+          const store = slotStoreOf("shell.overlay", "shortcuts");
+          if (!store || !store.actions) return;
+          if (typeof store.actions.open === "function") store.actions.open();
+          if (queryText && typeof store.actions.search === "function") store.actions.search(queryText);
+        };
+        const shortcutKeysOf = (id) => {
+          const rows = liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === "function" ? liveShortcutCatalog.getSnapshot() : shortcutCatalogRef.current;
+          if (!Array.isArray(rows)) return void 0;
+          for (const row of rows) {
+            if (row && row.id === id && Array.isArray(row.keys) && row.keys.length > 0) return row.keys;
+          }
+          return void 0;
+        };
+        const paletteOpenRef = React.useRef(false);
+        React.useEffect(() => searchHost.subscribe(() => {
+          const isOpen = searchHost.state().open;
+          if (!isOpen) {
+            paletteOpenRef.current = false;
+            return;
+          }
+          if (paletteOpenRef.current || !liveHostCtx) return;
+          paletteOpenRef.current = true;
+          let cancelled = false;
+          const next = [];
+          const tasks = [];
+          try {
+            const nav = liveHostCtx.get("pluginNavigation");
+            const inv = liveHostCtx.get("remote.pluginInventory");
+            const pm = liveHostCtx.get("remote.pluginManager") || liveHostCtx.get("pluginManager");
+            if (nav && typeof nav.openBundle === "function" && pm && typeof pm.listBundles === "function") {
+              const localeSvc = liveHostCtx.get("locale");
+              const resolveText = (value) => {
+                if (typeof value === "string") return value;
+                if (localeSvc && typeof localeSvc.resolveText === "function") {
+                  const resolved = localeSvc.resolveText(value);
+                  if (typeof resolved === "string") return resolved;
+                }
+                return "";
+              };
+              const loadBundles = inv && typeof inv.list === "function" ? Promise.resolve(inv.list()).then((invRes) => {
+                if (!invRes?.ok || invRes?.value?.managementAvailable !== true) return [];
+                return Promise.resolve(pm.listBundles({})).then((res) => res?.ok && Array.isArray(res.value) ? res.value : []);
+              }) : Promise.resolve(pm.listBundles({})).then((res) => res?.ok && Array.isArray(res.value) ? res.value : Array.isArray(res) ? res : []);
+              tasks.push(loadBundles.then((bundles) => {
+                if (cancelled || !Array.isArray(bundles)) return;
+                const sorted = bundles.filter((b) => b && typeof b.name === "string" && b.error === void 0).slice().sort((a, b) => {
+                  const sa = a.name.includes("/") ? a.name.slice(a.name.lastIndexOf("/") + 1) : a.name;
+                  const sb = b.name.includes("/") ? b.name.slice(b.name.lastIndexOf("/") + 1) : b.name;
+                  return sa.localeCompare(sb);
+                });
+                for (const b of sorted) {
+                  const shortName = b.name.includes("/") ? b.name.slice(b.name.lastIndexOf("/") + 1) : b.name;
+                  const title = b.meta && resolveText(b.meta.title) || shortName;
+                  const detail = b.meta && resolveText(b.meta.description) || (typeof b.description === "string" ? b.description : "");
+                  next.push({
+                    id: "plugin:" + b.name,
+                    category: "plugin",
+                    title,
+                    detail,
+                    keywords: b.name,
+                    run: () => {
+                      nav.openBundle(b.name);
+                    }
+                  });
+                }
+              }).catch(() => {
+              }));
+            }
+          } catch {
+          }
+          try {
+            const curId = currentSessionIdOf(list);
+            const remoteSkills = liveHostCtx.get("remote.skills") || liveHostCtx.get("remoteSkills") || liveHostCtx.get("skills");
+            if (curId && remoteSkills && typeof remoteSkills.list === "function") {
+              tasks.push(Promise.resolve(remoteSkills.list({ sessionId: curId })).then((res) => {
+                if (cancelled) return;
+                const skills = Array.isArray(res?.value?.skills) ? res.value.skills : Array.isArray(res?.skills) ? res.skills : [];
+                for (const skill of skills) {
+                  if (!skill || typeof skill.name !== "string") continue;
+                  next.push({
+                    id: "skill:" + skill.name,
+                    category: "skill",
+                    title: "/" + skill.name,
+                    detail: typeof skill.description === "string" ? skill.description : "",
+                    keywords: skill.name,
+                    run: () => {
+                      try {
+                        const binding = liveSessionsService && typeof liveSessionsService.binding === "function" ? liveSessionsService.binding(curId) : null;
+                        const conv = binding && binding.ctx && typeof binding.ctx.get === "function" ? binding.ctx.get("conversation") : liveHostCtx.get("conversation");
+                        const input = conv && conv.input && typeof conv.input.for === "function" && binding ? conv.input.for(binding.ctx) : null;
+                        if (input && typeof input.setDraft === "function") {
+                          const draft = input.state && typeof input.state.getSnapshot === "function" ? String(input.state.getSnapshot().draft || "") : "";
+                          input.setDraft("/" + skill.name + " " + draft.replace(/^\s+/, ""));
+                          if (typeof input.focus === "function") input.focus();
+                        }
+                      } catch {
+                      }
+                    }
+                  });
+                }
+              }).catch(() => {
+              }));
+            }
+          } catch {
+          }
+          if (tasks.length > 0) {
+            Promise.all(tasks).then(() => {
+              if (!cancelled) setAsyncPalette(next);
+            });
+          }
+          return () => {
+            cancelled = true;
+          };
+        }), [list]);
+        const paletteItems = React.useMemo(() => {
+          const out = [];
+          for (const ws of items || []) {
+            if (!ws || !ws.workspaceId) continue;
+            const wsId = String(ws.workspaceId);
+            out.push({
+              id: "project:" + wsId,
+              category: "project",
+              title: String(ws.title || wsId),
+              detail: typeof ws.path === "string" ? ws.path : "",
+              keywords: typeof ws.path === "string" ? ws.path : "",
+              run: () => {
+                if (typeof startSession === "function") startSession(wsId);
+              }
+            });
+          }
+          for (const item of asyncPalette) out.push(item);
+          const seenShortcuts = /* @__PURE__ */ new Set();
+          const collectShortcuts = (rows) => {
+            if (!Array.isArray(rows)) return;
+            for (const row of rows) {
+              if (!row || typeof row.id !== "string" || seenShortcuts.has(row.id)) continue;
+              const label = typeof row.label === "string" ? row.label : "";
+              if (label === "") continue;
+              seenShortcuts.add(row.id);
+              out.push({
+                id: "shortcut:" + row.id,
+                category: "shortcut",
+                title: label,
+                keys: Array.isArray(row.keys) ? row.keys : void 0,
+                keywords: Array.isArray(row.aliases) ? row.aliases.join(" ") : row.id,
+                run: () => openShortcutsOverlay(label)
+              });
+            }
+          };
+          if (liveShortcutsService) {
+            collectShortcuts(liveShortcutsService.catalog && typeof liveShortcutsService.catalog.getSnapshot === "function" ? liveShortcutsService.catalog.getSnapshot() : null);
+            collectShortcuts(liveShortcutsService.fixedCatalog && typeof liveShortcutsService.fixedCatalog.getSnapshot === "function" ? liveShortcutsService.fixedCatalog.getSnapshot() : null);
+          }
+          return out;
+        }, [items, asyncPalette, startSession, shortcutCatalog]);
+        const quickActions = React.useMemo(() => {
+          const listOut = [];
+          if (typeof startSession === "function") {
+            listOut.push({
+              id: "quick-new-session",
+              label: t("session.new"),
+              keys: shortcutKeysOf("session.new"),
+              run: () => startSession()
+            });
+          }
+          listOut.push({
+            id: "quick-add-workspace",
+            label: t("add"),
+            keys: shortcutKeysOf("workspace.add"),
+            run: () => {
+              setFlowParent("");
+              setFlowOpen(true);
+            }
+          });
+          const layoutSvc = liveHostCtx && typeof liveHostCtx.get === "function" ? liveHostCtx.get("layout") : null;
+          if (layoutSvc && typeof layoutSvc.selectPanel === "function") {
+            listOut.push({
+              id: "quick-plugins",
+              label: t("search.action.plugins"),
+              run: () => layoutSvc.selectPanel("plugins")
+            });
+          }
+          if (slotStoreOf("sidebar.settings") !== null) {
+            listOut.push({
+              id: "quick-settings",
+              label: t("search.action.settings"),
+              keys: shortcutKeysOf("settings.open"),
+              run: () => {
+                slotStoreOf("sidebar.settings")?.actions?.open?.();
+              }
+            });
+          }
+          if (slotStoreOf("shell.overlay", "shortcuts") !== null) {
+            listOut.push({
+              id: "quick-shortcuts",
+              label: t("search.action.shortcuts"),
+              keys: shortcutKeysOf("shortcuts.open"),
+              run: () => openShortcutsOverlay("")
+            });
+          }
+          return listOut;
+        }, [startSession, t, shortcutCatalog]);
         React.useEffect(() => {
           searchHost.publish({
             candidates: searchRows,
@@ -8567,12 +9530,17 @@
             searchSessions: typeof searchSessions === "function" ? searchSessions : null,
             contentEnabled: searchContent,
             setContentEnabled: setSearchContent,
-            openSession: typeof open === "function" ? open : null,
+            openSession: onSearchOpen,
             commands,
+            paletteItems,
+            quickActions,
             onJump,
+            onUnarchive: onSearchUnarchive,
+            canUnarchive: onSearchUnarchive === null ? null : () => true,
+            onArchivedNotice: onSearchArchivedNotice,
             t
           });
-        }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, open, commands, onJump, t]);
+        }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, onSearchOpen, commands, paletteItems, quickActions, onJump, onSearchUnarchive, onSearchArchivedNotice, t]);
         React.useEffect(() => {
           if (!tabsHost) return void 0;
           const host = tabsHost;
@@ -8875,7 +9843,7 @@
           createDirectory,
           readOfficialFlow,
           renameWorkspace,
-          openSearch: () => searchHost.show(),
+          openSearch: openSearchAction,
           sessionSectionOf,
           setCtx,
           setCtxSubmenu,
@@ -9046,7 +10014,14 @@
             return await searchContentViaRoute(query, signal);
           } catch (error) {
             if (signal && signal.aborted) throw error;
-            if (error?.routeUnavailable === true && upstreamSearch !== null) return upstreamSearch(query, signal);
+            if (upstreamSearch !== null) {
+              try {
+                return await upstreamSearch(query, signal);
+              } catch (upstreamError) {
+                if (error?.routeUnavailable === true) throw upstreamError;
+                throw error;
+              }
+            }
             throw error;
           }
         };
@@ -9070,6 +10045,9 @@
         })();
         liveShortcutCatalog = shortcutCatalog === void 0 ? null : shortcutCatalog;
         liveShortcutsService = ctx.get("shortcuts") || null;
+        liveHostCtx = ctx;
+        liveSlotsService = slots;
+        liveSessionsService = sessions;
         const readOfficialFlow = createOfficialFlowReader((hole) => slots.entries(hole));
         const browserInjected = () => ({
           startSession: (workspaceId) => {

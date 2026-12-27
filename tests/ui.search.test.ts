@@ -752,13 +752,14 @@ test('Enter on the content switch does not open a result', () => {
 
 
 
-test('a content backend failure is explained instead of leaving an empty panel', async () => {
+test('a content backend failure is explained and recovers on the next query (#35)', async () => {
   let calls = 0
   const { runtime, tree } = renderOverlay({
     onContentToggle: () => {},
-    searchSessions: async () => {
+    searchSessions: async (query: string) => {
       calls += 1
-      throw new Error('session index build failed: no space left on device')
+      if (query === 'plan') throw new Error('session index build failed: no space left on device')
+      return { items: [{ sessionId: 'a', seq: 1, time: 1000, role: 'user', snippet: 'git recovered' }], hasMore: false }
     },
   })
   typeQuery(runtime, tree, 'plan')
@@ -771,7 +772,8 @@ test('a content backend failure is explained instead of leaving an empty panel',
   typeQuery(runtime, runtime.tree, 'git')
   await wait(260)
   await runtime.settle()
-  assert.equal(calls, 1, 'a failed backend is not retried for every keystroke')
+  assert.equal(calls, 2, 'changing query retries after a transient failure')
+  assert.equal(byClass(runtime.tree, 'bw-search-hint').length, 0, 'error clears after recovery')
 })
 
 test('a slow first content search says it is building the index', async () => {
@@ -783,4 +785,171 @@ test('a slow first content search says it is building the index', async () => {
   await wait(760)
   runtime.render(runtime.props)
   assert.equal(textOf(byClass(runtime.tree, 'bw-search-status')), 'search.indexing')
+})
+
+test('#41/#42 archived rows block open on click/Enter/Ctrl+1 and offer permissioned unarchive', async () => {
+  const opened: string[] = []
+  let closed = 0
+  const unarchived: string[] = []
+  const archivedNotices: string[] = []
+  const candidates = [
+    { id: 'arch-1', title: 'Archived Plan', workspace: 'ops', updatedAt: 2000, archived: true },
+    { id: 'live-1', title: 'Live Plan', workspace: 'ops', updatedAt: 1000, archived: false },
+  ]
+  const { runtime, tree } = renderOverlay({
+    candidates,
+    onOpen: (id: string) => { opened.push(id) },
+    onClose: () => { closed += 1 },
+    onUnarchive: (id: string) => { unarchived.push(id) },
+    canUnarchive: (id: string) => id === 'arch-1',
+    onArchivedNotice: (id: string) => { archivedNotices.push(id) },
+    searchSessions: async () => ({
+      items: [{ sessionId: 'arch-1', seq: 2, time: 2000, role: 'user', snippet: '\u0001Plan\u0002 note' }],
+      hasMore: false,
+    }),
+  })
+  typeQuery(runtime, tree, 'Plan')
+  const rowsBefore = byClass(runtime.tree, 'bw-search-row')
+  assert.equal(rowsBefore[0].props['data-archived'], 'true')
+
+  // Clicking archived session row must not open or close, and keeps the query.
+  rowsBefore[0].props.onClick()
+  runtime.render(runtime.props)
+  assert.deepEqual(opened, [])
+  assert.equal(closed, 0)
+  assert.deepEqual(archivedNotices, ['arch-1'])
+  assert.equal(byClass(runtime.tree, 'bw-search-input')[0].props.value, 'Plan')
+  assert.equal(textOf(byClass(runtime.tree, 'bw-search-archived-notice')), 'search.archivedNotOpenable')
+
+  // Enter and Ctrl+1 on archived row must also block.
+  const overlay = byClass(runtime.tree, 'bw-search-overlay')[0]
+  overlay.props.onKeyDown({ key: 'Enter', preventDefault: () => {}, stopPropagation: () => {} })
+  overlay.props.onKeyDown({ key: '1', ctrlKey: true, preventDefault: () => {}, stopPropagation: () => {} })
+  assert.deepEqual(opened, [])
+  assert.equal(closed, 0)
+
+  // Unarchive button triggers restore with stopPropagation and does not open/close.
+  let stopped = false
+  const restoreBtn = byClass(rowsBefore[0], 'bw-search-unarchive')[0]
+  assert.ok(restoreBtn, 'permissioned archived row renders unarchive action')
+  restoreBtn.props.onClick({ preventDefault: () => {}, stopPropagation: () => { stopped = true } })
+  assert.equal(stopped, true)
+  assert.deepEqual(unarchived, ['arch-1'])
+  assert.deepEqual(opened, [])
+  assert.equal(closed, 0)
+
+  // Content group header & hit row for archived session also block open.
+  await wait(260)
+  await runtime.settle()
+  const groupHead = byClass(runtime.tree, 'bw-search-group-head')[0]
+  assert.ok(groupHead)
+  groupHead.props.onClick()
+  const hitRow = byClass(runtime.tree, 'bw-search-hit-row')[0]
+  hitRow.props.onClick()
+  assert.deepEqual(opened, [])
+  assert.equal(closed, 0)
+})
+
+test('#42 unarchive button is hidden when canUnarchive returns false', () => {
+  const { runtime, tree } = renderOverlay({
+    candidates: [{ id: 'arch-1', title: 'Archived Plan', workspace: 'ops', updatedAt: 2000, archived: true }],
+    onUnarchive: () => {},
+    canUnarchive: () => false,
+  })
+  typeQuery(runtime, tree, 'Plan')
+  assert.equal(byClass(runtime.tree, 'bw-search-unarchive').length, 0)
+})
+
+test('#5/#40/#44/#45 clear button, current/status badges, neutral fallback snippet, combobox a11y', async () => {
+  const { runtime, tree } = renderOverlay({
+    candidates: [
+      { id: 'cur-1', title: 'Alpha current', workspace: 'ops', updatedAt: 2000, isCurrent: true, status: 'ongoing' as const },
+      { id: 'oth-2', title: 'Beta other', workspace: 'ops', updatedAt: 1000 },
+    ],
+    searchSessions: async () => ({
+      // Official fallback omits role/seq/time
+      items: [{ sessionId: 'oth-2', snippet: 'fallback snippet text' }],
+      hasMore: false,
+    }),
+  })
+  const input = byClass(runtime.tree, 'bw-search-input')[0]
+  assert.equal(input.props.role, 'combobox')
+  assert.equal(input.props['aria-controls'], 'bw-search-listbox')
+
+  typeQuery(runtime, tree, 'Alpha')
+  const row = byClass(runtime.tree, 'bw-search-row')[0]
+  assert.equal(row.props['aria-current'], 'true')
+  assert.equal(byClass(row, 'bw-search-status-ongoing').length, 1)
+  const clearBtn = byClass(runtime.tree, 'bw-search-clear')[0]
+  assert.ok(clearBtn, 'clear button appears for non-empty query')
+
+  await wait(260)
+  await runtime.settle()
+  const hitRow = byClass(runtime.tree, 'bw-search-hit-row')[0]
+  assert.ok(hitRow)
+  assert.equal(byClass(hitRow, 'bw-search-hit-role').length, 0, 'missing role renders neutral snippet without false assistant label')
+
+  clearBtn.props.onClick()
+  runtime.render(runtime.props)
+  assert.equal(byClass(runtime.tree, 'bw-search-input')[0].props.value, '')
+})
+
+test('command palette tabs, Tab cycling, quick actions, and entity search', async () => {
+  const ran: string[] = []
+  let contentCalls = 0
+  const { runtime, tree } = renderOverlay({
+    paletteItems: [
+      { id: 'project:ws-1', category: 'project', title: 'web/frontend', detail: '/src/web', run: () => { ran.push('project:ws-1') } },
+      { id: 'plugin:p-1', category: 'plugin', title: 'Workspace Plus', detail: 'Sidebar tree', run: () => { ran.push('plugin:p-1') } },
+      { id: 'skill:sk-1', category: 'skill', title: '/review', detail: 'Code review', run: () => { ran.push('skill:sk-1') } },
+      { id: 'shortcut:sc-1', category: 'shortcut', title: 'New session', keys: ['Ctrl', 'N'], run: () => { ran.push('shortcut:sc-1') } },
+    ],
+    quickActions: [
+      { id: 'quick-new', label: 'New session', keys: ['Ctrl', 'N'], run: () => { ran.push('quick-new') } },
+    ],
+    searchSessions: async () => {
+      contentCalls += 1
+      return { items: [], hasMore: false }
+    },
+  })
+
+  // Tabs & footer render when palette entities exist.
+  const tabs = byClass(runtime.tree, 'bw-search-tab')
+  assert.deepEqual(tabs.map((el) => el.props['data-search-tab']), ['all', 'session', 'project', 'plugin', 'skill', 'shortcut', 'command'])
+  assert.equal(byClass(runtime.tree, 'bw-search-foot').length, 1)
+  assert.equal(byClass(runtime.tree, 'bw-search-command').length, 1, 'empty-query all tab shows quick actions')
+
+  // Tab key cycles from all -> session -> project.
+  byClass(runtime.tree, 'bw-search-overlay')[0].props.onKeyDown({ key: 'Tab', preventDefault: () => {}, stopPropagation: () => {} })
+  runtime.render(runtime.props)
+  byClass(runtime.tree, 'bw-search-overlay')[0].props.onKeyDown({ key: 'Tab', preventDefault: () => {}, stopPropagation: () => {} })
+  runtime.render(runtime.props)
+  const activeProjectTab = byClass(runtime.tree, 'bw-search-tab-active')[0]
+  assert.equal(activeProjectTab.props['data-search-tab'], 'project')
+
+  // Typing on the project tab filters projects and does NOT fire session content search.
+  typeQuery(runtime, runtime.tree, 'front')
+  await wait(260)
+  await runtime.settle()
+  assert.equal(contentCalls, 0, 'non-session tabs must not trigger session content search')
+  const projectRows = byClass(runtime.tree, 'bw-search-palette-row')
+  assert.equal(projectRows.length, 1)
+  projectRows[0].props.onClick()
+  assert.deepEqual(ran, ['project:ws-1'])
+})
+
+test('info icon toggles the third-party search conflict tip', () => {
+  const { runtime } = renderOverlay({})
+  const infoBtn = byClass(runtime.tree, 'bw-search-info-btn')[0]
+  assert.ok(infoBtn, 'search header renders info icon')
+  assert.equal(infoBtn.props.title, 'search.conflict.tip')
+  assert.equal(byClass(runtime.tree, 'bw-search-info-tip').length, 0)
+
+  infoBtn.props.onClick()
+  runtime.render(runtime.props)
+  assert.equal(textOf(byClass(runtime.tree, 'bw-search-info-tip')), 'search.conflict.tip')
+
+  byClass(runtime.tree, 'bw-search-info-btn')[0].props.onClick()
+  runtime.render(runtime.props)
+  assert.equal(byClass(runtime.tree, 'bw-search-info-tip').length, 0)
 })

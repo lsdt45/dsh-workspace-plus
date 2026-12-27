@@ -59,7 +59,7 @@ import { searchHost } from './ui/search-host.ts'
 import { sessionMenuBridge } from './menu-host.ts'
 import { registerSessionMenu } from './session-menu.ts'
 import { searchCandidates, searchFailure } from './core/search.ts'
-import type { SearchCandidate, SearchCommand, SearchHit } from './core/search.ts'
+import type { SearchCandidate, SearchCommand, SearchHit, SearchPaletteItem } from './core/search.ts'
 import { createOfficialFlowReader } from './core/picker.ts'
 import { createBrowserModel } from './browser/model.ts'
 import { createDnd } from './browser/dnd.ts'
@@ -169,11 +169,14 @@ window.__ModuleLoader__.load({
     const titleSourceInflight = new Set<string>()
     let titleSourceRouteUnavailable = false
 
-    // The shortcut catalog as the plugin sees it, kept outside the component so
-    // the key dispatcher and the tooltips work even on a host that does not
-    // surface it as a live hook prop.
+    // The shortcut catalog & optional host context as the plugin sees them,
+    // kept outside the component so the key dispatcher, tooltips, and palette
+    // entity lookups work even on hosts without every optional service.
     let liveShortcutCatalog: any = null
     let liveShortcutsService: any = null
+    let liveHostCtx: any = null
+    let liveSlotsService: any = null
+    let liveSessionsService: any = null
 
     function BetterBrowser(props: BetterBrowserProps) {
       const {
@@ -238,6 +241,7 @@ window.__ModuleLoader__.load({
       const shortcutCatalogRef = React.useRef(null)
       shortcutCatalogRef.current = shortcutCatalog
       const compactChains = prefsMap.compactChains !== false
+      const enhancedSearch = prefsMap.enhancedSearch !== false
       // Content search is on unless the user turned it off in the panel.
       const searchContent = prefsMap.searchContent !== false
       const { mode: viewMode, dir: timeDirection, sortOrder, archivedFilter } = viewStateOf(prefsMap)
@@ -571,18 +575,46 @@ window.__ModuleLoader__.load({
         if (titleSourceCache.get(row.id)?.kind !== 'auto') userTitleIds.add(row.id)
       }
       void titleTick
+      // Open this plugin's search overlay (dismissing any foreign search modal
+      // such as dsh-claude-style so two overlays never stack), or forward to
+      // an external search trigger when the user turned off enhancedSearch.
+      const openOwnSearch = React.useCallback(() => {
+        if (typeof document !== 'undefined') {
+          try {
+            const foreignClose = document.querySelector<HTMLElement>('.dsh-claude-search-close')
+            if (foreignClose) foreignClose.click()
+          } catch { /* ignore */ }
+        }
+        searchHost.show()
+      }, [])
+      const openExternalSearch = React.useCallback(() => {
+        if (typeof document !== 'undefined') {
+          try {
+            const claudeBtn = document.querySelector('.dsh-claude-search-trigger-icon')?.closest('button') as HTMLElement | null
+            if (claudeBtn) { claudeBtn.click(); return }
+          } catch { /* ignore */ }
+        }
+        setNotice(t('settings.enhancedSearch.disabledNotice'))
+      }, [t])
+      const openSearchAction = enhancedSearch ? openOwnSearch : openExternalSearch
+
+      React.useEffect(() => {
+        if (!enhancedSearch) searchHost.hide()
+      }, [enhancedSearch])
+
       // The three shipped commands (⌘K search / ⌘O add workspace / ⌘N new
       // session) are registered against the browser this plugin replaces, so
       // their requests land in a store nothing reads. Dispatch them here — in
       // the capture phase, so the shipped handler does not also fire (⌘N would
       // otherwise open two Sessions) — and match the LIVE binding, so a rebind
-      // in Settings → Shortcuts keeps working.
+      // in Settings → Shortcuts keeps working. When `enhancedSearch` is off,
+      // omit `search` so ⌘K / Ctrl+K passes through to the host or another plugin.
       React.useEffect(() => installShortcutDispatch(() => (
         liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === 'function'
           ? liveShortcutCatalog.getSnapshot()
           : shortcutCatalogRef.current
       ), {
-        search: () => searchHost.show(),
+        ...(enhancedSearch ? { search: openOwnSearch } : {}),
         add: () => { setFlowParent(''); setFlowOpen(true) },
         newSession: () => { if (typeof startSession === 'function') startSession() },
       }, {
@@ -596,7 +628,7 @@ window.__ModuleLoader__.load({
           const snapshot = config && typeof config.getSnapshot === 'function' ? config.getSnapshot() : undefined
           return snapshot && typeof snapshot.revision === 'string' ? snapshot.revision : undefined
         },
-      }), [startSession])
+      }), [startSession, enhancedSearch, openOwnSearch])
       const shortcutHint = (id: string): string => shortcutHintOf(shortcutCatalog, id)
 
       // unchanged, so the rest of this component reads as before.
@@ -628,6 +660,13 @@ window.__ModuleLoader__.load({
           const workspaceId = workspaceIndexOf.get(id)
           return workspaceId !== undefined ? workspaceTitleOf(workspaceId) : ''
         }
+        const workspaceFullOf = (id: string): string => {
+          const workspaceId = workspaceIndexOf.get(id)
+          if (workspaceId === undefined) return ''
+          const workspace = (items || []).find((w: any) => w.workspaceId === workspaceId)
+          return workspace && typeof workspace.title === 'string' ? workspace.title : ''
+        }
+        const currentId = currentSessionIdOf(list)
         return searchCandidates(list, workspaceLabelOf).filter((row) => {
           const archived = archivedSet.has(row.id)
           // Search follows each session's effective archive filter (a
@@ -637,8 +676,22 @@ window.__ModuleLoader__.load({
           if (filter === 'only') return archived
           if (filter === 'show') return true
           return !archived
+        }).map((row) => {
+          const full = workspaceFullOf(row.id)
+          const archived = archivedSet.has(row.id)
+          const isCurrent = currentId !== null && row.id === currentId
+          const sRow = sessionRowOf(row.id)
+          const status = !archived && sRow ? stateOfRow(sRow) : null
+          if (!archived && !isCurrent && !status && (full === '' || full === row.workspace)) return row
+          return {
+            ...row,
+            ...(archived ? { archived: true } : {}),
+            ...(isCurrent ? { isCurrent: true } : {}),
+            ...(status ? { status } : {}),
+            ...(full !== '' && full !== row.workspace ? { workspaceFull: full } : {}),
+          }
         })
-      }, [list, items, archivedSessionIds, archivedFilter, workspaceArchivedMap])
+      }, [list, items, archivedSessionIds, archivedFilter, workspaceArchivedMap, statuses, pending])
 
       // The panel's content switch writes the same store preference the rest of
       // the sidebar uses; the memo keeps one identity for the bridge publish.
@@ -706,6 +759,7 @@ window.__ModuleLoader__.load({
           })
         }
         list.push(
+          { id: 'toggle-enhanced-search', label: t('settings.enhancedSearch'), hint: stateHint(enhancedSearch), keywords: 'search claude-style conflict 搜索 面板 冲突 关闭', run: () => setPrefSafe('enhancedSearch', !enhancedSearch) },
           { id: 'toggle-badges', label: t('settings.badges'), hint: stateHint(badges), keywords: 'badge mark 角标 标记', run: () => setPrefSafe('badges', !badges) },
           { id: 'toggle-autocolor', label: t('settings.autoColor'), hint: stateHint(autoColor), keywords: 'color auto colour 配色 颜色 新增', run: () => setPrefSafe('autoColor', !autoColor) },
           { id: 'add-workspace', label: t('add'), keywords: 'add workspace 添加 工作区', run: () => { setFlowParent(''); setFlowOpen(true) } },
@@ -713,28 +767,82 @@ window.__ModuleLoader__.load({
         )
         if (typeof refreshPage === 'function') list.push({ id: 'refresh-page', label: t('menu.refresh'), keywords: 'reload refresh 刷新 重载', run: () => refreshPage() })
         return list
-      }, [actions, t, viewMode, sortOrder, timeDirection, archivedFilter, pendingOverview, density, badges, autoColor, startSession, refreshPage])
+      }, [actions, t, viewMode, sortOrder, timeDirection, archivedFilter, pendingOverview, density, enhancedSearch, badges, autoColor, startSession, refreshPage])
+
+      // Reveal the opened session row in the sidebar (#43): expand ancestor
+      // folders & workspace, raise the workspace's session cap if needed, and
+      // scroll the mounted row into view once rendered.
+      const pendingRevealRef = React.useRef(null as string | null)
+      const [revealTick, setRevealTick] = React.useState(0)
+      const revealSidebarSession = React.useCallback((sessionId: string) => {
+        const sid = String(sessionId)
+        const workspaceId = workspaceIndexOf.get(sid)
+        if (workspaceId !== undefined && actions) {
+          const workspace = (items || []).find((w: any) => w.workspaceId === workspaceId)
+          if (workspace && typeof workspace.title === 'string' && typeof actions.setExpanded === 'function') {
+            const segs = splitTitleSegs(workspace.title)
+            for (let i = 1; i < segs.length; i += 1) {
+              actions.setExpanded(segs.slice(0, i).join('/'), true)
+            }
+          }
+          if (typeof actions.setSessionsExpanded === 'function') {
+            actions.setSessionsExpanded(String(workspaceId), true)
+          }
+          if (workspace && sessionLimitDefault > 0 && typeof actions.setSessionLimit === 'function') {
+            const listInWs = sessionsOf(workspace)
+            const idx = listInWs.findIndex((row: any) => String(row.id) === sid)
+            const currentCap = sessionLimitOf(workspaceId)
+            if (idx >= 0 && currentCap > 0 && idx >= currentCap) {
+              actions.setSessionLimit(String(workspaceId), idx + 1)
+            }
+          }
+        }
+        pendingRevealRef.current = sid
+        setRevealTick((tick: number) => tick + 1)
+      }, [workspaceIndexOf, items, actions, sessionLimitDefault, sessionsOf, sessionLimitOf])
+
+      React.useEffect(() => {
+        const sid = pendingRevealRef.current
+        if (!sid || typeof document === 'undefined') return undefined
+        let cancelled = false
+        const timer = setTimeout(() => {
+          if (cancelled || pendingRevealRef.current !== sid) return
+          const rows = Array.from(document.querySelectorAll('[data-bw-session-id]'))
+          const target = rows.find((el) => el.getAttribute('data-bw-session-id') === sid)
+          if (target && typeof (target as HTMLElement).scrollIntoView === 'function') {
+            try { (target as HTMLElement).scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch { /* ignore */ }
+          }
+          pendingRevealRef.current = null
+        }, 60)
+        return () => { cancelled = true; clearTimeout(timer) }
+      }, [revealTick])
+
+      const onSearchOpen = React.useCallback((sessionId: string) => {
+        revealSidebarSession(sessionId)
+        if (typeof open === 'function') open(sessionId)
+      }, [open, revealSidebarSession])
 
       // Jump to a matched passage: the panel closes itself; the sidebar opens
       // the session and, once the conversation is on screen, tries to locate
       // the passage in the rendered transcript (see ui/search-jump). A miss is
       // reported instead of silently pretending the jump worked.
-      const pendingJumpRef = React.useRef(null as { sessionId: string; needle: string } | null)
+      const pendingJumpRef = React.useRef(null as { sessionId: string; needle: string; seq: number } | null)
       // A jump to the session already on screen does not change the list, so
       // the effect below needs its own tick to fire for it.
       const [jumpTick, setJumpTick] = React.useState(0)
       const onJump = React.useCallback((sessionId: string, hit: SearchHit, query: string) => {
-        pendingJumpRef.current = { sessionId: String(sessionId), needle: String(query || hit.snippet || '') }
+        pendingJumpRef.current = { sessionId: String(sessionId), needle: String(query || hit.snippet || ''), seq: Number(hit.seq) || 0 }
         setJumpTick((tick: number) => tick + 1)
+        revealSidebarSession(sessionId)
         if (typeof open === 'function') open(sessionId)
-      }, [open])
+      }, [open, revealSidebarSession])
       React.useEffect(() => {
         const target = pendingJumpRef.current
         if (target === null) return undefined
         if (currentSessionIdOf(list) !== target.sessionId) return undefined
         let cancelled = false
         const timer = setTimeout(() => {
-          locateAndFlash(target.needle).then((found) => {
+          locateAndFlash(target.needle, { seq: target.seq }).then((found) => {
             if (cancelled) return
             pendingJumpRef.current = null
             if (!found) setNotice(t('search.jumpMissed'))
@@ -742,6 +850,232 @@ window.__ModuleLoader__.load({
         }, 320)
         return () => { cancelled = true; clearTimeout(timer) }
       }, [list, t, jumpTick])
+
+      const onSearchArchivedNotice = React.useCallback(() => {
+        setNotice(t('search.archivedNotOpenable'))
+      }, [t])
+      const onSearchUnarchive = React.useMemo(() => (
+        typeof unarchiveSession === 'function'
+          ? (sessionId: string) => unarchiveSession(sessionId)
+          : null
+      ), [unarchiveSession])
+
+      // Multi-entity command palette items (projects, shortcuts, plugins, skills)
+      // and quick actions for the empty-query state, probing optional DSH host
+      // services gracefully so older/minimal hosts degrade without errors.
+      const [asyncPalette, setAsyncPalette] = React.useState([] as SearchPaletteItem[])
+      const slotStoreOf = (slotName: string, id?: string): any => {
+        if (!liveSlotsService || typeof liveSlotsService.entries !== 'function') return null
+        try {
+          const entries = liveSlotsService.entries(slotName) || []
+          for (const entry of entries) {
+            if (id !== undefined && entry?.options?.id !== id) continue
+            if (entry && entry.store && typeof entry.store.create === 'function') return entry.store.create()
+          }
+        } catch { /* optional slot */ }
+        return null
+      }
+      const openShortcutsOverlay = (queryText: string): void => {
+        const store = slotStoreOf('shell.overlay', 'shortcuts')
+        if (!store || !store.actions) return
+        if (typeof store.actions.open === 'function') store.actions.open()
+        if (queryText && typeof store.actions.search === 'function') store.actions.search(queryText)
+      }
+      const shortcutKeysOf = (id: string): readonly string[] | undefined => {
+        const rows = liveShortcutCatalog && typeof liveShortcutCatalog.getSnapshot === 'function'
+          ? liveShortcutCatalog.getSnapshot()
+          : shortcutCatalogRef.current
+        if (!Array.isArray(rows)) return undefined
+        for (const row of rows) {
+          if (row && row.id === id && Array.isArray(row.keys) && row.keys.length > 0) return row.keys
+        }
+        return undefined
+      }
+
+      // Refresh async plugins & skills once each time the search panel opens.
+      const paletteOpenRef = React.useRef(false)
+      React.useEffect(() => searchHost.subscribe(() => {
+        const isOpen = searchHost.state().open
+        if (!isOpen) { paletteOpenRef.current = false; return }
+        if (paletteOpenRef.current || !liveHostCtx) return
+        paletteOpenRef.current = true
+        let cancelled = false
+        const next: SearchPaletteItem[] = []
+        const tasks: Array<Promise<void>> = []
+
+        // Plugins: DSH exposes `pluginNavigation`, `remote.pluginInventory`, and `remote.pluginManager`.
+        try {
+          const nav = liveHostCtx.get('pluginNavigation')
+          const inv = liveHostCtx.get('remote.pluginInventory')
+          const pm = liveHostCtx.get('remote.pluginManager') || liveHostCtx.get('pluginManager')
+          if (nav && typeof nav.openBundle === 'function' && pm && typeof pm.listBundles === 'function') {
+            const localeSvc = liveHostCtx.get('locale')
+            const resolveText = (value: unknown): string => {
+              if (typeof value === 'string') return value
+              if (localeSvc && typeof localeSvc.resolveText === 'function') {
+                const resolved = localeSvc.resolveText(value)
+                if (typeof resolved === 'string') return resolved
+              }
+              return ''
+            }
+            const loadBundles = inv && typeof inv.list === 'function'
+              ? Promise.resolve(inv.list()).then((invRes: any) => {
+                if (!invRes?.ok || invRes?.value?.managementAvailable !== true) return []
+                return Promise.resolve(pm.listBundles({})).then((res: any) => (res?.ok && Array.isArray(res.value) ? res.value : []))
+              })
+              : Promise.resolve(pm.listBundles({})).then((res: any) => (res?.ok && Array.isArray(res.value) ? res.value : Array.isArray(res) ? res : []))
+            tasks.push(loadBundles.then((bundles: any[]) => {
+              if (cancelled || !Array.isArray(bundles)) return
+              const sorted = bundles
+                .filter((b: any) => b && typeof b.name === 'string' && b.error === undefined)
+                .slice()
+                .sort((a: any, b: any) => {
+                  const sa = a.name.includes('/') ? a.name.slice(a.name.lastIndexOf('/') + 1) : a.name
+                  const sb = b.name.includes('/') ? b.name.slice(b.name.lastIndexOf('/') + 1) : b.name
+                  return sa.localeCompare(sb)
+                })
+              for (const b of sorted) {
+                const shortName = b.name.includes('/') ? b.name.slice(b.name.lastIndexOf('/') + 1) : b.name
+                const title = (b.meta && resolveText(b.meta.title)) || shortName
+                const detail = (b.meta && resolveText(b.meta.description)) || (typeof b.description === 'string' ? b.description : '')
+                next.push({
+                  id: 'plugin:' + b.name,
+                  category: 'plugin',
+                  title,
+                  detail,
+                  keywords: b.name,
+                  run: () => { nav.openBundle(b.name) },
+                })
+              }
+            }).catch(() => { /* ignore */ }))
+          }
+        } catch { /* optional service */ }
+
+        // Skills for current open session: DSH exposes `remote.skills`.
+        try {
+          const curId = currentSessionIdOf(list)
+          const remoteSkills = liveHostCtx.get('remote.skills') || liveHostCtx.get('remoteSkills') || liveHostCtx.get('skills')
+          if (curId && remoteSkills && typeof remoteSkills.list === 'function') {
+            tasks.push(Promise.resolve(remoteSkills.list({ sessionId: curId })).then((res: any) => {
+              if (cancelled) return
+              const skills = Array.isArray(res?.value?.skills) ? res.value.skills : Array.isArray(res?.skills) ? res.skills : []
+              for (const skill of skills) {
+                if (!skill || typeof skill.name !== 'string') continue
+                next.push({
+                  id: 'skill:' + skill.name,
+                  category: 'skill',
+                  title: '/' + skill.name,
+                  detail: typeof skill.description === 'string' ? skill.description : '',
+                  keywords: skill.name,
+                  run: () => {
+                    try {
+                      const binding = liveSessionsService && typeof liveSessionsService.binding === 'function' ? liveSessionsService.binding(curId) : null
+                      const conv = binding && binding.ctx && typeof binding.ctx.get === 'function' ? binding.ctx.get('conversation') : liveHostCtx.get('conversation')
+                      const input = conv && conv.input && typeof conv.input.for === 'function' && binding ? conv.input.for(binding.ctx) : null
+                      if (input && typeof input.setDraft === 'function') {
+                        const draft = input.state && typeof input.state.getSnapshot === 'function' ? String(input.state.getSnapshot().draft || '') : ''
+                        input.setDraft('/' + skill.name + ' ' + draft.replace(/^\s+/, ''))
+                        if (typeof input.focus === 'function') input.focus()
+                      }
+                    } catch { /* best effort */ }
+                  },
+                })
+              }
+            }).catch(() => { /* ignore */ }))
+          }
+        } catch { /* optional service */ }
+
+        if (tasks.length > 0) {
+          Promise.all(tasks).then(() => { if (!cancelled) setAsyncPalette(next) })
+        }
+        return () => { cancelled = true }
+      }), [list])
+
+      const paletteItems: SearchPaletteItem[] = React.useMemo(() => {
+        const out: SearchPaletteItem[] = []
+        // Projects
+        for (const ws of (items || []) as Array<{ workspaceId?: string; title?: string; path?: string }>) {
+          if (!ws || !ws.workspaceId) continue
+          const wsId = String(ws.workspaceId)
+          out.push({
+            id: 'project:' + wsId,
+            category: 'project',
+            title: String(ws.title || wsId),
+            detail: typeof ws.path === 'string' ? ws.path : '',
+            keywords: typeof ws.path === 'string' ? ws.path : '',
+            run: () => { if (typeof startSession === 'function') startSession(wsId) },
+          })
+        }
+        // Async plugins & skills
+        for (const item of asyncPalette) out.push(item)
+        // Shortcuts
+        const seenShortcuts = new Set<string>()
+        const collectShortcuts = (rows: any): void => {
+          if (!Array.isArray(rows)) return
+          for (const row of rows) {
+            if (!row || typeof row.id !== 'string' || seenShortcuts.has(row.id)) continue
+            const label = typeof row.label === 'string' ? row.label : ''
+            if (label === '') continue
+            seenShortcuts.add(row.id)
+            out.push({
+              id: 'shortcut:' + row.id,
+              category: 'shortcut',
+              title: label,
+              keys: Array.isArray(row.keys) ? row.keys : undefined,
+              keywords: Array.isArray(row.aliases) ? row.aliases.join(' ') : row.id,
+              run: () => openShortcutsOverlay(label),
+            })
+          }
+        }
+        if (liveShortcutsService) {
+          collectShortcuts(liveShortcutsService.catalog && typeof liveShortcutsService.catalog.getSnapshot === 'function' ? liveShortcutsService.catalog.getSnapshot() : null)
+          collectShortcuts(liveShortcutsService.fixedCatalog && typeof liveShortcutsService.fixedCatalog.getSnapshot === 'function' ? liveShortcutsService.fixedCatalog.getSnapshot() : null)
+        }
+        return out
+      }, [items, asyncPalette, startSession, shortcutCatalog])
+
+      const quickActions: SearchCommand[] = React.useMemo(() => {
+        const listOut: SearchCommand[] = []
+        if (typeof startSession === 'function') {
+          listOut.push({
+            id: 'quick-new-session',
+            label: t('session.new'),
+            keys: shortcutKeysOf('session.new'),
+            run: () => startSession(),
+          })
+        }
+        listOut.push({
+          id: 'quick-add-workspace',
+          label: t('add'),
+          keys: shortcutKeysOf('workspace.add'),
+          run: () => { setFlowParent(''); setFlowOpen(true) },
+        })
+        const layoutSvc = liveHostCtx && typeof liveHostCtx.get === 'function' ? liveHostCtx.get('layout') : null
+        if (layoutSvc && typeof layoutSvc.selectPanel === 'function') {
+          listOut.push({
+            id: 'quick-plugins',
+            label: t('search.action.plugins'),
+            run: () => layoutSvc.selectPanel('plugins'),
+          })
+        }
+        if (slotStoreOf('sidebar.settings') !== null) {
+          listOut.push({
+            id: 'quick-settings',
+            label: t('search.action.settings'),
+            keys: shortcutKeysOf('settings.open'),
+            run: () => { slotStoreOf('sidebar.settings')?.actions?.open?.() },
+          })
+        }
+        if (slotStoreOf('shell.overlay', 'shortcuts') !== null) {
+          listOut.push({
+            id: 'quick-shortcuts',
+            label: t('search.action.shortcuts'),
+            keys: shortcutKeysOf('shortcuts.open'),
+            run: () => openShortcutsOverlay(''),
+          })
+        }
+        return listOut
+      }, [startSession, t, shortcutCatalog])
 
       // Publish into the bridge the shell.overlay seat reads: the panel lives
       // outside the sidebar's fixed-position container, so it cannot hold the
@@ -753,12 +1087,17 @@ window.__ModuleLoader__.load({
           searchSessions: typeof searchSessions === 'function' ? searchSessions : null,
           contentEnabled: searchContent,
           setContentEnabled: setSearchContent,
-          openSession: typeof open === 'function' ? open : null,
+          openSession: onSearchOpen,
           commands,
+          paletteItems,
+          quickActions,
           onJump,
+          onUnarchive: onSearchUnarchive,
+          canUnarchive: onSearchUnarchive === null ? null : () => true,
+          onArchivedNotice: onSearchArchivedNotice,
           t,
         })
-      }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, open, commands, onJump, t])
+      }, [searchRows, searchLimit, searchSessions, searchContent, setSearchContent, onSearchOpen, commands, paletteItems, quickActions, onJump, onSearchUnarchive, onSearchArchivedNotice, t])
 
       // Highest-priority status across a whole session subtree (groups + rows).
 
@@ -848,7 +1187,7 @@ window.__ModuleLoader__.load({
       })
 
       const { render: renderLayout } = createLayout({
-        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickStateFilter: (state: any) => setStateFilter(state), stateCounts, stateFilter, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: () => searchHost.show(), sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf, density, badges, autoColor
+        actions, bodyRows, createWorkspace, ctx, ctxItems, ctxSubmenu, customize, deleting, deletingRef, dialog, errorText, expandSidebar, fail, flowOpen, flowParent, handleCtxPick, items, notice, ownMenuRoot, rowKeys, ready: phase === 'ready', pickStateFilter: (state: any) => setStateFilter(state), stateCounts, stateFilter, pickDirectory, listDirectory, createDirectory, readOfficialFlow, renameWorkspace, openSearch: openSearchAction, sessionSectionOf, setCtx, setCtxSubmenu, setCustomize, setDialog, setErrorText, setFlowOpen, setFlowParent, styleEntry, submitFolderDelete, submitFolderNew, submitFolderRename, submitSessionDelete, submitSessionGroupRename, submitSessionRename, submitWorkspaceDelete, submitWorkspaceGroup, submitWorkspaceRename, shortcutHint, t, useStore, useWorkspaces, viewMode, wide: wide === true, workspaceGroupOf, workspaceGroups, workspaceIndexOf, density, badges, autoColor
       })
 
       // Publish the facts the plugin's Session-menu contribution reads. The
@@ -997,7 +1336,16 @@ window.__ModuleLoader__.load({
           return await searchContentViaRoute(query, signal)
         } catch (error) {
           if (signal && signal.aborted) throw error
-          if ((error as any)?.routeUnavailable === true && upstreamSearch !== null) return upstreamSearch(query, signal)
+          // Fall back to the official Host session search on route unavailability,
+          // 503, or self-built index failures whenever upstreamSearch is mounted (#23).
+          if (upstreamSearch !== null) {
+            try {
+              return await upstreamSearch(query, signal)
+            } catch (upstreamError) {
+              if ((error as any)?.routeUnavailable === true) throw upstreamError
+              throw error
+            }
+          }
           throw error
         }
       }
@@ -1027,6 +1375,9 @@ window.__ModuleLoader__.load({
       })()
       liveShortcutCatalog = shortcutCatalog === undefined ? null : shortcutCatalog
       liveShortcutsService = ctx.get('shortcuts') || null
+      liveHostCtx = ctx
+      liveSlotsService = slots
+      liveSessionsService = sessions
 
       // The host's own picking surface, read off the sidebar hole's ledger.
       // This seat replaced the browser that OWNS that hole, so the occupant

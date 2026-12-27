@@ -72,14 +72,32 @@ function scanRoot(root: Document | Element, needle: string, scope: Element | nul
   return null
 }
 
+/** Scan one root's anchor nodes for an exact seq match when the host renders one. */
+function scanRootBySeq(root: Document | Element, seq: number, scope: Element | null): Element | null {
+  if (!Number.isInteger(seq) || seq <= 0) return null
+  const seqStr = String(seq)
+  const anchors = root.querySelectorAll('[data-chat-anchor-key], [data-seq]')
+  for (const anchor of Array.from(anchors)) {
+    if (scope !== null && !scope.contains(anchor)) continue
+    if (anchor.hasAttribute('hidden') || anchor.closest('[hidden]') !== null) continue
+    if (!isRendered(anchor)) continue
+    if (anchor.getAttribute('data-seq') === seqStr) return anchor
+    const key = anchor.getAttribute('data-chat-anchor-key') || ''
+    if (key === seqStr || key.endsWith(':' + seqStr) || key.endsWith('-' + seqStr)) return anchor
+  }
+  return null
+}
+
 /**
- * Locate one passage and flash it. Resolves true when something was found and
- * scrolled to; false keeps the caller honest (the session still opened).
+ * Locate one passage and flash it. Prefers an exact `seq` anchor when available,
+ * then falls back to normalized text scanning. Resolves true when something was
+ * found and scrolled to; false keeps the caller honest (the session still opened).
  */
-export async function locateAndFlash(query: string, options: { attempts?: number; delayMs?: number } = {}): Promise<boolean> {
+export async function locateAndFlash(query: string, options: { attempts?: number; delayMs?: number; seq?: number } = {}): Promise<boolean> {
   if (typeof document === 'undefined') return false
   const needle = needleOf(query)
-  if (needle === '') return false
+  const seq = typeof options.seq === 'number' && Number.isInteger(options.seq) && options.seq > 0 ? options.seq : 0
+  if (needle === '' && seq === 0) return false
   const attempts = Math.max(1, options.attempts ?? 3)
   const delay = Math.max(0, options.delayMs ?? 320)
   const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -89,13 +107,15 @@ export async function locateAndFlash(query: string, options: { attempts?: number
     const flow = pickChatFlow()
     const scroller = flow === null ? null : scrollParentOf(flow)
     const scope = scroller !== null ? scroller : flow
-    let match = flow === null ? null : scanRoot(document, needle, scope)
+    let match = flow === null
+      ? null
+      : (seq > 0 ? scanRootBySeq(document, seq, scope) : null) ?? (needle !== '' ? scanRoot(document, needle, scope) : null)
     if (match === null && scroller !== null && attempt > 0) {
       // The message may be above the mounted window: jump to the top so the
       // chat pages older history in, then look again.
       try { scroller.scrollTop = 0 } catch { /* read-only scroll container */ }
       await wait(delay)
-      match = scanRoot(document, needle, scroller)
+      match = (seq > 0 ? scanRootBySeq(document, seq, scroller) : null) ?? (needle !== '' ? scanRoot(document, needle, scroller) : null)
     }
     if (match !== null) {
       const anchor = anchorOf(match)

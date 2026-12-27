@@ -601,11 +601,12 @@ test('the plugin settings page exposes the native-fallback switches', () => {
   const calls: Array<[string, unknown]> = []
   const tree = renderSettings({}, calls)
   const switches = findByClass(tree, /^bw-switch(?:$|\s)/)
-  assert.equal(switches.length, 7, 'seven toggles: tabs, new-tab clicks, dots, chains, breathing light, badges, auto colour')
-  assert.deepEqual(switches.map((node) => node.props['aria-checked']), [true, true, true, true, true, true, false], 'only the new-item colour starts off')
+  assert.equal(switches.length, 8, 'eight toggles: tabs, new-tab clicks, enhanced search, dots, chains, breathing light, badges, auto colour')
+  assert.deepEqual(switches.map((node) => node.props['aria-checked']), [true, true, true, true, true, true, true, false], 'only the new-item colour starts off')
   switches[0].props.onClick()
   switches[2].props.onClick()
-  assert.deepEqual(calls, [['showTabs', false], ['statusDots', false]], 'the new switches write their prefs')
+  switches[3].props.onClick()
+  assert.deepEqual(calls, [['showTabs', false], ['enhancedSearch', false], ['statusDots', false]], 'the new switches write their prefs')
   // The click gesture is a real preference: turning it off restores replace-in-place.
   const replaced = renderSettings({ newTabOnClick: false }, [])
   assert.equal(findByClass(replaced, /^bw-switch(?:$|\s)/)[1].props['aria-checked'], false, 'stored off state reaches the switch')

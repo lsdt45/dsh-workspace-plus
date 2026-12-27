@@ -28,7 +28,8 @@ import type { ShortcutRowLike } from './core/shortcuts.ts'
 
 /** What the three commands do on this sidebar. */
 export interface SidebarShortcutActions {
-  search: () => void
+  /** Omit to let the host or another plugin own `session.search` (⌘K / Ctrl+K). */
+  search?: () => void
   add: () => void
   newSession: () => void
 }
@@ -135,6 +136,8 @@ export function installShortcutDispatch(
       shiftKey: event.shiftKey,
     })
     if (command === null) return
+    const handler = actions[command]
+    if (typeof handler !== 'function') return
     // From here on the stroke is ours, exactly like the shipped adapter: it is
     // consumed so the host does not run the same command again (⌘N would open
     // two Sessions). A foreign layer still keeps the command from running and
@@ -142,7 +145,7 @@ export function installShortcutDispatch(
     event.preventDefault()
     event.stopPropagation()
     if (modalBlocked()) return
-    actions[command]()
+    handler()
   }
   window.addEventListener('keydown', onKey, true)
 
@@ -167,7 +170,8 @@ export function installShortcutDispatch(
         shiftKey: input.shift === true,
       })
       if (command !== 'search' && command !== 'add') return
-      actions[command]()
+      const handler = actions[command]
+      if (typeof handler === 'function') handler()
     })
   }
   return () => {

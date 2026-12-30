@@ -869,8 +869,14 @@ async function deleteSession(ctx, sessionId) {
     phase = "origin";
     if (header.origin === "subagent") throw new Error("subagent session cannot be deleted directly");
     phase = "locate";
-    const location = ctx.sessionPersistence.locate(header);
+    const location = typeof ctx.sessionPersistence.locate === "function" ? ctx.sessionPersistence.locate(header) : void 0;
     if (location?.kind !== "jsonl" || typeof location.path !== "string") {
+      const registry = ctx.get("workspaceRegistry");
+      if (registry && typeof registry.deleteSession === "function") {
+        phase = "registry-delete";
+        await registry.deleteSession(sessionId);
+        return { ok: true, removed: true, detached: true, warnings: [] };
+      }
       throw new Error("session does not use deletable JSONL persistence");
     }
     phase = "guard";

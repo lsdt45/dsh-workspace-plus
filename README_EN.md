@@ -124,8 +124,8 @@ The sidebar search button (header icon, collapsed-rail magnifier, or `Ctrl/⌘+K
 
 - **Multi-category command palette**: **All / Sessions / Projects / Plugins / Skills / Shortcuts / Actions** tabs with `Tab` / `Shift+Tab` cycling (non-session tabs skip content search); empty-query "All" keeps recent sessions plus quick actions (New session, Add workspace, Plugins, Settings, Keyboard shortcuts) with right-aligned keycaps and an `Esc / Tab / ↵` footer;
   - **Projects**: workspace entries that start a new session in that project;
-  - **Plugins**: loaded from `remote.pluginInventory` + `remote.pluginManager` + `pluginNavigation`, jumping to the plugin page;
-  - **Skills**: loaded from the active session's `remote.skills`, inserting `/skill ` into the composer draft and focusing it;
+  - **Plugins**: loaded from `remote:pluginInventory` + `remote:pluginManager` + `pluginNavigation`, jumping to the plugin page;
+  - **Skills**: loaded from the active session's `remote:skills`, inserting `/skill ` into the composer draft and focusing it;
   - **Shortcuts**: loaded from the host shortcut catalog, opening the shortcut reference pre-filtered;
 - **Metadata matching (official parity)**: instant filtering over visible primary sessions (excluding blank, `subagent`, and `side`), with NUL stripping and 500 UTF-16 clamping, width/diacritic/stroked-letter folding, word-start fuzzy subsequences (e.g. `wksn` → `Weekly sync notes`), multi-term cross-field AND, contiguous session ID matching, full workspace paths (e.g. `web/frontend`) plus unassigned `cwd` leaf fallback, and tiered relevance ranking (prefix > substring > word-start fuzzy > ID, newest first on ties);
 - **Content matches (plugin-owned fault-tolerant index)**: debounced search over message bodies. Supports **single CJK characters** (e.g. "猫"), indexes `text` / `input-text` plus `tool-call` names and arguments inside assistant messages, and splits long messages into overlapping chunks so tails stay searchable. Results are layered **session → question → paragraph** ("Q" / "A" tags with highlighted snippets, neutral snippet when a fallback omits role), up to three passages per session and 20 session groups;
@@ -337,7 +337,7 @@ Restart DSH after installing.
 >
 > Browser-side state — views, sections, pins, tabs and appearance — lives under the `dsh.betterWorkspace.*` namespace, which does **not** follow the package name, so it carries over unchanged.
 
-> The plugin declares DSH `>=0.2.2 <0.4.0-0` in [package.json](package.json) → `engines.dsh`; on a mismatched runtime DSH reports it as incompatible at install/load time (an exact-version exemption can be granted with `dsh plugin allow-version`).
+> The plugin declares DSH `>=0.2.2 <0.5.0-0` in [package.json](package.json) → `engines.dsh`; on a mismatched runtime DSH reports it as incompatible at install/load time (an exact-version exemption can be granted with `dsh plugin allow-version`).
 
 ### WARN lines during install
 

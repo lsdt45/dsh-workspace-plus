@@ -903,11 +903,22 @@ window.__ModuleLoader__.load({
         const next: SearchPaletteItem[] = []
         const tasks: Array<Promise<void>> = []
 
-        // Plugins: DSH exposes `pluginNavigation`, `remote.pluginInventory`, and `remote.pluginManager`.
+        // Resolve a Typert Remote namespace from Cordis: DSH registers services as
+        // `remote:<namespace>` (colon) and mirrors them onto `ctx.remote.<namespace>`.
+        // Keep the legacy dot-key probe as a fallback for older/custom shims.
+        const remoteOf = (namespace: string): any => {
+          const keyed = liveHostCtx.get('remote:' + namespace)
+          if (keyed) return keyed
+          const root = liveHostCtx.get('remote')
+          if (root && root[namespace]) return root[namespace]
+          return liveHostCtx.get('remote.' + namespace)
+        }
+
+        // Plugins: DSH exposes `pluginNavigation`, `remote:pluginInventory`, and `remote:pluginManager`.
         try {
           const nav = liveHostCtx.get('pluginNavigation')
-          const inv = liveHostCtx.get('remote.pluginInventory')
-          const pm = liveHostCtx.get('remote.pluginManager') || liveHostCtx.get('pluginManager')
+          const inv = remoteOf('pluginInventory')
+          const pm = remoteOf('pluginManager') || liveHostCtx.get('pluginManager')
           if (nav && typeof nav.openBundle === 'function' && pm && typeof pm.listBundles === 'function') {
             const localeSvc = liveHostCtx.get('locale')
             const resolveText = (value: unknown): string => {
@@ -951,10 +962,10 @@ window.__ModuleLoader__.load({
           }
         } catch { /* optional service */ }
 
-        // Skills for current open session: DSH exposes `remote.skills`.
+        // Skills for current open session: DSH exposes `remote:skills`.
         try {
           const curId = currentSessionIdOf(list)
-          const remoteSkills = liveHostCtx.get('remote.skills') || liveHostCtx.get('remoteSkills') || liveHostCtx.get('skills')
+          const remoteSkills = remoteOf('skills') || liveHostCtx.get('remoteSkills') || liveHostCtx.get('skills')
           if (curId && remoteSkills && typeof remoteSkills.list === 'function') {
             tasks.push(Promise.resolve(remoteSkills.list({ sessionId: curId })).then((res: any) => {
               if (cancelled) return

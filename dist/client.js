@@ -1017,7 +1017,8 @@
     const branches = payload.branches;
     return branches && typeof branches === "object" ? branches : {};
   };
-  var openSessionDirectory = async (path) => {
+  var FILE_MANAGER_APP_IDS = ["finder", "explorer", "filemanager"];
+  var openLegacyWorkspacePath = async (path) => {
     const response = await fetch("/api/session/openWorkspacePath", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -1028,6 +1029,33 @@
     const result = envelope.result;
     if (!result || result.ok !== true || !result.value || result.value.opened !== true) {
       throw new Error(result && result.error ? (typeof result.error === "object" ? result.error.message : result.error) || messageOf(result.error) : "Open directory was not confirmed");
+    }
+  };
+  var openSessionDirectory = async (path) => {
+    const appsResponse = await fetch("/open-in-app/apps", { method: "GET" });
+    if (appsResponse.status === 404 || appsResponse.status === 405) {
+      return openLegacyWorkspacePath(path);
+    }
+    const appsPayload = await appsResponse.json().catch(() => null);
+    if (!appsPayload || !Array.isArray(appsPayload.apps)) {
+      return openLegacyWorkspacePath(path);
+    }
+    if (!appsResponse.ok) {
+      throw new Error("Open directory failed (HTTP " + appsResponse.status + ")");
+    }
+    const available = new Set(appsPayload.apps.filter((id) => typeof id === "string"));
+    const fileManager = FILE_MANAGER_APP_IDS.find((id) => available.has(id));
+    if (!fileManager) {
+      throw new Error("No system file manager available");
+    }
+    const openResponse = await fetch("/open-in-app/open", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ app: fileManager, path })
+    });
+    const openPayload = await openResponse.json().catch(() => null);
+    if (!openResponse.ok || openPayload?.ok !== true) {
+      throw new Error(openPayload && (openPayload.message || openPayload.code) || "Open directory failed (HTTP " + openResponse.status + ")");
     }
   };
   var TITLE_SOURCES_ROUTE = "/dsh-workspace-plus/title-sources";
@@ -9346,10 +9374,17 @@
           let cancelled = false;
           const next = [];
           const tasks = [];
+          const remoteOf = (namespace) => {
+            const keyed = liveHostCtx.get("remote:" + namespace);
+            if (keyed) return keyed;
+            const root = liveHostCtx.get("remote");
+            if (root && root[namespace]) return root[namespace];
+            return liveHostCtx.get("remote." + namespace);
+          };
           try {
             const nav = liveHostCtx.get("pluginNavigation");
-            const inv = liveHostCtx.get("remote.pluginInventory");
-            const pm = liveHostCtx.get("remote.pluginManager") || liveHostCtx.get("pluginManager");
+            const inv = remoteOf("pluginInventory");
+            const pm = remoteOf("pluginManager") || liveHostCtx.get("pluginManager");
             if (nav && typeof nav.openBundle === "function" && pm && typeof pm.listBundles === "function") {
               const localeSvc = liveHostCtx.get("locale");
               const resolveText = (value) => {
@@ -9393,7 +9428,7 @@
           }
           try {
             const curId = currentSessionIdOf(list);
-            const remoteSkills = liveHostCtx.get("remote.skills") || liveHostCtx.get("remoteSkills") || liveHostCtx.get("skills");
+            const remoteSkills = remoteOf("skills") || liveHostCtx.get("remoteSkills") || liveHostCtx.get("skills");
             if (curId && remoteSkills && typeof remoteSkills.list === "function") {
               tasks.push(Promise.resolve(remoteSkills.list({ sessionId: curId })).then((res) => {
                 if (cancelled) return;

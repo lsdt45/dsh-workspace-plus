@@ -118,7 +118,10 @@ export const requestGitBranches = async (paths: string[]): Promise<Record<string
   return branches && typeof branches === 'object' ? branches as Record<string, string> : {}
 }
 
-export const openSessionDirectory = async (path: string): Promise<void> => {
+/** Platform file-manager app ids exposed by DSH 0.4+ `dsh-host-open-in-app`. */
+const FILE_MANAGER_APP_IDS = ['finder', 'explorer', 'filemanager'] as const
+
+const openLegacyWorkspacePath = async (path: string): Promise<void> => {
   const response = await fetch('/api/session/openWorkspacePath', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type: 'client-request', rpcId: crypto.randomUUID(), method: 'session/openWorkspacePath', payload: { args: { request: { path } } } }),
@@ -128,6 +131,37 @@ export const openSessionDirectory = async (path: string): Promise<void> => {
   const result = envelope.result
   if (!result || result.ok !== true || !result.value || result.value.opened !== true) {
     throw new Error(result && result.error ? ((typeof result.error === 'object' ? result.error.message : result.error) || messageOf(result.error)) : 'Open directory was not confirmed')
+  }
+}
+
+export const openSessionDirectory = async (path: string): Promise<void> => {
+  // DSH 0.4+ removed /api/session/openWorkspacePath in favor of dsh-host-open-in-app.
+  // Probe installed apps first and fall back to the legacy RPC on older hosts (0.2–0.3).
+  const appsResponse = await fetch('/open-in-app/apps', { method: 'GET' })
+  if (appsResponse.status === 404 || appsResponse.status === 405) {
+    return openLegacyWorkspacePath(path)
+  }
+  const appsPayload = await appsResponse.json().catch(() => null) as { apps?: unknown } | null
+  if (!appsPayload || !Array.isArray(appsPayload.apps)) {
+    // Non-JSON response (e.g. SPA fallback on an older host without the route).
+    return openLegacyWorkspacePath(path)
+  }
+  if (!appsResponse.ok) {
+    throw new Error('Open directory failed (HTTP ' + appsResponse.status + ')')
+  }
+  const available = new Set(appsPayload.apps.filter((id): id is string => typeof id === 'string'))
+  const fileManager = FILE_MANAGER_APP_IDS.find((id) => available.has(id))
+  if (!fileManager) {
+    throw new Error('No system file manager available')
+  }
+  const openResponse = await fetch('/open-in-app/open', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ app: fileManager, path }),
+  })
+  const openPayload = await openResponse.json().catch(() => null) as { ok?: boolean; message?: string; code?: string } | null
+  if (!openResponse.ok || openPayload?.ok !== true) {
+    throw new Error((openPayload && (openPayload.message || openPayload.code)) || ('Open directory failed (HTTP ' + openResponse.status + ')'))
   }
 }
 

@@ -126,8 +126,8 @@ dsh-model-config
 
 - **多分类命令面板**：提供 **全部 / 会话 / 项目 / 插件 / 技能 / 快捷键 / 操作** 7 个分类 Tab，支持 `Tab` / `Shift+Tab` 循环切换；切到非会话 Tab 时不会触发会话正文检索；空查询「全部」页保留最近会话并展示常用「操作」（新会话、添加工作区、插件、设置、键盘快捷键），右侧键位标签自动右对齐，底部显示 `Esc / Tab / ↵` 提示；
   - **项目**：来自工作区列表，点击在对应项目新建会话；
-  - **插件**：读取 `remote.pluginInventory` + `remote.pluginManager` + `pluginNavigation`，点击跳转到插件详情页；
-  - **技能**：读取当前会话的 `remote.skills`，点击将 `/技能名 ` 插入输入框草稿并聚焦；
+  - **插件**：读取 `remote:pluginInventory` + `remote:pluginManager` + `pluginNavigation`，点击跳转到插件详情页；
+  - **技能**：读取当前会话的 `remote:skills`，点击将 `/技能名 ` 插入输入框草稿并聚焦；
   - **快捷键**：读取宿主快捷键目录，点击打开快捷键速查浮层并预填筛选词；
 - **元数据匹配（官方能力对等）**：即时过滤当前可见主会话（自动排除空白、`subagent`、`side`），支持 NUL 清理与 500 UTF-16 安全截断、全宽/重音/特殊字母折叠、词首模糊子序列（如 `wksn` → `Weekly sync notes`）、多词跨字段 AND、会话 ID 连续子串、完整工作区路径（如 `web/前端`）及未分配会话 `cwd` 尾段，按「前缀 > 子串 > 词首模糊 > ID」分层排序（同分按更新时间降序）；
 - **内容匹配（插件自带容错索引）**：防抖后检索历史消息正文。支持**单字中文**（如「猫」）触发正文搜索，索引 `text` / `input-text` 与助手消息内的 `tool-call` 名称及参数；超长消息采用重叠分片索引，不再截断末尾。索引按**消息**返回命中，面板按「会话 → 问题 → 段落」分层（「问」/「答」标识与高亮片段，回退官方接口缺角色时显示中性摘要），每个会话最多 3 段，结果上限 20 个会话组；
@@ -339,7 +339,7 @@ dsh plugin --profile desktop add https://github.com/lsdt45/dsh-workspace-plus.gi
 >
 > 浏览器侧的视图、分区、置顶、标签页与外观数据都存在 `dsh.betterWorkspace.*` 命名空间下，**不随包名变化**，重装后原样沿用。
 
-> 插件在 [package.json](package.json) 的 `engines.dsh` 中声明兼容 DSH `>=0.2.2 <0.4.0-0`；运行时版本不满足时，DSH 会在安装或加载时提示不兼容（可用 `dsh plugin allow-version` 按精确版本豁免）。
+> 插件在 [package.json](package.json) 的 `engines.dsh` 中声明兼容 DSH `>=0.2.2 <0.5.0-0`；运行时版本不满足时，DSH 会在安装或加载时提示不兼容（可用 `dsh plugin allow-version` 按精确版本豁免）。
 
 ### 安装时的 WARN
 

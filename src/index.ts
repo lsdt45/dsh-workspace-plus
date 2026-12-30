@@ -92,6 +92,7 @@ interface WorkspaceEntry {
 /** The workspace registry the host exposes (only what cleanup needs). */
 interface WorkspaceRegistry {
   archiveSession(sessionId: string): Promise<void>
+  deleteSession?: (sessionId: string) => Promise<readonly string[]>
   setState?: (state: unknown) => Promise<void> | void
   state?: unknown
   list(): WorkspaceEntry[]
@@ -340,8 +341,18 @@ async function deleteSession(ctx: HostContext, sessionId: string): Promise<Delet
     phase = 'origin'
     if (header.origin === 'subagent') throw new Error('subagent session cannot be deleted directly')
     phase = 'locate'
-    const location = ctx.sessionPersistence.locate(header)
+    const location = typeof ctx.sessionPersistence.locate === 'function'
+      ? ctx.sessionPersistence.locate(header)
+      : undefined
     if (location?.kind !== 'jsonl' || typeof location.path !== 'string') {
+      // DSH 0.4+ exposes WorkspaceRegistry.deleteSession() which also supports
+      // non-JSONL persistence backends (e.g. SQLite).
+      const registry = ctx.get('workspaceRegistry') as WorkspaceRegistry | undefined
+      if (registry && typeof registry.deleteSession === 'function') {
+        phase = 'registry-delete'
+        await registry.deleteSession(sessionId)
+        return { ok: true, removed: true, detached: true, warnings: [] }
+      }
       throw new Error('session does not use deletable JSONL persistence')
     }
     phase = 'guard'
